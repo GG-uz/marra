@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db/client";
+import { withTenantTransaction } from "@/lib/db/client";
 import { generateSecureToken, hashToken } from "@/lib/auth/password";
 import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
-import { getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
+import {
+  getAppBaseUrl,
+  isSmtpTransportEnabled,
+  sendInvitationEmail,
+} from "@/lib/mail/mailer";
 import { createInvitationSchema } from "@/lib/validation/schemas";
 import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
 
@@ -11,14 +16,13 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const actor = await requireRole(["SUPER_ADMIN"]);
-    const input = createInvitationSchema.parse(await request.json());
+    const ip = getClientIp(request);
+    const rl = await checkRateLimitAsync(`admin-invite:${actor.id}`, 30, 60_000);
+    if (!rl.allowed) {
+      throw new HttpError("Too many invitation requests", 429);
+    }
 
-    const roleRes = await query<{ id: string }>(
-      "SELECT id FROM roles WHERE code = $1 LIMIT 1",
-      [input.roleCode]
-    );
-    const roleId = roleRes.rows[0]?.id;
-    if (!roleId) throw new HttpError("Role not found", 400);
+    const input = createInvitationSchema.parse(await request.json());
 
     if (input.roleCode === "BANK_MANAGER" && !input.bankId) {
       throw new HttpError("BANK_MANAGER invitation requires bankId", 400);
@@ -28,36 +32,87 @@ export async function POST(request: Request) {
     const tokenHash = hashToken(rawToken);
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    const inserted = await query<{ id: string }>(
-      `INSERT INTO invitations (email, full_name, role_id, bank_id, token_hash, invited_by, expires_at)
-       VALUES (LOWER($1), $2, $3, $4, $5, $6, $7)
-       RETURNING id`,
-      [
-        input.email,
-        input.fullName,
-        roleId,
-        input.bankId ?? null,
-        tokenHash,
-        actor.id,
-        expiresAt.toISOString(),
-      ]
-    );
+    const created = await withTenantTransaction(actor, async (tx) => {
+      const existingUser = await tx.query<{ id: string }>(
+        "SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+        [input.email]
+      );
+      if (existingUser.rows.length > 0) {
+        throw new HttpError("A user account with this email already exists", 409);
+      }
 
-    await writeAuditLog({
-      actorUserId: actor.id,
-      actorRole: actor.role,
-      action: "INVITATION_CREATED",
-      entityType: "invitation",
-      entityId: inserted.rows[0]!.id,
-      after: { email: input.email.toLowerCase(), roleCode: input.roleCode },
-      ipAddress: getClientIp(request),
+      const roleRes = await tx.query<{ id: string }>(
+        "SELECT id FROM roles WHERE code = $1 LIMIT 1",
+        [input.roleCode]
+      );
+      const roleId = roleRes.rows[0]?.id;
+      if (!roleId) throw new HttpError("Role not found", 400);
+
+      let bankName: string | null = null;
+      if (input.bankId) {
+        const bankRes = await tx.query<{ id: string; name: string }>(
+          "SELECT id, name FROM banks WHERE id = $1 LIMIT 1",
+          [input.bankId]
+        );
+        if (!bankRes.rows[0]) throw new HttpError("Target bank not found", 404);
+        bankName = bankRes.rows[0].name;
+      }
+
+      const inserted = await tx.query<{ id: string }>(
+        `INSERT INTO invitations (email, full_name, role_id, bank_id, token_hash, invited_by, expires_at)
+         VALUES (LOWER($1), $2, $3, $4, $5, $6, $7)
+         RETURNING id`,
+        [
+          input.email,
+          input.fullName,
+          roleId,
+          input.bankId ?? null,
+          tokenHash,
+          actor.id,
+          expiresAt.toISOString(),
+        ]
+      );
+
+      await writeAuditLog(
+        {
+          actorUserId: actor.id,
+          actorRole: actor.role,
+          action: "INVITATION_CREATED",
+          entityType: "invitation",
+          entityId: inserted.rows[0]!.id,
+          after: {
+            email: input.email.toLowerCase(),
+            roleCode: input.roleCode,
+            bankId: input.bankId ?? null,
+            expiresAt: expiresAt.toISOString(),
+          },
+          ipAddress: ip,
+        },
+        tx
+      );
+
+      return { id: inserted.rows[0]!.id, bankName };
+    });
+
+    const inviteUrl = `${getAppBaseUrl(request)}/invite/${rawToken}`;
+    const delivery = await sendInvitationEmail({
+      to: input.email.toLowerCase(),
+      fullName: input.fullName,
+      roleCode: input.roleCode,
+      bankName: created.bankName,
+      inviteUrl,
+      expiresAt,
     });
 
     return NextResponse.json(
       {
-        id: inserted.rows[0]!.id,
-        token: rawToken,
+        id: created.id,
         expiresAt: expiresAt.toISOString(),
+        deliveryTransport: delivery.transport,
+        // Expose one-time invite path only when using local dev sink (never leak token when SMTP is live)
+        ...(isSmtpTransportEnabled()
+          ? {}
+          : { invitePath: `/invite/${rawToken}` }),
       },
       { status: 201 }
     );

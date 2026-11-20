@@ -21,6 +21,7 @@ export function AdminConsole({
   applications,
   banks,
   users,
+  invitations,
   seasons,
   venues,
   auditLogs,
@@ -57,6 +58,16 @@ export function AdminConsole({
     bank_name: string | null;
     is_active: boolean;
   }[];
+  invitations: {
+    id: string;
+    email: string;
+    fullName: string;
+    roleCode: RoleCode;
+    bankName: string | null;
+    expiresAt: string;
+    acceptedAt: string | null;
+    createdAt: string;
+  }[];
   seasons: { id: string; name: string; year: number; isActive: boolean }[];
   venues: { id: string; name: string; city: string; address: string }[];
   auditLogs: {
@@ -89,6 +100,14 @@ export function AdminConsole({
   const [venueName, setVenueName] = useState("");
   const [venueCity, setVenueCity] = useState("Tashkent");
   const [venueAddress, setVenueAddress] = useState("");
+
+  const [invFullName, setInvFullName] = useState("");
+  const [invEmail, setInvEmail] = useState("");
+  const [invRoleCode, setInvRoleCode] = useState<"ORGANIZER" | "BANK_MANAGER">(
+    "ORGANIZER"
+  );
+  const [invBankId, setInvBankId] = useState("");
+  const [lastInvitePath, setLastInvitePath] = useState<string | null>(null);
 
   function applicationStatusLabel(status: string): string {
     if (status === "APPROVED") return t.entryStatus.APPROVED;
@@ -493,6 +512,182 @@ export function AdminConsole({
             </tbody>
           </DataTable>
         </DataTableWrap>
+      </section>
+
+      {/* Invitations Management */}
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError(null);
+            setNotice(null);
+            setLastInvitePath(null);
+            setBusy(true);
+            try {
+              const res = await fetch("/api/admin/invitations", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  fullName: invFullName,
+                  email: invEmail,
+                  roleCode: invRoleCode,
+                  bankId:
+                    invRoleCode === "BANK_MANAGER" && invBankId
+                      ? invBankId
+                      : null,
+                }),
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                setError(data.error || "Invitation failed");
+                return;
+              }
+              setNotice(t.admin.invitationCreated);
+              if (typeof data.invitePath === "string") {
+                setLastInvitePath(data.invitePath);
+              }
+              setInvFullName("");
+              setInvEmail("");
+              router.refresh();
+            } catch {
+              setError("Network error");
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6 lg:col-span-5"
+        >
+          <h2 className="font-display text-xl font-bold text-foreground">
+            {t.admin.issueInvitationTitle}
+          </h2>
+          <Field label={t.auth.applicantName} htmlFor="inv-name" required>
+            <Input
+              id="inv-name"
+              value={invFullName}
+              onChange={(e) => setInvFullName(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label={t.auth.email} htmlFor="inv-email" required>
+            <Input
+              id="inv-email"
+              type="email"
+              value={invEmail}
+              onChange={(e) => setInvEmail(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label={t.auth.inviteRoleLabel} htmlFor="inv-role" required>
+            <Select
+              id="inv-role"
+              value={invRoleCode}
+              onChange={(e) =>
+                setInvRoleCode(e.target.value as "ORGANIZER" | "BANK_MANAGER")
+              }
+            >
+              <option value="ORGANIZER">{t.roles.ORGANIZER}</option>
+              <option value="BANK_MANAGER">{t.roles.BANK_MANAGER}</option>
+            </Select>
+          </Field>
+          {invRoleCode === "BANK_MANAGER" ? (
+            <Field label={t.auth.inviteBankLabel} htmlFor="inv-bank" required>
+              <Select
+                id="inv-bank"
+                value={invBankId}
+                onChange={(e) => setInvBankId(e.target.value)}
+                required
+              >
+                <option value="">—</option>
+                {banks
+                  .filter((b) => b.status === "VERIFIED")
+                  .map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+          ) : null}
+          {lastInvitePath ? (
+            <div className="rounded-[var(--radius-sm)] border border-border-strong bg-elevated p-3 text-xs">
+              <p className="mb-1 text-subtle-foreground">
+                Dev mail sink link:
+              </p>
+              <a
+                href={lastInvitePath}
+                className="tabular-nums-mono break-all text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                {lastInvitePath}
+              </a>
+            </div>
+          ) : null}
+          <Button type="submit" disabled={busy}>
+            {t.common.submit}
+          </Button>
+        </form>
+
+        <div className="flex flex-col gap-4 lg:col-span-7">
+          <h2 className="font-display text-2xl font-bold text-foreground">
+            {t.admin.invitationsSection} ({invitations.length})
+          </h2>
+          {invitations.length === 0 ? (
+            <p className="text-muted-foreground">{t.common.noData}</p>
+          ) : (
+            <DataTableWrap>
+              <DataTable>
+                <thead>
+                  <tr>
+                    <DataTh>Пользователь</DataTh>
+                    <DataTh>Роль</DataTh>
+                    <DataTh>Статус</DataTh>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invitations.map((inv) => {
+                    const isExpired =
+                      !inv.acceptedAt &&
+                      new Date(inv.expiresAt).getTime() <= Date.now();
+                    return (
+                      <tr key={inv.id}>
+                        <DataTd>
+                          <div className="flex flex-col">
+                            <span className="font-semibold text-foreground">
+                              {inv.fullName}
+                            </span>
+                            <span className="text-xs text-subtle-foreground">
+                              {inv.email}
+                              {inv.bankName ? ` / ${inv.bankName}` : ""}
+                            </span>
+                          </div>
+                        </DataTd>
+                        <DataTd className="text-sm text-muted-foreground">
+                          {t.roles[inv.roleCode]}
+                        </DataTd>
+                        <DataTd>
+                          <Badge
+                            variant={
+                              inv.acceptedAt
+                                ? "success"
+                                : isExpired
+                                  ? "danger"
+                                  : "warning"
+                            }
+                          >
+                            {inv.acceptedAt
+                              ? t.admin.invitationStatusAccepted
+                              : isExpired
+                                ? t.admin.invitationStatusExpired
+                                : t.admin.invitationStatusActive}
+                          </Badge>
+                        </DataTd>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </DataTable>
+            </DataTableWrap>
+          )}
+        </div>
       </section>
 
       {/* Seasons & Venues */}

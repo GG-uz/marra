@@ -236,7 +236,40 @@ export const ru = {
       "Доступ для верифицированных представителей банков, организаторов и администраторов лиги.",
     email: "Рабочий email",
     password: "Пароль",
+    confirmPassword: "Подтвердите пароль",
+    passwordsMismatch: "Пароли не совпадают.",
     loginSubmit: "Войти в кабинет",
+    forgotPasswordLink: "Забыли пароль?",
+    forgotPasswordTitle: "Восстановление доступа",
+    forgotPasswordSubtitle:
+      "Введите рабочий email. Если аккаунт зарегистрирован и активен, мы отправим одноразовую ссылку для смены пароля.",
+    forgotPasswordSubmit: "Отправить ссылку для сброса",
+    forgotPasswordSent:
+      "Если аккаунт с таким email зарегистрирован, инструкция по сбросу пароля отправлена. Проверьте почту (ссылка действует 60 минут).",
+    backToLogin: "Вернуться ко входу",
+    resetPasswordTitle: "Установка нового пароля",
+    resetPasswordSubtitle:
+      "Задайте новый пароль длиной не менее 8 символов. После смены пароля все активные сессии будут автоматически завершены.",
+    newPassword: "Новый пароль (от 8 символов)",
+    resetPasswordSubmit: "Сохранить новый пароль",
+    resetPasswordSuccess:
+      "Пароль успешно обновлён, все предыдущие сессии завершены. Теперь вы можете войти с новым паролем.",
+    resetTokenInvalid: "Ссылка для сброса пароля недействительна.",
+    resetTokenUsed: "Эта ссылка для сброса пароля уже была использована.",
+    resetTokenExpired:
+      "Срок действия ссылки для сброса пароля истёк. Запросите новую ссылку.",
+    requestNewReset: "Запросить новую ссылку",
+    inviteTitle: "Активация приглашения BSL",
+    inviteSubtitle:
+      "Установите пароль для активации вашего официального аккаунта в Bank Sports League.",
+    inviteRoleLabel: "Назначенная роль",
+    inviteBankLabel: "Привязанный банк",
+    invitePhoneOptional: "Рабочий телефон (необязательно)",
+    inviteSubmit: "Активировать аккаунт",
+    inviteTokenInvalid: "Пригласительная ссылка недействительна.",
+    inviteTokenUsed: "Это приглашение уже было активировано ранее.",
+    inviteTokenExpired:
+      "Срок действия приглашения истёк. Обратитесь к суперадминистратору BSL за новой ссылкой.",
     noAccount: "Ваш банк ещё не подключён?",
     registerLink: "Подать заявку представителя",
     registerTitle: "Заявка на верификацию банка",
@@ -272,6 +305,19 @@ export const ru = {
     bankProfileSaved: "Профиль банка обновлён.",
     logoUploadTitle: "Логотип банка (PNG, JPEG или WebP до 1 МБ)",
     uploadLogo: "Загрузить логотип",
+    editPlayer: "Изменить",
+    archivePlayer: "В архив",
+    playerUpdated: "Данные игрока обновлены.",
+    playerArchived: "Игрок перенесён в архив. Исторические заявки и протоколы матчей сохранены.",
+    archivePlayerTitle: "Перенести игрока в архив?",
+    archivePlayerDescription:
+      "Игрок будет исключён из активного состава команды. Его участие в прошлых турнирах и событиях матчей останется неизменным.",
+    withdrawEntry: "Отозвать заявку",
+    entryWithdrawn: "Заявка на турнир отозвана.",
+    withdrawEntryTitle: "Отозвать заявку на турнир?",
+    withdrawEntryDescription:
+      "Заявка со статусом «На рассмотрении» будет отозвана. При открытой регистрации вы сможете подать новую заявку позже.",
+    confirmAction: "Подтвердить",
   },
   organizer: {
     title: "Кабинет организатора турниров",
@@ -287,6 +333,12 @@ export const ru = {
   admin: {
     title: "Панель суперадминистратора",
     applicationsSection: "Заявки на верификацию банков",
+    invitationsSection: "Приглашения пользователей",
+    issueInvitationTitle: "Отправить приглашение",
+    invitationCreated: "Приглашение создано и отправлено.",
+    invitationStatusActive: "Активно",
+    invitationStatusAccepted: "Принято",
+    invitationStatusExpired: "Истекло",
     usersSection: "Пользователи и роли",
     seasonsSection: "Сезоны и площадки",
     auditSection: "Журнал аудита",

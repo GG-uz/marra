@@ -29,6 +29,7 @@ export default async function AdminPage() {
         applications={data.applications}
         banks={data.banks}
         users={data.users}
+        invitations={data.invitations}
         seasons={data.seasons}
         venues={data.venues}
         auditLogs={data.auditLogs}

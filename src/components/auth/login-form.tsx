@@ -89,6 +89,15 @@ export function LoginForm({ t }: { t: Dictionary }) {
         />
       </Field>
 
+      <div className="flex justify-end">
+        <Link
+          href="/forgot-password"
+          className="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          {t.auth.forgotPasswordLink}
+        </Link>
+      </div>
+
       <Button type="submit" size="lg" disabled={submitting} className="w-full">
         {submitting ? t.common.loading : t.auth.loginSubmit}
       </Button>

@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { getServerI18n } from "@/i18n/server";
+import { inspectInvitationToken } from "@/lib/auth/onboarding";
+import { AcceptInviteForm } from "@/components/auth/accept-invite-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function AcceptInvitePage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const [{ t }, { token }] = await Promise.all([getServerI18n(), params]);
+  const state = await inspectInvitationToken(token);
+
+  return (
+    <div className="bsl-container py-14">
+      <div className="mx-auto flex max-w-lg flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+            {t.auth.inviteTitle}
+          </h1>
+          <p className="text-base text-muted-foreground">
+            {t.auth.inviteSubtitle}
+          </p>
+        </div>
+
+        {state.status === "valid" ? (
+          <AcceptInviteForm
+            token={token}
+            email={state.email}
+            fullName={state.fullName}
+            roleCode={state.roleCode}
+            bankName={state.bankName}
+            t={t}
+          />
+        ) : (
+          <div className="flex flex-col gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6 sm:p-8">
+            <div
+              role="alert"
+              className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
+            >
+              {state.status === "used"
+                ? t.auth.inviteTokenUsed
+                : state.status === "expired"
+                  ? t.auth.inviteTokenExpired
+                  : t.auth.inviteTokenInvalid}
+            </div>
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-[var(--radius-sm)] border border-border-strong bg-elevated px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-surface-hover"
+            >
+              {t.auth.backToLogin}
+            </Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

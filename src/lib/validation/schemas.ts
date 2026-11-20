@@ -71,6 +71,15 @@ export const createPlayerSchema = z.object({
   isCaptain: z.boolean().optional().default(false),
 });
 
+export const updatePlayerSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  position: z
+    .enum(["GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD", "UNIVERSAL"])
+    .optional(),
+  jerseyNumber: z.coerce.number().int().min(1).max(99).nullable().optional(),
+  birthYear: z.coerce.number().int().min(1950).max(2012).nullable().optional(),
+});
+
 export const createTournamentSchema = z.object({
   seasonId: z.string().uuid(),
   sportSlug: z.string().trim().default("football"),
@@ -193,6 +202,15 @@ export const acceptInvitationSchema = z.object({
   token: z.string().min(32).max(128),
   password: z.string().min(8).max(128),
   phone: z.string().trim().max(32).optional().or(z.literal("")),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email().max(160),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(32).max(128),
+  password: z.string().min(8).max(128),
 });
 
 export const createSeasonSchema = z.object({

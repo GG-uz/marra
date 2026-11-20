@@ -238,7 +238,40 @@ export const uz: Dictionary = {
       "Tasdiqlangan bank vakillari, turnir tashkilotchilari va liga administratorlari uchun.",
     email: "Ishchi email",
     password: "Parol",
+    confirmPassword: "Parolni tasdiqlang",
+    passwordsMismatch: "Parollar mos kelmadi.",
     loginSubmit: "Kabinetga kirish",
+    forgotPasswordLink: "Parolni unutdingizmi?",
+    forgotPasswordTitle: "Kirishni tiklash",
+    forgotPasswordSubtitle:
+      "Ishchi email manzilingizni kiriting. Agar akkaunt ro'yxatdan o'tgan va faol bo'lsa, parolni tiklash uchun bir martalik havola yuboriladi.",
+    forgotPasswordSubmit: "Tiklash havolasini yuborish",
+    forgotPasswordSent:
+      "Agar ushbu email bilan akkaunt mavjud bo'lsa, parolni tiklash yo'riqnomasi yuborildi. Pochtangizni tekshiring (havola 60 daqiqa amal qiladi).",
+    backToLogin: "Kirish sahifasiga qaytish",
+    resetPasswordTitle: "Yangi parol o'rnatish",
+    resetPasswordSubtitle:
+      "Kamida 8 belgidan iborat yangi parol kiriting. Parol yangilangach barcha faol sessiyalar avtomatik yakunlanadi.",
+    newPassword: "Yangi parol (kamida 8 belgi)",
+    resetPasswordSubmit: "Yangi parolni saqlash",
+    resetPasswordSuccess:
+      "Parol muvaffaqiyatli yangilandi, barcha avvalgi sessiyalar yakunlandi. Endi yangi parol bilan kira olasiz.",
+    resetTokenInvalid: "Parolni tiklash havolasi yaroqsiz.",
+    resetTokenUsed: "Ushbu parolni tiklash havolasi allaqachon ishlatilgan.",
+    resetTokenExpired:
+      "Parolni tiklash havolasining muddati tugagan. Yangi havola so'rang.",
+    requestNewReset: "Yangi havola so'rash",
+    inviteTitle: "BSL taklifnomasini faollashtirish",
+    inviteSubtitle:
+      "Bank Sports League tizimidagi rasmiy akkauntingizni faollashtirish uchun parol o'rnating.",
+    inviteRoleLabel: "Tayinlangan rol",
+    inviteBankLabel: "Biriktirilgan bank",
+    invitePhoneOptional: "Ishchi telefon (ixtiyoriy)",
+    inviteSubmit: "Akkauntni faollashtirish",
+    inviteTokenInvalid: "Taklifnoma havolasi yaroqsiz.",
+    inviteTokenUsed: "Ushbu taklifnoma allaqachon faollashtirilgan.",
+    inviteTokenExpired:
+      "Taklifnoma muddati tugagan. Yangi havola uchun BSL superadministratoriga murojaat qiling.",
     noAccount: "Bankingiz hali ulanmaganmi?",
     registerLink: "Bank vakili arizasini yuborish",
     registerTitle: "Bankni tasdiqlash uchun ariza",
@@ -274,6 +307,20 @@ export const uz: Dictionary = {
     bankProfileSaved: "Bank profili yangilandi.",
     logoUploadTitle: "Bank logotipi (PNG, JPEG yoki WebP, 1 MB gacha)",
     uploadLogo: "Logotip yuklash",
+    editPlayer: "Tahrirlash",
+    archivePlayer: "Arxivlash",
+    playerUpdated: "O'yinchi ma'lumotlari yangilandi.",
+    playerArchived:
+      "O'yinchi arxivga o'tkazildi. Tarixiy turnir tarkiblari va o'yin qaydlari saqlab qolindi.",
+    archivePlayerTitle: "O'yinchini arxivga o'tkazasizmi?",
+    archivePlayerDescription:
+      "O'yinchi faol tarkibdan chiqariladi. Avvalgi turnirlardagi ishtiroki va o'yin voqealari o'zgarishsiz qoladi.",
+    withdrawEntry: "Arizani qaytarib olish",
+    entryWithdrawn: "Turnir arizasi qaytarib olindi.",
+    withdrawEntryTitle: "Turnir arizasini qaytarib olasizmi?",
+    withdrawEntryDescription:
+      "«Ko'rib chiqilmoqda» holatidagi ariza bekor qilinadi. Ro'yxatdan o'tish ochiq bo'lsa, keyinroq qayta topshirishingiz mumkin.",
+    confirmAction: "Tasdiqlash",
   },
   organizer: {
     title: "Turnir tashkilotchisi kabineti",
@@ -289,6 +336,12 @@ export const uz: Dictionary = {
   admin: {
     title: "Superadministrator paneli",
     applicationsSection: "Bank tasdiqlash arizalari",
+    invitationsSection: "Foydalanuvchi taklifnomalari",
+    issueInvitationTitle: "Taklifnoma yuborish",
+    invitationCreated: "Taklifnoma yaratildi va yuborildi.",
+    invitationStatusActive: "Faol",
+    invitationStatusAccepted: "Qabul qilingan",
+    invitationStatusExpired: "Muddati tugagan",
     usersSection: "Foydalanuvchilar va rollar",
     seasonsSection: "Mavsumlar va maydonlar",
     auditSection: "Audit jurnali",
