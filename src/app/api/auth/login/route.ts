@@ -57,8 +57,11 @@ export async function POST(request: Request) {
       );
 
       const found = res.rows[0];
-      if (!found || !found.is_active || !verifyPassword(input.password, found.password_hash)) {
+      if (!found || !verifyPassword(input.password, found.password_hash)) {
         throw new HttpError("Invalid email or password", 401);
+      }
+      if (!found.is_active) {
+        throw new HttpError("Account is currently unavailable", 403);
       }
 
       const createdSession = await createSession(
@@ -94,7 +97,7 @@ export async function POST(request: Request) {
         bankId: user.bank_id,
       },
     });
-    const opts = buildSessionCookieOptions(session.expiresAt);
+    const opts = buildSessionCookieOptions(session.expiresAt, request);
     response.cookies.set(opts.name, session.token, opts);
     return response;
   } catch (error) {

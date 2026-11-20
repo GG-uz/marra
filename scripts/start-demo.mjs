@@ -18,7 +18,10 @@ const isDev = process.argv.includes("--dev");
 const shouldReset = process.argv.includes("--reset");
 const port = process.env.DEMO_PORT?.trim() || "3000";
 const host = "127.0.0.1";
-const demoPgDir = path.join(cwd, ".data", "bsl-demo-pg");
+const demoPgRel = process.env.BSL_PGLITE_DIR?.trim() || ".data/bsl-demo-pg";
+const demoPgDir = path.isAbsolute(demoPgRel)
+  ? demoPgRel
+  : path.join(cwd, demoPgRel);
 const demoUploadDir = path.join(cwd, ".data", "demo-uploads", "banks");
 const demoMailDir = path.join(cwd, ".data", "demo-mail-sink");
 
@@ -26,7 +29,7 @@ const env = {
   ...process.env,
   DATABASE_URL: "",
   BSL_DEMO_MODE: "true",
-  BSL_PGLITE_DIR: ".data/bsl-demo-pg",
+  BSL_PGLITE_DIR: demoPgRel,
   BSL_UPLOAD_DIR: demoUploadDir,
   BSL_MAIL_SINK_DIR: demoMailDir,
   MAIL_TRANSPORT: "sink",
@@ -36,18 +39,22 @@ const env = {
 const tsxCli = path.join(cwd, "node_modules", "tsx", "dist", "cli.mjs");
 const nextCli = path.join(cwd, "node_modules", "next", "dist", "bin", "next");
 
-if (shouldReset || !fs.existsSync(demoPgDir)) {
-  console.info("[BSL demo] Preparing isolated demo database (.data/bsl-demo-pg)...");
-  const seedArgs = [tsxCli, "scripts/seed-demo.ts", ...(shouldReset ? ["--reset"] : [])];
-  const res = spawnSync(process.execPath, seedArgs, {
-    cwd,
-    env,
-    stdio: "inherit",
-    shell: false,
-  });
-  if (res.status !== 0) {
-    process.exit(res.status ?? 1);
-  }
+// Always verify (or seed/reset) the isolated demo dataset before starting the server
+// so all demo accounts (SUPER_ADMIN, ORGANIZER, BANK_MANAGER) are guaranteed valid.
+console.info(
+  shouldReset || !fs.existsSync(demoPgDir)
+    ? "[BSL demo] Preparing isolated demo database (.data/bsl-demo-pg)..."
+    : "[BSL demo] Verifying isolated demo database & accounts (.data/bsl-demo-pg)..."
+);
+const seedArgs = [tsxCli, "scripts/seed-demo.ts", ...(shouldReset ? ["--reset"] : [])];
+const res = spawnSync(process.execPath, seedArgs, {
+  cwd,
+  env,
+  stdio: "inherit",
+  shell: false,
+});
+if (res.status !== 0) {
+  process.exit(res.status ?? 1);
 }
 
 if (!isDev && !fs.existsSync(path.join(cwd, ".next", "BUILD_ID"))) {
@@ -61,7 +68,7 @@ console.info("");
 console.info("======================================================================");
 console.info(`  Bank Sports League (BSL) — Isolated Local Demo`);
 console.info(`  URL:           http://${host}:${port}`);
-console.info(`  Database:      .data/bsl-demo-pg (isolated, non-production)`);
+console.info(`  Database:      ${demoPgRel} (isolated, non-production)`);
 console.info(`  SUPER_ADMIN:   admin@bsl-demo.example       / BslDemo2026!`);
 console.info(`  ORGANIZER:     organizer@bsl-demo.example   / BslDemo2026!`);
 console.info(`  BANK_MANAGER:  manager.tcb@bsl-demo.example / BslDemo2026!`);

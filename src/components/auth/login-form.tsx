@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 export function LoginForm({ t }: { t: Dictionary }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -18,33 +16,72 @@ export function LoginForm({ t }: { t: Dictionary }) {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !normalizedEmail.includes("@") || password.length < 8) {
+      setError(t.auth.validationError);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        credentials: "same-origin",
+        body: JSON.stringify({ email: normalizedEmail, password }),
       });
-      const data = await res.json();
+
+      let data: { user?: { role?: string }; error?: string } | null = null;
+      try {
+        data = (await res.json()) as { user?: { role?: string }; error?: string };
+      } catch {
+        data = null;
+      }
+
       if (!res.ok) {
-        setError(
-          res.status === 429
-            ? t.auth.rateLimited
-            : data.error || t.auth.invalidCredentials
-        );
+        if (res.status === 429) {
+          setError(t.auth.rateLimited);
+        } else if (res.status === 400) {
+          setError(t.auth.validationError);
+        } else if (res.status === 401) {
+          setError(t.auth.invalidCredentials);
+        } else if (res.status === 403) {
+          setError(t.auth.accountUnavailable);
+        } else if (res.status >= 500) {
+          setError(t.auth.serverError);
+        } else {
+          setError(t.auth.invalidCredentials);
+        }
         return;
       }
-      const role = data.user?.role;
+
+      // Confirm that the browser accepted and persisted the HttpOnly session cookie
+      const sessionCheck = await fetch("/api/auth/me", {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const sessionPayload = sessionCheck.ok
+        ? ((await sessionCheck.json()) as { user?: { role?: string } | null })
+        : null;
+      if (!sessionPayload?.user) {
+        setError(t.auth.sessionCookieBlocked);
+        return;
+      }
+
+      const role = sessionPayload.user.role ?? data?.user?.role;
       const target =
         role === "SUPER_ADMIN"
           ? "/admin"
           : role === "ORGANIZER"
             ? "/organizer"
             : "/dashboard";
-      router.push(target);
-      router.refresh();
+
+      // Full navigation ensures fresh server render with committed session cookie and zero stale RSC redirect cache
+      window.location.assign(target);
     } catch {
-      setError(t.auth.invalidCredentials);
+      setError(t.auth.networkError);
     } finally {
       setSubmitting(false);
     }

@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     });
 
     const response = NextResponse.json({ user }, { status: 201 });
-    const opts = buildSessionCookieOptions(session.expiresAt);
+    const opts = buildSessionCookieOptions(session.expiresAt, request);
     response.cookies.set(opts.name, session.token, opts);
     return response;
   } catch (error) {

@@ -133,14 +133,59 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   return getSessionUserByToken(rawToken);
 });
 
-export function buildSessionCookieOptions(expiresAt: Date) {
+/**
+ * Determines whether cookies should carry the `Secure` attribute.
+ * Never sets `Secure` over plain HTTP (including `next start` local demo on http://127.0.0.1),
+ * because strict browsers silently drop `Secure` cookies on HTTP and break login.
+ * Always sets `Secure` when served over HTTPS directly or behind a TLS proxy (`X-Forwarded-Proto: https`).
+ */
+export function shouldUseSecureCookie(request?: Request): boolean {
+  if (request) {
+    const forwardedProto = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
+    if (forwardedProto) {
+      return forwardedProto === "https";
+    }
+    try {
+      const protocol = new URL(request.url).protocol;
+      if (protocol === "https:") return true;
+      if (protocol === "http:") return false;
+    } catch {
+      // Fallback to environment inspection below
+    }
+  }
+  if (process.env.BSL_DEMO_MODE === "true") {
+    return false;
+  }
+  const appUrl = process.env.APP_URL?.trim().toLowerCase();
+  if (appUrl) {
+    return appUrl.startsWith("https://");
+  }
+  return process.env.NODE_ENV === "production";
+}
+
+export function buildSessionCookieOptions(expiresAt: Date, request?: Request) {
   return {
     name: SESSION_COOKIE_NAME,
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(request),
     path: "/",
     expires: expiresAt,
+  };
+}
+
+export function buildClearedSessionCookieOptions(request?: Request) {
+  return {
+    name: SESSION_COOKIE_NAME,
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: shouldUseSecureCookie(request),
+    path: "/",
+    maxAge: 0,
   };
 }
 

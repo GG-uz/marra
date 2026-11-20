@@ -196,11 +196,36 @@ async function main() {
     "SELECT id FROM seasons WHERE slug = 'demo-season-2026' LIMIT 1"
   );
   if (existingSeason.rows.length > 0) {
-    console.info(
-      `[BSL demo:seed] Isolated demo dataset already present in ${demoPgDir}. Use 'npm run demo:reset' to rebuild cleanly.`
+    const requiredEmails = [
+      "admin@bsl-demo.example",
+      "organizer@bsl-demo.example",
+      "manager.tcb@bsl-demo.example",
+      "manager.nib@bsl-demo.example",
+    ];
+    const activeAccounts = await query<{ email: string }>(
+      `SELECT LOWER(email) AS email FROM users
+       WHERE LOWER(email) = ANY($1::text[]) AND is_active = TRUE`,
+      [requiredEmails]
+    );
+    if (activeAccounts.rows.length === requiredEmails.length) {
+      console.info(
+        `[BSL demo:seed] Isolated demo dataset and all ${requiredEmails.length} demo accounts verified in ${demoPgDir}. Use 'npm run demo:reset' to rebuild cleanly.`
+      );
+      await closeDb();
+      return;
+    }
+
+    console.warn(
+      `[BSL demo:seed] Incomplete demo accounts detected (${activeAccounts.rows.length}/${requiredEmails.length}). Rebuilding ${demoPgDir} cleanly...`
     );
     await closeDb();
-    return;
+    if (demoPgDir !== "memory://") {
+      const resolvedPg = path.isAbsolute(demoPgDir)
+        ? demoPgDir
+        : path.join(process.cwd(), demoPgDir);
+      fs.rmSync(resolvedPg, { recursive: true, force: true });
+    }
+    await ensureDbReady();
   }
 
   const rolesRes = await query<{ id: string; code: string }>(

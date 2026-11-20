@@ -303,6 +303,16 @@ export const uz: Dictionary = {
     registerSuccess:
       "Ariza qabul qilindi va BSL superadministratoriga yuborildi. Tasdiqlangach email va parolingiz orqali kira olasiz.",
     invalidCredentials: "Email yoki parol noto'g'ri.",
+    accountUnavailable:
+      "Hisob vaqtincha faol emas yoki tasdiqlanmagan. BSL administratoriga murojaat qiling.",
+    validationError:
+      "Email manzili va parolni tekshiring (parol kamida 8 belgidan iborat bo'lishi kerak).",
+    serverError:
+      "Avtorizatsiya serverida vaqtinchalik xatolik yuz berdi. Birozdan so'ng qayta urinib ko'ring.",
+    networkError:
+      "Server bilan bog'lanib bo'lmadi. Aloqa va server holatini tekshiring.",
+    sessionCookieBlocked:
+      "Kirish tasdiqlandi, ammo brauzer sessiya cookie faylini saqlamadi. Ushbu manzil uchun cookie-larga ruxsat bering.",
     rateLimited: "Juda ko'p urinish. Keyinroq qayta urinib ko'ring.",
   },
   dashboard: {

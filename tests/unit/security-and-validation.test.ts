@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { verifySameOrigin } from "@/lib/security/csrf";
 import {
+  buildSessionCookieOptions,
+  shouldUseSecureCookie,
+} from "@/lib/auth/session";
+import {
   formatTashkentDate,
   formatTashkentDateTime,
   formatTashkentTime,
@@ -73,6 +77,30 @@ describe("Security — CSRF Origin Verification", () => {
       },
     });
     expect(verifySameOrigin(sameOriginRefererPost)).toBe(true);
+  });
+
+  it("sets Secure cookie flag strictly on HTTPS or X-Forwarded-Proto=https, never on plain HTTP local demo", () => {
+    const httpLocal = new Request("http://127.0.0.1:3000/api/auth/login", {
+      method: "POST",
+    });
+    expect(shouldUseSecureCookie(httpLocal)).toBe(false);
+    expect(
+      buildSessionCookieOptions(new Date(Date.now() + 60_000), httpLocal).secure
+    ).toBe(false);
+
+    const httpsDirect = new Request("https://bsl.uz/api/auth/login", {
+      method: "POST",
+    });
+    expect(shouldUseSecureCookie(httpsDirect)).toBe(true);
+    expect(
+      buildSessionCookieOptions(new Date(Date.now() + 60_000), httpsDirect).secure
+    ).toBe(true);
+
+    const httpsBehindProxy = new Request("http://127.0.0.1:3000/api/auth/login", {
+      method: "POST",
+      headers: { "x-forwarded-proto": "https" },
+    });
+    expect(shouldUseSecureCookie(httpsBehindProxy)).toBe(true);
   });
 });
 

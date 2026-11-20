@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { LOCALE_COOKIE_NAME } from "@/i18n/config";
+import { shouldUseSecureCookie } from "@/lib/auth/session";
 import { assertSameOrigin, handleApiError } from "@/lib/http";
 
 const schema = z.object({ locale: z.enum(["ru", "uz"]) });
@@ -13,7 +14,7 @@ export async function POST(request: Request) {
     res.cookies.set(LOCALE_COOKIE_NAME, body.locale, {
       httpOnly: false,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: shouldUseSecureCookie(request),
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });

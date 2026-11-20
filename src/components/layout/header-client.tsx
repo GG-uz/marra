@@ -54,12 +54,12 @@ export function HeaderClient({
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    setMenuOpen(false);
-    startTransition(() => {
-      router.push("/");
-      router.refresh();
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
     });
+    setMenuOpen(false);
+    window.location.assign(window.location.origin);
   }
 
   return (
