@@ -51,11 +51,30 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     expect(h1Box).not.toBeNull();
     expect(h1Box!.y + h1Box!.height).toBeLessThan(800);
 
-    // Language switch RU -> UZ -> RU
+    // Language switch RU -> UZ (Law O'RQ-1184 alphabet + tutuq sign) -> RU
     await page.getByRole("button", { name: "UZ", exact: true }).click();
     await expect(page.locator("h1")).toContainText(
-      "O'zbekiston banklararo sport ligasi"
+      "Özbekiston banklararo sport ligasi"
     );
+    await expect(page.locator("header")).toContainText("Bank arizasi topşiriş");
+    await expect(page.locator("header")).toContainText("Kiriş");
+    await expect(page.locator("footer")).toContainText(
+      "Bank Sports League — Özbekiston"
+    );
+
+    await page.goto("/register");
+    await expect(page.locator("h1")).toContainText(
+      "Bankni tasdiqlaş uçun ariza"
+    );
+    await expect(page.locator("main")).toContainText("Bank ma'lumotlari");
+    await expect(page.locator("main")).toContainText("Şahar");
+    await expect(page.locator("main")).toContainText("Vakil F.I.Ş.");
+
+    await page.goto("/rankings");
+    await expect(page.locator("main")).toContainText("Çempionlik");
+    await expect(page.locator("main")).toContainText("Sovrinli örinlar");
+
+    await page.goto("/");
     await page.getByRole("button", { name: "RU", exact: true }).click();
     await expect(page.locator("h1")).toContainText(
       "Межбанковская спортивная лига Узбекистана"

@@ -16,6 +16,8 @@ import {
   createTeamSchema,
   loginSchema,
 } from "@/lib/validation/schemas";
+import { ru } from "@/i18n/ru";
+import { uz } from "@/i18n/uz";
 
 describe("Security — CSRF Origin Verification", () => {
   it("allows safe GET methods and same-origin POST requests", () => {
@@ -162,5 +164,63 @@ describe("Zod Validation Schemas", () => {
         password: "Password2026!",
       }).success
     ).toBe(true);
+  });
+});
+
+function collectStringLeaves(node: unknown, prefix = ""): Array<{ path: string; value: string }> {
+  if (typeof node === "string") {
+    return [{ path: prefix, value: node }];
+  }
+  if (Array.isArray(node)) {
+    return node.flatMap((item, index) => collectStringLeaves(item, `${prefix}[${index}]`));
+  }
+  if (node && typeof node === "object") {
+    return Object.entries(node).flatMap(([key, val]) =>
+      collectStringLeaves(val, prefix ? `${prefix}.${key}` : key)
+    );
+  }
+  return [];
+}
+
+describe("Uzbek Localization — Law O'RQ-1184 Alphabet & Tutuq Preservation", () => {
+  const uzEntries = collectStringLeaves(uz);
+  const ruEntries = collectStringLeaves(ru);
+
+  it("maintains 1:1 dictionary key parity between uz and ru", () => {
+    expect(uzEntries.map((e) => e.path)).toEqual(ruEntries.map((e) => e.path));
+  });
+
+  it("replaces all legacy O'/o'/G'/g' and Sh/sh/Ch/ch digraphs with Ö/ö, Ğ/ğ, Ş/ş, Ç/ç", () => {
+    for (const entry of uzEntries) {
+      // Allow English tagline and IANA timezone identifier
+      if (entry.path === "brand.taglineEn") continue;
+      const sanitized = entry.value.replaceAll("Asia/Tashkent", "");
+
+      expect(
+        /[OoGg]['‘’]/.test(sanitized),
+        `Found legacy o'/g' digraph at ${entry.path}: "${entry.value}"`
+      ).toBe(false);
+      expect(
+        /(sh|ch)/i.test(sanitized),
+        `Found legacy sh/ch digraph at ${entry.path}: "${entry.value}"`
+      ).toBe(false);
+      expect(
+        /[İı]/.test(sanitized),
+        `Found non-Uzbek dotted/dotless I at ${entry.path}: "${entry.value}"`
+      ).toBe(false);
+    }
+
+    const joined = uzEntries.map((e) => e.value).join(" ");
+    for (const letter of ["Ö", "ö", "Ğ", "ğ", "Ş", "ş", "Ç", "ç"]) {
+      expect(joined).toContain(letter);
+    }
+  });
+
+  it("preserves the independent tutuq sign (') in words like E'lon, ma'lumot, ma'muriyat, sun'iy", () => {
+    const joined = uzEntries.map((e) => e.value).join(" ");
+    expect(joined).toContain("E'lon");
+    expect(joined).toContain("ma'lumot");
+    expect(joined).toContain("ma'muriyati");
+    expect(joined).toContain("sun'iy");
   });
 });

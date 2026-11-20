@@ -77,7 +77,7 @@ export function SiteFooter({
           <p>{t.footer.complianceNote}</p>
           <p>
             {locale === "uz"
-              ? "Bank Sports League — O'zbekiston"
+              ? "Bank Sports League — Özbekiston"
               : "Bank Sports League — Узбекистан"}
           </p>
         </div>

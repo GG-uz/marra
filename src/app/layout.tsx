@@ -55,7 +55,7 @@ export default async function RootLayout({
     >
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <a href="#main-content" className="skip-link">
-          {locale === "uz" ? "Asosiy tarkibga o'tish" : "Перейти к основному содержимому"}
+          {locale === "uz" ? "Asosiy tarkibga ötiş" : "Перейти к основному содержимому"}
         </a>
         {isDemoMode ? <DemoBanner t={t} /> : null}
         <SiteHeader locale={locale} t={t} user={user} />
