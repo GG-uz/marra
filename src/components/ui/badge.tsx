@@ -3,12 +3,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1 text-[13px] font-medium leading-tight whitespace-nowrap",
+  "inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border px-2.5 py-1 text-[13px] font-medium leading-tight whitespace-nowrap transition-colors duration-[150ms]",
   {
     variants: {
       variant: {
         neutral: "bg-surface text-muted-foreground border-border",
-        live: "bg-primary text-primary-foreground border-transparent font-semibold",
+        live: "bg-primary text-primary-foreground border-transparent font-semibold shadow-[0_0_16px_-4px_var(--color-accent)]",
         success:
           "bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success)]/35",
         warning:
@@ -28,8 +28,13 @@ export interface BadgeProps
   extends React.HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof badgeVariants> {}
 
-export function Badge({ className, variant, ...props }: BadgeProps) {
+export function Badge({ className, variant, children, ...props }: BadgeProps) {
   return (
-    <span className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span className={cn(badgeVariants({ variant }), className)} {...props}>
+      {variant === "live" ? (
+        <span className="bsl-live-dot" aria-hidden="true" />
+      ) : null}
+      {children}
+    </span>
   );
 }

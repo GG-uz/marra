@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
 import {
   DataTable,
   DataTableWrap,
@@ -155,17 +156,18 @@ export function AdminConsole({
   return (
     <div className="flex flex-col gap-12">
       {error ? (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-        >
-          {error}
-        </div>
+        <ToastBanner
+          kind="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       ) : null}
       {notice ? (
-        <div className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]">
-          {notice}
-        </div>
+        <ToastBanner
+          kind="success"
+          message={notice}
+          onDismiss={() => setNotice(null)}
+        />
       ) : null}
 
       {/* Bank Verification Queue */}
@@ -806,7 +808,7 @@ export function AdminConsole({
             </thead>
             <tbody>
               {auditLogs.map((log) => (
-                <tr key={log.id}>
+                <tr key={log.id} className="bsl-row-interactive">
                   <DataTd className="tabular-nums-mono whitespace-nowrap text-xs text-subtle-foreground">
                     {formatTashkentDateTime(log.created_at, locale)}
                   </DataTd>

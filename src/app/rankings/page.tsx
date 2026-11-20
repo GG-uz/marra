@@ -6,6 +6,7 @@ import { BankEmblem } from "@/components/league/bank-emblem";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   DataTable,
   DataTableWrap,
@@ -115,14 +116,24 @@ export default async function RankingsPage({
                     </DataTh>
                     <DataTh align="right">{t.rankingsPage.cols.titles}</DataTh>
                     <DataTh align="right">{t.rankingsPage.cols.podiums}</DataTh>
-                    <DataTh align="right">{t.rankingsPage.cols.points}</DataTh>
+                    <DataTh align="right">
+                      <span className="inline-flex items-center justify-end gap-1">
+                        <span>{t.rankingsPage.cols.points}</span>
+                        <Tooltip
+                          content={t.tooltips.rankingPoints}
+                          label={t.rankingsPage.cols.points}
+                          align="right"
+                          side="bottom"
+                        />
+                      </span>
+                    </DataTh>
                   </tr>
                 </thead>
                 <tbody>
                   {rankings.map((row) => (
                     <tr
                       key={row.bankId}
-                      className="transition-colors duration-[120ms] hover:bg-surface/60"
+                      className="bsl-row-interactive"
                     >
                       <DataTd
                         className={`tabular-nums-mono font-bold ${
@@ -189,7 +200,7 @@ export default async function RankingsPage({
                   </thead>
                   <tbody>
                     {history.map((item) => (
-                      <tr key={item.id}>
+                      <tr key={item.id} className="bsl-row-interactive">
                         <DataTd>
                           <Link
                             href={`/banks/${item.bankSlug}`}

@@ -6,6 +6,7 @@ import { formatTashkentDate } from "@/lib/format";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   DataTable,
   DataTableWrap,
@@ -75,8 +76,13 @@ export default async function BankDetailPage({
         </div>
 
         <div className="flex flex-col rounded-[var(--radius-md)] border border-border bg-surface px-6 py-4 md:items-end">
-          <span className="text-sm text-subtle-foreground">
-            {t.banksPage.pointsLabel}
+          <span className="inline-flex items-center gap-1.5 text-sm text-subtle-foreground">
+            <span>{t.banksPage.pointsLabel}</span>
+            <Tooltip
+              content={t.tooltips.rankingPoints}
+              label={t.banksPage.pointsLabel}
+              align="right"
+            />
           </span>
           <span className="tabular-nums-mono font-display text-4xl font-bold text-primary">
             {totalRankingPoints}
@@ -135,7 +141,7 @@ export default async function BankDetailPage({
                 </thead>
                 <tbody>
                   {awards.map((award) => (
-                    <tr key={award.id}>
+                    <tr key={award.id} className="bsl-row-interactive">
                       <DataTd>
                         <Link
                           href={`/tournaments/${award.tournamentId}`}

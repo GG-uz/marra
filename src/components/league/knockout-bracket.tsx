@@ -67,7 +67,7 @@ export function KnockoutBracket({
                   <Link
                     key={m.id}
                     href={`/matches/${m.id}`}
-                    className={`flex flex-col gap-2 rounded-[var(--radius-md)] border bg-surface p-4 transition-[border-color,background-color] duration-[120ms] hover:border-border-strong hover:bg-surface-raised ${
+                    className={`bsl-card-interactive group flex cursor-pointer flex-col gap-2 rounded-[var(--radius-md)] border bg-surface p-4 ${
                       col.stage === "FINAL"
                         ? "border-primary/45"
                         : "border-border"

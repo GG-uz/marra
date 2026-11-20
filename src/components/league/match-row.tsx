@@ -27,7 +27,7 @@ export function MatchRow({
   return (
     <Link
       href={`/matches/${match.id}`}
-      className="grid grid-cols-1 gap-3 border-b border-border py-4 transition-colors duration-[120ms] hover:bg-surface/70 sm:grid-cols-12 sm:items-center sm:px-3"
+      className="bsl-row-interactive group grid cursor-pointer grid-cols-1 gap-3 border-b border-border py-4 sm:grid-cols-12 sm:items-center sm:px-3"
     >
       <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
         <MatchStatusBadge status={match.status} t={t} />
@@ -48,7 +48,7 @@ export function MatchRow({
         </span>
 
         <div className="flex flex-col items-center">
-          <span className="tabular-nums-mono inline-flex min-w-[74px] items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-base font-bold text-foreground">
+          <span className="tabular-nums-mono inline-flex min-w-[74px] items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-base font-bold text-foreground transition-colors duration-[180ms] group-hover:border-border-strong group-hover:bg-background">
             {hasScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
           </span>
           {hasPenalties ? (

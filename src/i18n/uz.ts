@@ -49,6 +49,18 @@ export const uz: Dictionary = {
     pointsShort: "ochko",
     actions: "Amallar",
     notes: "Izoh",
+    accountMenu: "Akkaunt menyusi",
+    quickAccess: "Tezkor o'tish",
+  },
+  tooltips: {
+    rankingPoints:
+      "Mavsumiy reyting ochkolari turnir rasman yakunlangach tasdiqlangan shkala bo'yicha bankka bir marta beriladi (o'yin ochkolaridan alohida).",
+    goalDifference:
+      "Guruh bosqichidagi tasdiqlangan o'yinlarda urilgan va o'tkazib yuborilgan gollar farqi (U − O'tk).",
+    qualificationCriteria:
+      "Ochkolar, o'zaro uchrashuvlar va to'plar farqi bo'yicha pley-off bosqichiga chiqadigan eng yaxshi jamoalar soni.",
+    tournamentStatus:
+      "Turnirning joriy bosqichi: ro'yxatdan o'tish ochiq, musobaqa davom etmoqda yoki reyting bilan rasman yakunlangan.",
   },
   demoBanner: {
     label: "Demo muhit",

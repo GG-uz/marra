@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getTournamentDetail } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
@@ -7,6 +8,7 @@ import { TournamentStatusBadge } from "@/components/league/status-badges";
 import { StandingsTable } from "@/components/league/standings-table";
 import { KnockoutBracket } from "@/components/league/knockout-bracket";
 import { MatchRow } from "@/components/league/match-row";
+import { Tooltip } from "@/components/ui/tooltip";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +27,16 @@ export default async function TournamentDetailPage({
 
   return (
     <div className="bsl-container py-12">
-      <div className="flex flex-col gap-5 border-b border-border pb-8">
+      <div className="bsl-enter flex flex-col gap-5 border-b border-border pb-8">
         <div className="flex flex-wrap items-center gap-3">
-          <TournamentStatusBadge status={tournament.status} t={t} />
+          <div className="inline-flex items-center gap-1.5">
+            <TournamentStatusBadge status={tournament.status} t={t} />
+            <Tooltip
+              content={t.tooltips.tournamentStatus}
+              label={t.tournamentsPage.statusFilter}
+              align="left"
+            />
+          </div>
           <span className="text-sm text-subtle-foreground">
             {tournament.seasonName}
           </span>
@@ -155,7 +164,7 @@ export default async function TournamentDetailPage({
                 <Link
                   key={entry.id}
                   href={`/banks/${entry.bankSlug}`}
-                  className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5 hover:border-border-strong"
+                  className="bsl-card-interactive group flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5"
                 >
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate font-semibold text-foreground">
@@ -165,9 +174,15 @@ export default async function TournamentDetailPage({
                       {entry.bankName}
                     </span>
                   </div>
-                  <span className="tabular-nums-mono text-xs text-muted-foreground">
-                    {entry.shortCode}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="tabular-nums-mono text-xs text-muted-foreground">
+                      {entry.shortCode}
+                    </span>
+                    <ArrowUpRight
+                      className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </Link>
               ))}
             </div>

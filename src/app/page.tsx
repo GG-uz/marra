@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getHomepageData } from "@/lib/db/queries";
 import { formatTashkentDate, formatTashkentDateTime } from "@/lib/format";
@@ -33,7 +34,7 @@ export default async function HomePage() {
     <div className="flex flex-col">
       {/* Asymmetric Broadcast Hero — fits cleanly above the fold at 1280x800 without second section peeking */}
       <section className="flex border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
-        <div className="bsl-container py-12 lg:py-16">
+        <div className="bsl-container bsl-enter py-12 lg:py-16">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="flex flex-col gap-6 lg:col-span-7">
               <h1 className="font-display text-[clamp(2.4rem,4.6vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.02em] text-foreground">
@@ -49,7 +50,11 @@ export default async function HomePage() {
                   href="/register"
                   className={`${buttonVariants({ variant: "primary", size: "lg" })} w-full sm:w-auto`}
                 >
-                  {t.home.ctaPrimary}
+                  <span>{t.home.ctaPrimary}</span>
+                  <ArrowRight
+                    className="size-4 shrink-0 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </Link>
                 <Link
                   href="/tournaments"
@@ -58,7 +63,7 @@ export default async function HomePage() {
                     size: "lg",
                   })} w-full sm:w-auto`}
                 >
-                  {t.home.ctaSecondary}
+                  <span>{t.home.ctaSecondary}</span>
                 </Link>
               </div>
 
@@ -162,16 +167,22 @@ export default async function HomePage() {
               <Link
                 key={trn.id}
                 href={`/tournaments/${trn.id}`}
-                className="flex flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-[border-color,background-color] duration-[120ms] hover:border-border-strong hover:bg-surface-raised"
+                className="bsl-card-interactive group flex flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6 cursor-pointer"
               >
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm text-subtle-foreground">
                       {trn.seasonName}
                     </span>
-                    <TournamentStatusBadge status={trn.status} t={t} />
+                    <div className="flex items-center gap-2">
+                      <TournamentStatusBadge status={trn.status} t={t} />
+                      <ArrowUpRight
+                        className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    </div>
                   </div>
-                  <h3 className="font-display text-2xl font-bold text-foreground">
+                  <h3 className="font-display text-2xl font-bold text-foreground transition-colors duration-[150ms] group-hover:text-foreground">
                     {trn.name}
                   </h3>
                   <p className="line-clamp-2 text-[15px] text-muted-foreground">
@@ -279,7 +290,7 @@ export default async function HomePage() {
                     {data.rankings.map((row) => (
                       <tr
                         key={row.bankId}
-                        className="transition-colors duration-[120ms] hover:bg-surface"
+                        className="bsl-row-interactive"
                       >
                         <DataTd className="tabular-nums-mono font-bold text-foreground">
                           {row.rank}
@@ -341,17 +352,25 @@ export default async function HomePage() {
               <Link
                 key={bank.id}
                 href={`/banks/${bank.slug}`}
-                className="flex items-center gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-4 transition-[border-color,background-color] duration-[120ms] hover:border-border-strong hover:bg-surface-raised"
+                className="bsl-card-interactive group flex items-center gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-4 cursor-pointer"
               >
-                <BankEmblem
-                  name={bank.name}
-                  shortName={bank.shortName}
-                  logoUrl={bank.logoUrl}
-                />
-                <div className="flex min-w-0 flex-col">
-                  <span className="truncate font-semibold text-foreground">
-                    {bank.name}
-                  </span>
+                <div className="shrink-0 transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
+                  <BankEmblem
+                    name={bank.name}
+                    shortName={bank.shortName}
+                    logoUrl={bank.logoUrl}
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="truncate font-semibold text-foreground">
+                      {bank.name}
+                    </span>
+                    <ArrowUpRight
+                      className="mt-0.5 size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      aria-hidden="true"
+                    />
+                  </div>
                   <span className="text-sm text-subtle-foreground">
                     {bank.city}
                   </span>

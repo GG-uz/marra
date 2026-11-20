@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "project": {
+    "name": "bank-sports-league",
+    "productType": null,
+    "stack": [
+      "nextjs",
+      "react",
+      "tailwind-v4"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "src/app/globals.css"
+    ],
+    "components": [
+      "src/components/ui"
+    ],
+    "assets": [],
+    "instructions": [
+      "AGENTS.md"
+    ]
+  },
+  "design": {
+    "colorMode": "light",
+    "colors": {
+      "--color-paper": {
+        "value": "oklch(19.6% 0.025 262)",
+        "source": "src/app/globals.css"
+      },
+      "--color-paper-2": {
+        "value": "oklch(25.8% 0.032 257)",
+        "source": "src/app/globals.css"
+      },
+      "--color-paper-3": {
+        "value": "oklch(30.5% 0.036 257)",
+        "source": "src/app/globals.css"
+      },
+      "--color-rule": {
+        "value": "oklch(35.0% 0.028 257)",
+        "source": "src/app/globals.css"
+      },
+      "--color-rule-strong": {
+        "value": "oklch(44.0% 0.030 257)",
+        "source": "src/app/globals.css"
+      },
+      "--color-accent": {
+        "value": "oklch(57.8% 0.228 19.5)",
+        "source": "src/app/globals.css"
+      },
+      "--color-accent-hover": {
+        "value": "oklch(52.5% 0.220 19.5)",
+        "source": "src/app/globals.css"
+      },
+      "--color-accent-subtle": {
+        "value": "oklch(26.5% 0.075 19.5)",
+        "source": "src/app/globals.css"
+      },
+      "--color-accent-ink": {
+        "value": "oklch(99.0% 0.002 257)",
+        "source": "src/app/globals.css"
+      },
+      "--color-focus": {
+        "value": "oklch(66.5% 0.215 19.5)",
+        "source": "src/app/globals.css"
+      },
+      "--color-ink": {
+        "value": "oklch(98.2% 0.004 257)",
+        "source": "src/app/globals.css"
+      },
+      "--color-muted": {
+        "value": "oklch(86.9% 0.018 253)",
+        "source": "src/app/globals.css"
+      },
+      "--color-subtle": {
+        "value": "oklch(71.5% 0.024 255)",
+        "source": "src/app/globals.css"
+      },
+      "--color-success": {
+        "value": "oklch(72.5% 0.165 162)",
+        "source": "src/app/globals.css"
+      },
+      "--color-success-bg": {
+        "value": "oklch(26.0% 0.055 162)",
+        "source": "src/app/globals.css"
+      },
+      "--color-warning": {
+        "value": "oklch(78.5% 0.175 74)",
+        "source": "src/app/globals.css"
+      },
+      "--color-warning-bg": {
+        "value": "oklch(27.5% 0.055 74)",
+        "source": "src/app/globals.css"
+      },
+      "--color-danger": {
+        "value": "oklch(70.5% 0.195 16)",
+        "source": "src/app/globals.css"
+      },
+      "--color-danger-bg": {
+        "value": "oklch(26.5% 0.072 16)",
+        "source": "src/app/globals.css"
+      },
+      "--color-info": {
+        "value": "oklch(76.5% 0.145 232)",
+        "source": "src/app/globals.css"
+      },
+      "--color-info-bg": {
+        "value": "oklch(26.5% 0.055 232)",
+        "source": "src/app/globals.css"
+      },
+      "--shadow-accent": {
+        "value": "0 8px 22px -8px var(--color-accent)",
+        "source": "src/app/globals.css"
+      },
+      "--color-background": {
+        "value": "var(--color-paper)",
+        "source": "src/app/globals.css"
+      },
+      "--color-surface": {
+        "value": "var(--color-paper-2)",
+        "source": "src/app/globals.css"
+      },
+      "--color-surface-raised": {
+        "value": "var(--color-paper-3)",
+        "source": "src/app/globals.css"
+      },
+      "--color-border": {
+        "value": "var(--color-rule)",
+        "source": "src/app/globals.css"
+      },
+      "--color-border-strong": {
+        "value": "var(--color-rule-strong)",
+        "source": "src/app/globals.css"
+      },
+      "--color-primary": {
+        "value": "var(--color-accent)",
+        "source": "src/app/globals.css"
+      },
+      "--color-primary-hover": {
+        "value": "var(--color-accent-hover)",
+        "source": "src/app/globals.css"
+      },
+      "--color-primary-foreground": {
+        "value": "var(--color-accent-ink)",
+        "source": "src/app/globals.css"
+      },
+      "--color-foreground": {
+        "value": "var(--color-ink)",
+        "source": "src/app/globals.css"
+      },
+      "--color-muted-foreground": {
+        "value": "var(--color-muted)",
+        "source": "src/app/globals.css"
+      },
+      "--color-subtle-foreground": {
+        "value": "var(--color-subtle)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "typography": {
+      "--font-display": {
+        "value": "var(--font-tektur), \"Tektur\", ui-sans-serif, system-ui, sans-serif",
+        "source": "src/app/globals.css"
+      },
+      "--font-body": {
+        "value": "var(--font-golos), \"Golos Text\", ui-sans-serif, system-ui, sans-serif",
+        "source": "src/app/globals.css"
+      },
+      "--font-mono": {
+        "value": "var(--font-mono)",
+        "source": "src/app/globals.css"
+      },
+      "--font-sans": {
+        "value": "var(--font-body)",
+        "source": "src/app/globals.css"
+      },
+      "--font-heading": {
+        "value": "var(--font-display)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "spacing": {
+      "--space-3xs": {
+        "value": "2px",
+        "source": "src/app/globals.css"
+      },
+      "--space-2xs": {
+        "value": "4px",
+        "source": "src/app/globals.css"
+      },
+      "--space-xs": {
+        "value": "8px",
+        "source": "src/app/globals.css"
+      },
+      "--space-sm": {
+        "value": "12px",
+        "source": "src/app/globals.css"
+      },
+      "--space-md": {
+        "value": "16px",
+        "source": "src/app/globals.css"
+      },
+      "--space-lg": {
+        "value": "24px",
+        "source": "src/app/globals.css"
+      },
+      "--space-xl": {
+        "value": "40px",
+        "source": "src/app/globals.css"
+      },
+      "--space-2xl": {
+        "value": "64px",
+        "source": "src/app/globals.css"
+      },
+      "--space-3xl": {
+        "value": "96px",
+        "source": "src/app/globals.css"
+      },
+      "--container-max": {
+        "value": "1360px",
+        "source": "src/app/globals.css"
+      }
+    },
+    "radius": {
+      "--radius-sm": {
+        "value": "4px",
+        "source": "src/app/globals.css"
+      },
+      "--radius-md": {
+        "value": "6px",
+        "source": "src/app/globals.css"
+      },
+      "--radius-lg": {
+        "value": "8px",
+        "source": "src/app/globals.css"
+      }
+    },
+    "shadows": {
+      "--shadow-surface": {
+        "value": "0 12px 26px -14px oklch(8% 0.02 262 / 0.75)",
+        "source": "src/app/globals.css"
+      },
+      "--shadow-floating": {
+        "value": "0 18px 40px -14px oklch(6% 0.02 262 / 0.88)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "motion": {
+      "--ease-out": {
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "source": "src/app/globals.css"
+      }
+    },
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [
+      "badge",
+      "button",
+      "confirm-dialog",
+      "dropdown-menu",
+      "empty-state",
+      "field",
+      "input",
+      "skeleton",
+      "table",
+      "toast",
+      "tooltip"
+    ],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [],
+    "avoid": []
+  },
+  "decisions": [],
+  "evidence": [
+    {
+      "fact": "components.installed",
+      "source": "src/components/ui"
+    },
+    {
+      "fact": "design.colorMode:light",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "design.tokens",
+      "source": "src/app/globals.css"
+    },
+    {
+      "fact": "project.instructions",
+      "source": "AGENTS.md"
+    },
+    {
+      "fact": "project.stack:nextjs",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:react",
+      "source": "package.json"
+    },
+    {
+      "fact": "project.stack:tailwind-v4",
+      "source": "package.json"
+    }
+  ],
+  "generatedAt": "2026-11-20T21:43:38.394Z"
+}

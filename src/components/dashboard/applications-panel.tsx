@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
 import { EntryStatusBadge } from "@/components/league/status-badges";
 import {
   DataTable,
@@ -142,21 +143,19 @@ export function ApplicationsPanel({
         </h2>
 
         {error ? (
-          <div
-            role="alert"
-            className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-          >
-            {error}
-          </div>
+          <ToastBanner
+            kind="error"
+            message={error}
+            onDismiss={() => setError(null)}
+          />
         ) : null}
 
         {notice ? (
-          <div
-            role="status"
-            className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]"
-          >
-            {notice}
-          </div>
+          <ToastBanner
+            kind="success"
+            message={notice}
+            onDismiss={() => setNotice(null)}
+          />
         ) : null}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -261,7 +260,7 @@ export function ApplicationsPanel({
               </thead>
               <tbody>
                 {entries.map((entry) => (
-                  <tr key={entry.id}>
+                  <tr key={entry.id} className="bsl-row-interactive">
                     <DataTd className="font-medium text-foreground">
                       {entry.tournament_name}
                     </DataTd>

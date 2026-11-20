@@ -8,6 +8,7 @@ import {
   DataTd,
   DataTh,
 } from "@/components/ui/table";
+import { Tooltip } from "@/components/ui/tooltip";
 
 export function StandingsTable({
   groupName,
@@ -28,10 +29,17 @@ export function StandingsTable({
         <h3 className="font-display text-xl font-bold text-foreground">
           {groupName}
         </h3>
-        <span className="text-sm text-subtle-foreground">
-          {t.tournamentsPage.advancingPrefix}
-          {advancingCount}
-          {t.tournamentsPage.advancingSuffix}
+        <span className="inline-flex items-center gap-1.5 text-sm text-subtle-foreground">
+          <span>
+            {t.tournamentsPage.advancingPrefix}
+            {advancingCount}
+            {t.tournamentsPage.advancingSuffix}
+          </span>
+          <Tooltip
+            content={t.tooltips.qualificationCriteria}
+            label={`${t.tournamentsPage.advancingPrefix}${advancingCount}${t.tournamentsPage.advancingSuffix}`}
+            align="right"
+          />
         </span>
       </div>
 
@@ -61,7 +69,17 @@ export function StandingsTable({
               <DataTh align="right" className="hidden sm:table-cell">
                 {t.tournamentsPage.standingsCols.ga}
               </DataTh>
-              <DataTh align="right">{t.tournamentsPage.standingsCols.gd}</DataTh>
+              <DataTh align="right">
+                <span className="inline-flex items-center justify-end gap-1">
+                  <span>{t.tournamentsPage.standingsCols.gd}</span>
+                  <Tooltip
+                    content={t.tooltips.goalDifference}
+                    label={t.tournamentsPage.standingsCols.gd}
+                    align="right"
+                    side="bottom"
+                  />
+                </span>
+              </DataTh>
               <DataTh align="right">{t.tournamentsPage.standingsCols.pts}</DataTh>
             </tr>
           </thead>
@@ -71,7 +89,7 @@ export function StandingsTable({
               return (
                 <tr
                   key={row.teamId}
-                  className="transition-colors duration-[120ms] hover:bg-surface/60"
+                  className="bsl-row-interactive"
                 >
                   <DataTd
                     className={`tabular-nums-mono font-medium ${

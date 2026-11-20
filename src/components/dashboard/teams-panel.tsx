@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
 import {
   DataTable,
   DataTableWrap,
@@ -208,21 +209,19 @@ export function TeamsPanel({
   return (
     <div className="flex flex-col gap-10">
       {error ? (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-        >
-          {error}
-        </div>
+        <ToastBanner
+          kind="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       ) : null}
 
       {notice ? (
-        <div
-          role="status"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]"
-        >
-          {notice}
-        </div>
+        <ToastBanner
+          kind="success"
+          message={notice}
+          onDismiss={() => setNotice(null)}
+        />
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -373,7 +372,7 @@ export function TeamsPanel({
                 {players.map((p) => {
                   const isEditing = editingPlayerId === p.id;
                   return (
-                    <tr key={p.id}>
+                    <tr key={p.id} className="bsl-row-interactive">
                       <DataTd className="tabular-nums-mono font-bold">
                         {isEditing ? (
                           <Input

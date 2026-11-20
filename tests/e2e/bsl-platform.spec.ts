@@ -907,4 +907,89 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       expect(noOverflow, `Mobile overflow on ${mobileRoute}`).toBe(true);
     }
   });
+
+  test("6. Mission 9 interactive UI & auth suite: multi-role login, failed login toast, protected routes, dropdown keyboard nav, tooltips, modal escape, and prefers-reduced-motion", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // A. Protected routes redirect unauthenticated guests to /login
+    for (const protectedRoute of ["/admin", "/organizer", "/dashboard"]) {
+      await page.goto(protectedRoute);
+      await expect(page).toHaveURL(/\/login/);
+    }
+
+    // B. Failed login feedback: validation error + wrong password + toast dismiss
+    await page.goto("/login");
+    await page.fill("#login-email", "invalid-email");
+    await page.fill("#login-password", "123");
+    await page.getByRole("button", { name: /Войти в кабинет/i }).click();
+    const alertBox = page.locator('main [role="alert"]');
+    await expect(alertBox).toContainText(/парол/i);
+
+    await page.fill("#login-email", "admin@bsl-dev.example");
+    await page.fill("#login-password", "WrongPassword2026!");
+    await page.getByRole("button", { name: /Войти в кабинет/i }).click();
+    await expect(alertBox).toContainText(/Неверный email или пароль/i);
+    await alertBox.getByRole("button", { name: /Close notification/i }).click();
+    await expect(alertBox).toHaveCount(0);
+
+    // C. Multi-role login, Account DropdownMenu keyboard operation, logout & re-login
+    await signIn(page, "admin@bsl-dev.example", "BslDemo2026!");
+    await expect(page).toHaveURL(/\/admin/);
+
+    const menuTrigger = page.locator('header button[aria-haspopup="menu"]');
+    await expect(menuTrigger).toBeVisible();
+    await menuTrigger.click();
+    await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+    const menu = page.locator('header [role="menu"]');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await signOut(page);
+
+    await signIn(page, "organizer@bsl-dev.example", "BslDemo2026!");
+    await expect(page).toHaveURL(/\/organizer/);
+    await signOut(page);
+
+    await signIn(page, "manager.tcb@bsl-dev.example", "BslDemo2026!");
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    // D. Segmented DashboardNav aria-current="page" & Modal Escape dismissal
+    await page.goto("/dashboard/teams");
+    const teamsTab = page.locator('nav[aria-label="Bank dashboard sections"] a[href="/dashboard/teams"]');
+    await expect(teamsTab).toHaveAttribute("aria-current", "page");
+
+    const firstArchiveBtn = page.getByRole("button", { name: /В архив/i }).first();
+    if (await firstArchiveBtn.isVisible()) {
+      await firstArchiveBtn.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    await signOut(page);
+
+    // E. Contextual Tooltip visibility & Escape dismissal on /tournaments/[id]
+    await page.goto("/tournaments");
+    const firstTournamentLink = page.locator('main a[href^="/tournaments/"]').first();
+    await firstTournamentLink.click();
+    await expect(page).toHaveURL(/\/tournaments\/.+/);
+
+    const statusTooltipBtn = page.locator('main button[aria-expanded]').first();
+    await statusTooltipBtn.click();
+    const tooltip = page.locator('main [role="tooltip"]').first();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toHaveCount(0);
+
+    // F. Reduced-motion media query enforcement
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const primaryCtaDuration = await page
+      .locator('main a[href="/register"]')
+      .first()
+      .evaluate((el) => getComputedStyle(el).transitionDuration);
+    expect(parseFloat(primaryCtaDuration)).toBeLessThanOrEqual(0.001);
+  });
 });

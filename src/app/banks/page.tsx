@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { listPublicBanks } from "@/lib/db/queries";
 import { BankEmblem } from "@/components/league/bank-emblem";
@@ -56,24 +57,32 @@ export default async function BanksDirectoryPage({
           actionLabel={queryText ? t.common.resetFilters : undefined}
         />
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="bsl-enter mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {banks.map((bank) => (
             <Link
               key={bank.id}
               href={`/banks/${bank.slug}`}
-              className="flex flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-[border-color,background-color] duration-[120ms] hover:border-border-strong hover:bg-surface-raised"
+              className="bsl-card-interactive group flex cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6"
             >
               <div className="flex items-start gap-4">
-                <BankEmblem
-                  name={bank.name}
-                  shortName={bank.shortName}
-                  logoUrl={bank.logoUrl}
-                  size="lg"
-                />
-                <div className="flex min-w-0 flex-col gap-1">
-                  <h2 className="font-display text-xl font-bold text-foreground">
-                    {bank.name}
-                  </h2>
+                <div className="shrink-0 transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
+                  <BankEmblem
+                    name={bank.name}
+                    shortName={bank.shortName}
+                    logoUrl={bank.logoUrl}
+                    size="lg"
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <h2 className="font-display text-xl font-bold text-foreground">
+                      {bank.name}
+                    </h2>
+                    <ArrowUpRight
+                      className="mt-1 size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      aria-hidden="true"
+                    />
+                  </div>
                   <span className="text-sm text-subtle-foreground">
                     {bank.city}
                   </span>

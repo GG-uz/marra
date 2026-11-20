@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
 
 export function LoginForm({ t }: { t: Dictionary }) {
   const [email, setEmail] = useState("");
@@ -94,12 +95,11 @@ export function LoginForm({ t }: { t: Dictionary }) {
       noValidate
     >
       {error ? (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-        >
-          {error}
-        </div>
+        <ToastBanner
+          kind="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       ) : null}
 
       <Field label={t.auth.email} htmlFor="login-email" required>
@@ -135,7 +135,12 @@ export function LoginForm({ t }: { t: Dictionary }) {
         </Link>
       </div>
 
-      <Button type="submit" size="lg" disabled={submitting} className="w-full">
+      <Button
+        type="submit"
+        size="lg"
+        loading={submitting}
+        className="w-full"
+      >
         {submitting ? t.common.loading : t.auth.loginSubmit}
       </Button>
 

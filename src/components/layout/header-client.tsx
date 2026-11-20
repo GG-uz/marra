@@ -3,12 +3,23 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, LogOut, Shield, Trophy, Building2 } from "lucide-react";
+import {
+  Menu,
+  X,
+  LogOut,
+  Shield,
+  Trophy,
+  Building2,
+  Users,
+  ClipboardList,
+  User as UserIcon,
+} from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type { SessionUser } from "@/types/domain";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 export function HeaderClient({
   locale,
@@ -41,11 +52,55 @@ export function HeaderClient({
     roleLinks.push({ href: "/admin", label: t.nav.admin, icon: "admin" });
   }
 
+  const accountMenuItems: DropdownMenuItem[] = [];
+  if (user) {
+    if (user.role === "BANK_MANAGER") {
+      accountMenuItems.push(
+        {
+          label: t.dashboard.profileTab,
+          href: "/dashboard",
+          icon: <Building2 className="size-4 shrink-0 text-primary" aria-hidden="true" />,
+        },
+        {
+          label: t.dashboard.teamsTab,
+          href: "/dashboard/teams",
+          icon: <Users className="size-4 shrink-0 text-primary" aria-hidden="true" />,
+        },
+        {
+          label: t.dashboard.applicationsTab,
+          href: "/dashboard/applications",
+          icon: <ClipboardList className="size-4 shrink-0 text-primary" aria-hidden="true" />,
+        }
+      );
+    }
+    if (user.role === "ORGANIZER" || user.role === "SUPER_ADMIN") {
+      accountMenuItems.push({
+        label: t.nav.organizer,
+        href: "/organizer",
+        icon: <Trophy className="size-4 shrink-0 text-primary" aria-hidden="true" />,
+      });
+    }
+    if (user.role === "SUPER_ADMIN") {
+      accountMenuItems.push({
+        label: t.nav.admin,
+        href: "/admin",
+        icon: <Shield className="size-4 shrink-0 text-primary" aria-hidden="true" />,
+      });
+    }
+    accountMenuItems.push({
+      label: t.nav.logout,
+      onClick: handleLogout,
+      icon: <LogOut className="size-4 shrink-0" aria-hidden="true" />,
+      variant: "danger",
+    });
+  }
+
   async function switchLocale(nextLocale: Locale) {
     if (nextLocale === locale) return;
     await fetch("/api/locale", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ locale: nextLocale }),
     });
     startTransition(() => {
@@ -64,27 +119,27 @@ export function HeaderClient({
 
   return (
     <header className="sticky top-0 z-300 border-b border-border bg-background/95 backdrop-blur-sm">
-      <div className="bsl-container flex min-h-[72px] items-center justify-between gap-4">
-        <div className="flex items-center gap-5 xl:gap-8 min-w-0">
+      <div className="bsl-container flex min-h-[72px] items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3 xl:gap-5 2xl:gap-7">
           <Link
             href="/"
             aria-label={t.brand.name}
-            className="flex items-center gap-3 whitespace-nowrap shrink-0"
+            className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap"
           >
             <span
-              className="flex size-9 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-base font-bold text-primary-foreground"
+              className="flex size-9 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-base font-bold text-primary-foreground transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-px"
               aria-hidden="true"
             >
               BSL
             </span>
-            <span className="font-display text-lg font-bold tracking-tight text-foreground">
+            <span className="font-display text-base font-bold tracking-tight text-foreground transition-colors duration-[150ms] xl:text-lg">
               {t.brand.name}
             </span>
           </Link>
 
           <nav
             aria-label="Primary"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-0.5 lg:flex xl:gap-1"
           >
             {publicLinks.map((item) => {
               const active =
@@ -95,10 +150,10 @@ export function HeaderClient({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-[15px] font-medium transition-colors duration-[120ms] xl:px-3.5",
+                    "bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[180ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
                     active
-                      ? "bg-surface text-foreground"
-                      : "text-muted-foreground hover:bg-surface/60 hover:text-foreground"
+                      ? "bg-surface/80 text-foreground"
+                      : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
                   )}
                 >
                   {item.label}
@@ -114,10 +169,10 @@ export function HeaderClient({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-[15px] font-medium transition-colors duration-[120ms] xl:px-3.5",
+                    "bsl-nav-link inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[180ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
                     active
-                      ? "bg-surface-raised text-foreground"
-                      : "text-muted-foreground hover:bg-surface/60 hover:text-foreground"
+                      ? "bg-surface-raised/85 text-foreground"
+                      : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
                   )}
                 >
                   {item.icon === "admin" ? (
@@ -134,7 +189,7 @@ export function HeaderClient({
           </nav>
         </div>
 
-        <div className="hidden items-center gap-3 lg:flex shrink-0">
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
           <div
             role="group"
             aria-label="Language"
@@ -146,7 +201,7 @@ export function HeaderClient({
               disabled={isPending}
               aria-pressed={locale === "ru"}
               className={cn(
-                "min-h-9 rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-colors duration-[120ms] cursor-pointer",
+                "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[180ms]",
                 locale === "ru"
                   ? "bg-surface-raised text-foreground"
                   : "text-subtle-foreground hover:text-foreground"
@@ -160,7 +215,7 @@ export function HeaderClient({
               disabled={isPending}
               aria-pressed={locale === "uz"}
               className={cn(
-                "min-h-9 rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-colors duration-[120ms] cursor-pointer",
+                "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[180ms]",
                 locale === "uz"
                   ? "bg-surface-raised text-foreground"
                   : "text-subtle-foreground hover:text-foreground"
@@ -171,10 +226,16 @@ export function HeaderClient({
           </div>
 
           {user ? (
-            <div className="flex items-center gap-3">
-              <span className="hidden max-w-[160px] truncate text-sm text-muted-foreground 2xl:inline">
-                {user.fullName}
-              </span>
+            <div className="flex items-center gap-2">
+              <DropdownMenu
+                triggerLabel={user.fullName}
+                triggerIcon={
+                  <UserIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                }
+                headerTitle={user.fullName}
+                headerSubtitle={`${t.roles[user.role]} — ${user.email}`}
+                items={accountMenuItems}
+              />
               <Button
                 variant="outline"
                 size="sm"
@@ -208,7 +269,7 @@ export function HeaderClient({
             type="button"
             onClick={() => switchLocale(locale === "ru" ? "uz" : "ru")}
             disabled={isPending}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-sm font-medium text-foreground"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-sm font-medium text-foreground transition-colors duration-[150ms] hover:border-border-strong hover:bg-surface-raised"
             aria-label={locale === "ru" ? "Switch to Uzbek" : "Переключить на русский"}
           >
             {locale === "ru" ? "UZ" : "RU"}
@@ -219,7 +280,7 @@ export function HeaderClient({
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             aria-label={menuOpen ? t.nav.menuClose : t.nav.menuOpen}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground transition-colors duration-[150ms] hover:border-border-strong hover:bg-surface-raised"
           >
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -229,7 +290,7 @@ export function HeaderClient({
       {menuOpen ? (
         <div
           id="mobile-navigation"
-          className="border-t border-border bg-surface lg:hidden"
+          className="bsl-enter border-t border-border bg-surface lg:hidden"
         >
           <div className="bsl-container flex flex-col gap-2 py-4">
             {publicLinks.map((item) => {
@@ -242,7 +303,7 @@ export function HeaderClient({
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                   className={cn(
-                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[120ms]",
+                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[150ms]",
                     active
                       ? "bg-surface-raised text-foreground"
                       : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
@@ -262,7 +323,7 @@ export function HeaderClient({
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                   className={cn(
-                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[120ms]",
+                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[150ms]",
                     active
                       ? "bg-surface-raised text-foreground"
                       : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"

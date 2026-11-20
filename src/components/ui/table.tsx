@@ -47,7 +47,7 @@ export function DataTh({
     <th
       scope="col"
       className={cn(
-        "border-b border-border px-3 py-3.5 text-sm font-medium text-subtle-foreground whitespace-nowrap",
+        "relative border-b border-border px-3 py-3.5 text-sm font-medium text-subtle-foreground whitespace-nowrap [&:has([role=tooltip])]:z-30",
         align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left",
         className
       )}

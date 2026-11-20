@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { listSeasons, listSports, listTournaments } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
@@ -124,12 +125,12 @@ export default async function TournamentsPage({
           }
         />
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="bsl-enter mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {tournaments.map((trn) => (
             <Link
               key={trn.id}
               href={`/tournaments/${trn.id}`}
-              className="flex flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-[border-color,background-color] duration-[120ms] hover:border-border-strong hover:bg-surface-raised"
+              className="bsl-card-interactive group flex cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6"
             >
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -137,7 +138,13 @@ export default async function TournamentsPage({
                     {trn.seasonName} /{" "}
                     {locale === "uz" ? trn.sportNameUz : trn.sportNameRu}
                   </span>
-                  <TournamentStatusBadge status={trn.status} t={t} />
+                  <div className="flex items-center gap-2">
+                    <TournamentStatusBadge status={trn.status} t={t} />
+                    <ArrowUpRight
+                      className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
 
                 <h2 className="font-display text-2xl font-bold text-foreground">
