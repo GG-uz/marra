@@ -1,40 +1,21 @@
 # Bank Sports League (BSL) — Mission 10 Report
-## 2D Articulated Human Football Player Hero Animation, Typography, Smooth Bidirectional Transitions & Uzbek Localization (O‘RQ-1184)
+## Clean Static Hero Background, Typography, Smooth Bidirectional Transitions & Uzbek Localization (O‘RQ-1184)
 
 - **Repository:** `D:\AI\Bank Sports League` (branch `main`)
 - **Base Commit (Mission 9):** `2344276`
 - **Date:** `2026-11-20`
 - **Scope:**
-  1. Homepage Hero 2D flat-vector human football player & curved ball flight animation (Homepage Hero ONLY)
+  1. Clean, static Homepage Hero background (football player and ball animation removed with zero replacement animation)
   2. ~10% homepage hero heading reduction + `1.12` line-height + `latin-ext` (`Ö, ö, Ğ, ğ, Ş, ş, Ç, ç`) glyph coverage
   3. Consistent `230ms` (`180–300ms`) bidirectional hover-in/hover-out transitions without `transition: all`
   4. Full conversion of static Uzbek UI text to the updated Uzbek Latin alphabet under Uzbekistan Law **O‘RQ-1184** (dated October 21, 2026) with independent tutuq sign (`'`) preservation.
 
 ---
 
-## 1. 2D Animated Human Football Player (Homepage Hero Only)
+## 1. Clean Static Homepage Hero Background
 
-Implemented in `src/components/league/hero-football-scene.tsx` and `src/app/globals.css`, and mounted **exclusively** inside the Homepage Hero section (`src/app/page.tsx`):
-
-- **Character Design (Flat-2D Vector Illustration — No 3D, No Stick Figures):**
-  - Anatomically proportioned 2D human footballer rendered with filled, contoured SVG vector shapes in the dark-sports BSL palette (`--color-paper-2`, `--color-paper-3`, `--color-accent` `#E11D38`, `--color-subtle`, `--color-rule-strong`):
-    - Head silhouette with short athletic hair cut and neck.
-    - Torso in BSL `#10` football jersey with V-collar, crimson chest sash, shoulder trim, and waistband.
-    - Articulated left balance arm and right counter-swing arm (jersey sleeves, forearms, hands).
-    - Planted supporting left leg (shorts, knee, contoured calf sock with crimson turnover band, cleated football boot with soleplate studs).
-    - Multi-joint articulated right kicking leg pivoting at the hip (`530px, 386px`) and knee (`535px, 440px`) with crimson side-striped shorts, contoured sock, and cleated striking boot.
-- **8-Step Animation Sequence (Once Per Initial Page Load, `2.8s`):**
-  1. Player stands poised in the center-left hero background (`opacity: 0.36`, `z-0`, `pointer-events-none`, `aria-hidden="true"`).
-  2. Torso and balance arms counter-rotate as the player prepares to strike.
-  3. Right kicking leg swings backward (`+34deg` hip extension, `+28deg` knee flexion wind-up), then whips forward naturally (`-20deg` hip flexion, `0deg` knee snap extension).
-  4. At `42%` (`~1.16s`), the booted foot makes contact with the 2D flat-vector football (`(578, 536)`), triggering a subtle 2D crimson contact ring ripple.
-  5. The 2D vector football launches across the hero background along a curved parabolic trajectory (`(578, 536)` → `(715, 310)` → `(848, 162)` → `(980, 108)` → `(1085, 104)`).
-  6. During flight, the 2D pentagon-paneled football rotates `720deg`.
-  7. Upon reaching `(1085, 104)` in the open upper-right hero stage above the Match Center card, the ball seamlessly transitions into a subtle, slowly rotating 2D background emblem (`36s linear infinite`).
-  8. Following his follow-through pose (`-44deg`), the player lowers his leg into a balanced finish stance and gently fades to a subtle stationary silhouette (`opacity: 0.16`).
-- **Reduced Motion & Mobile Safety:**
-  - Under `@media (prefers-reduced-motion: reduce)`, all kick and flight animations are disabled (`animation: none !important`), placing the ball directly in its settled background position and keeping the player stationary.
-  - Verified on both `1280×800` desktop and `390×844` mobile with zero horizontal overflow and full text readability.
+- Removed `src/components/league/hero-football-scene.tsx` and all associated hero football/player CSS keyframes from `src/app/globals.css`.
+- Restored the clean, static dark-sports broadcast hero background on `src/app/page.tsx` (`bg-background border-b border-border`) with zero background decorative animations.
 
 ---
 
@@ -103,7 +84,7 @@ In accordance with Uzbek orthography under Law O‘RQ-1184, the independent glot
 2. `src/app/layout.tsx` — Updated Uzbek skip-to-content accessibility label (`"Asosiy tarkibga ötiş"`).
 3. `src/components/layout/site-footer.tsx` — Updated Uzbek copyright country label (`"Bank Sports League — Özbekiston"`).
 4. `tests/unit/security-and-validation.test.ts` — Added `Uzbek Localization — Law O'RQ-1184 Alphabet & Tutuq Preservation` regression suite (3 tests verifying 1:1 `uz`/`ru` key parity, zero remaining `o'/g'/sh/ch` digraphs or non-Uzbek `İ/ı` characters, active presence of `Ö, ö, Ğ, ğ, Ş, ş, Ç, ç`, and preservation of `E'lon`, `ma'lumot`, `ma'muriyati`, `sun'iy`).
-5. `tests/e2e/bsl-platform.spec.ts` — Updated and expanded E2E RU↔UZ language-switching assertions across `/`, `/register`, and `/rankings`.
+5. `tests/e2e/bsl-platform.spec.ts` — Updated and expanded E2E RU↔UZ language-switching assertions across `/`, `/register`, and `/rankings`, plus verification of the clean static hero background and `230ms` bidirectional button transitions.
 
 ### 4.5 Scope Boundaries & Untouched Strings
 Per Requirement #5 (*"Do not alter Russian translations, programming identifiers, database records, URLs, slugs, email addresses, or user-provided names"*):
@@ -117,11 +98,11 @@ Per Requirement #5 (*"Do not alter Russian translations, programming identifiers
 
 | Check | Result |
 | :--- | :--- |
-| `npx @21st-dev/cli review` (26 UI/layout/league/auth files) | **PASS** (`0 errors, 0 warnings, 0 suggestions`) |
+| `npx @21st-dev/cli review` (UI/layout/league/auth files) | **PASS** (`0 errors, 0 warnings, 0 suggestions`) |
 | `npm run typecheck` (`tsc --noEmit`) | **PASS** (0 errors) |
 | `npm run lint` (`eslint`) | **PASS** (0 errors, 0 warnings) |
 | `npm run test` (Vitest Unit + PostgreSQL Integration + Restricted-Role RLS + Uzbek O‘RQ-1184 Localization Regression) | **PASS** (`39/39` tests across 7 suites) |
 | `npm run build` (`next build --webpack`) | **PASS** (56 routes compiled cleanly) |
-| `npm run test:e2e` (Playwright Chrome E2E — 6 suites) | **PASS** (`6/6`, including RU↔UZ switching with `Özbekiston`, `Bank arizasi topşiriş`, `Kiriş`, `Bank ma'lumotlari`, `Şahar`, `Vakil F.I.Ş.`, `Çempionlik`, `Sovrinli örinlar`, plus Mission 10 hero 2D player/ball & motion checks) |
+| `npm run test:e2e` (Playwright Chrome E2E — 6 suites) | **PASS** (`6/6`, including clean static hero background, RU↔UZ switching with `Özbekiston`, `Bank arizasi topşiriş`, `Kiriş`, `Bank ma'lumotlari`, `Şahar`, `Vakil F.I.Ş.`, `Çempionlik`, `Sovrinli örinlar`, `230ms` bidirectional transition checks, and `prefers-reduced-motion`) |
 | Live Browser Font & Locale Rendering Audit (`verify-uz-locale.mjs`) | **PASS** (`document.fonts.check` verified `Tektur` & `Golos Text` native glyph coverage for `Ö, ö, Ğ, ğ, Ş, ş, Ç, ç`; live screenshots of `/`, `/login`, `/register`, `/rankings`, `/tournaments` visually inspected with `0` console errors) |
 | Static Security & `transition: all` Scan | **PASS** (`0` matches) |

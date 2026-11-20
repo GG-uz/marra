@@ -1001,33 +1001,20 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(tooltip).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(tooltip).toHaveCount(0);
-    await expect(page.getByTestId("hero-football-scene")).toHaveCount(0);
 
-    // F. Mission 10: 2D articulated human football player & curved ball flight on Homepage ONLY + 230ms bidirectional button transitions
+    // F. Clean static homepage hero (no football player/ball animation) + 230ms bidirectional button transitions
     await page.goto("/");
-    const heroScene = page.getByTestId("hero-football-scene");
-    await expect(heroScene).toHaveCount(1);
-    await expect(heroScene).toHaveAttribute("aria-hidden", "true");
-    await expect(page.getByTestId("hero-football-player")).toHaveCount(1);
-    await expect(page.getByTestId("hero-kicking-leg")).toHaveCount(1);
-    await expect(page.getByTestId("hero-football-ball")).toHaveCount(1);
+    await expect(page.getByTestId("hero-football-scene")).toHaveCount(0);
+    await expect(page.getByTestId("hero-football-player")).toHaveCount(0);
+    await expect(page.getByTestId("hero-football-ball")).toHaveCount(0);
 
     const motionAudit = await page.evaluate(() => {
-      const scene = document.querySelector('[data-testid="hero-football-scene"]')!;
-      const kickLeg = document.querySelector('[data-testid="hero-kicking-leg"]')!;
-      const ballFlight = document.querySelector('[data-testid="hero-football-ball"]')!;
       const cta = document.querySelector('main a[href="/register"]')!;
       return {
-        pointerEvents: getComputedStyle(scene).pointerEvents,
-        kickIteration: getComputedStyle(kickLeg).animationIterationCount,
-        flightIteration: getComputedStyle(ballFlight).animationIterationCount,
         ctaDurationSec: parseFloat(getComputedStyle(cta).transitionDuration),
         ctaProperty: getComputedStyle(cta).transitionProperty,
       };
     });
-    expect(motionAudit.pointerEvents).toBe("none");
-    expect(motionAudit.kickIteration).toBe("1");
-    expect(motionAudit.flightIteration).toBe("1");
     expect(motionAudit.ctaDurationSec).toBeGreaterThanOrEqual(0.18);
     expect(motionAudit.ctaDurationSec).toBeLessThanOrEqual(0.3);
     expect(motionAudit.ctaProperty).not.toBe("all");
@@ -1037,13 +1024,10 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.goto("/");
     const reducedAudit = await page.evaluate(() => {
       const cta = document.querySelector('main a[href="/register"]')!;
-      const kickLeg = document.querySelector('[data-testid="hero-kicking-leg"]')!;
       return {
         ctaDurationSec: parseFloat(getComputedStyle(cta).transitionDuration),
-        kickAnimName: getComputedStyle(kickLeg).animationName,
       };
     });
     expect(reducedAudit.ctaDurationSec).toBeLessThanOrEqual(0.001);
-    expect(reducedAudit.kickAnimName).toBe("none");
   });
 });
