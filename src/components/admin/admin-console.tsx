@@ -66,6 +66,7 @@ export function AdminConsole({
     bankName: string | null;
     expiresAt: string;
     acceptedAt: string | null;
+    isExpired: boolean;
     createdAt: string;
   }[];
   seasons: { id: string; name: string; year: number; isActive: boolean }[];
@@ -644,9 +645,6 @@ export function AdminConsole({
                 </thead>
                 <tbody>
                   {invitations.map((inv) => {
-                    const isExpired =
-                      !inv.acceptedAt &&
-                      new Date(inv.expiresAt).getTime() <= Date.now();
                     return (
                       <tr key={inv.id}>
                         <DataTd>
@@ -668,14 +666,14 @@ export function AdminConsole({
                             variant={
                               inv.acceptedAt
                                 ? "success"
-                                : isExpired
+                                : inv.isExpired
                                   ? "danger"
                                   : "warning"
                             }
                           >
                             {inv.acceptedAt
                               ? t.admin.invitationStatusAccepted
-                              : isExpired
+                              : inv.isExpired
                                 ? t.admin.invitationStatusExpired
                                 : t.admin.invitationStatusActive}
                           </Badge>

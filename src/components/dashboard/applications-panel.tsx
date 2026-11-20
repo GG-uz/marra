@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Dictionary } from "@/i18n/ru";
 import type { EntryStatus } from "@/types/domain";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/input";
 import { EntryStatusBadge } from "@/components/league/status-badges";
@@ -14,6 +15,15 @@ import {
   DataTd,
   DataTh,
 } from "@/components/ui/table";
+
+interface EntryRow {
+  id: string;
+  tournament_id: string;
+  tournament_name: string;
+  team_name: string;
+  status: EntryStatus;
+  review_notes: string | null;
+}
 
 export function ApplicationsPanel({
   teams,
@@ -35,14 +45,7 @@ export function ApplicationsPanel({
     min_roster_size: number;
     max_roster_size: number;
   }[];
-  entries: {
-    id: string;
-    tournament_id: string;
-    tournament_name: string;
-    team_name: string;
-    status: EntryStatus;
-    review_notes: string | null;
-  }[];
+  entries: EntryRow[];
   t: Dictionary;
 }) {
   const router = useRouter();
@@ -54,7 +57,9 @@ export function ApplicationsPanel({
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>(() =>
     teamFilteredPlayers.map((p) => p.id)
   );
+  const [withdrawTarget, setWithdrawTarget] = useState<EntryRow | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const selectedTournament = openTournaments.find((tr) => tr.id === tournamentId);
@@ -77,6 +82,7 @@ export function ApplicationsPanel({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     if (!tournamentId || !teamId) {
       setError("Select a tournament and team");
       return;
@@ -102,6 +108,29 @@ export function ApplicationsPanel({
     }
   }
 
+  async function handleConfirmWithdraw() {
+    if (!withdrawTarget) return;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      const res = await fetch(
+        `/api/tournaments/${withdrawTarget.tournament_id}/entries/${withdrawTarget.id}/withdraw`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not withdraw application");
+        return;
+      }
+      setWithdrawTarget(null);
+      setNotice(t.dashboard.entryWithdrawn);
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-10">
       <form
@@ -118,6 +147,15 @@ export function ApplicationsPanel({
             className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
           >
             {error}
+          </div>
+        ) : null}
+
+        {notice ? (
+          <div
+            role="status"
+            className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]"
+          >
+            {notice}
           </div>
         ) : null}
 
@@ -218,6 +256,7 @@ export function ApplicationsPanel({
                   <DataTh>{t.nav.teams}</DataTh>
                   <DataTh>{t.tournamentsPage.statusFilter}</DataTh>
                   <DataTh>Примечание</DataTh>
+                  <DataTh align="right">Действия</DataTh>
                 </tr>
               </thead>
               <tbody>
@@ -235,6 +274,20 @@ export function ApplicationsPanel({
                     <DataTd className="text-sm text-subtle-foreground">
                       {entry.review_notes ?? "-"}
                     </DataTd>
+                    <DataTd align="right">
+                      {entry.status === "PENDING" ? (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={busy}
+                          onClick={() => setWithdrawTarget(entry)}
+                        >
+                          {t.dashboard.withdrawEntry}
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-subtle-foreground">—</span>
+                      )}
+                    </DataTd>
                   </tr>
                 ))}
               </tbody>
@@ -242,6 +295,22 @@ export function ApplicationsPanel({
           </DataTableWrap>
         )}
       </section>
+
+      <ConfirmDialog
+        open={withdrawTarget !== null}
+        title={t.dashboard.withdrawEntryTitle}
+        description={
+          withdrawTarget
+            ? `${withdrawTarget.tournament_name} (${withdrawTarget.team_name}) — ${t.dashboard.withdrawEntryDescription}`
+            : t.dashboard.withdrawEntryDescription
+        }
+        confirmLabel={t.dashboard.withdrawEntry}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={handleConfirmWithdraw}
+        onCancel={() => setWithdrawTarget(null)}
+      />
     </div>
   );
 }

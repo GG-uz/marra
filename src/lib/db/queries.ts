@@ -1476,16 +1476,20 @@ export async function getAdminOverviewData(actor: TenantActor) {
         surfaceType: r.surface_type,
         capacity: r.capacity,
       })),
-      invitations: invitationsRes.rows.map((r) => ({
-        id: r.id,
-        email: r.email,
-        fullName: r.full_name,
-        roleCode: r.role_code,
-        bankName: r.bank_name,
-        expiresAt: new Date(r.expires_at).toISOString(),
-        acceptedAt: r.accepted_at ? new Date(r.accepted_at).toISOString() : null,
-        createdAt: new Date(r.created_at).toISOString(),
-      })),
+      invitations: invitationsRes.rows.map((r) => {
+        const expiresAt = new Date(r.expires_at);
+        return {
+          id: r.id,
+          email: r.email,
+          fullName: r.full_name,
+          roleCode: r.role_code,
+          bankName: r.bank_name,
+          expiresAt: expiresAt.toISOString(),
+          acceptedAt: r.accepted_at ? new Date(r.accepted_at).toISOString() : null,
+          isExpired: !r.accepted_at && expiresAt.getTime() <= Date.now(),
+          createdAt: new Date(r.created_at).toISOString(),
+        };
+      }),
       auditLogs: auditRes.rows,
     };
   });

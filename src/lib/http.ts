@@ -72,6 +72,12 @@ export function handleApiError(error: unknown): NextResponse {
       { status: 400 }
     );
   }
+  if (pgErr?.code === "42501") {
+    return NextResponse.json(
+      { error: "Access denied by database security policy" },
+      { status: 403 }
+    );
+  }
 
   console.error("[BSL API Error]", error);
   return NextResponse.json(

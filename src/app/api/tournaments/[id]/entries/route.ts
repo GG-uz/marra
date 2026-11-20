@@ -81,12 +81,44 @@ export async function POST(
         );
       }
 
-      const inserted = await tx.query<{ id: string; status: string }>(
-        `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
-         VALUES ($1, $2, $3, $4, 'PENDING')
-         RETURNING id, status`,
-        [tournamentId, team.id, team.bank_id, actor.id]
+      const existingRes = await tx.query<{ id: string; status: string }>(
+        `SELECT id, status FROM tournament_entries
+         WHERE tournament_id = $1 AND team_id = $2
+         LIMIT 1`,
+        [tournamentId, team.id]
       );
+      const existing = existingRes.rows[0];
+      let entryRow: { id: string; status: string };
+
+      if (existing) {
+        if (existing.status !== "WITHDRAWN") {
+          throw new HttpError(
+            "This team already has an application for this tournament",
+            409
+          );
+        }
+        const reactivated = await tx.query<{ id: string; status: string }>(
+          `UPDATE tournament_entries
+           SET status = 'PENDING',
+               submitted_by = $2,
+               review_notes = NULL,
+               reviewed_by = NULL,
+               reviewed_at = NULL,
+               updated_at = NOW()
+           WHERE id = $1
+           RETURNING id, status`,
+          [existing.id, actor.id]
+        );
+        entryRow = reactivated.rows[0]!;
+      } else {
+        const inserted = await tx.query<{ id: string; status: string }>(
+          `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+           VALUES ($1, $2, $3, $4, 'PENDING')
+           RETURNING id, status`,
+          [tournamentId, team.id, team.bank_id, actor.id]
+        );
+        entryRow = inserted.rows[0]!;
+      }
 
       // Freeze historical tournament roster snapshot separately from active team roster
       for (const p of playersRes.rows) {
@@ -102,9 +134,11 @@ export async function POST(
         {
           actorUserId: actor.id,
           actorRole: actor.role,
-          action: "TOURNAMENT_ENTRY_SUBMITTED",
+          action: existing
+            ? "TOURNAMENT_ENTRY_RESUBMITTED"
+            : "TOURNAMENT_ENTRY_SUBMITTED",
           entityType: "tournament_entry",
-          entityId: inserted.rows[0]!.id,
+          entityId: entryRow.id,
           after: {
             tournamentId,
             teamId: team.id,
@@ -116,7 +150,7 @@ export async function POST(
         tx
       );
 
-      return inserted.rows[0]!;
+      return entryRow;
     });
 
     return NextResponse.json({ entry }, { status: 201 });

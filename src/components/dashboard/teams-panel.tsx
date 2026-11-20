@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Dictionary } from "@/i18n/ru";
 import type { PlayerPosition } from "@/types/domain";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import {
@@ -13,6 +14,23 @@ import {
   DataTd,
   DataTh,
 } from "@/components/ui/table";
+
+const POSITIONS = [
+  "GOALKEEPER",
+  "DEFENDER",
+  "MIDFIELDER",
+  "FORWARD",
+  "UNIVERSAL",
+] as const;
+
+interface PlayerRow {
+  id: string;
+  primary_team_id: string | null;
+  full_name: string;
+  position: PlayerPosition;
+  jersey_number: number | null;
+  birth_year: number | null;
+}
 
 export function TeamsPanel({
   teams,
@@ -27,14 +45,7 @@ export function TeamsPanel({
     captain_name: string | null;
     coach_name: string | null;
   }[];
-  players: {
-    id: string;
-    primary_team_id: string | null;
-    full_name: string;
-    position: PlayerPosition;
-    jersey_number: number | null;
-    birth_year: number | null;
-  }[];
+  players: PlayerRow[];
   t: Dictionary;
 }) {
   const router = useRouter();
@@ -46,13 +57,24 @@ export function TeamsPanel({
   const [playerName, setPlayerName] = useState("");
   const [position, setPosition] = useState<PlayerPosition>("MIDFIELDER");
   const [jerseyNumber, setJerseyNumber] = useState("");
+  const [birthYear, setBirthYear] = useState("");
+
+  const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
+  const [editFullName, setEditFullName] = useState("");
+  const [editPosition, setEditPosition] = useState<PlayerPosition>("MIDFIELDER");
+  const [editJersey, setEditJersey] = useState("");
+  const [editBirthYear, setEditBirthYear] = useState("");
+
+  const [archiveTarget, setArchiveTarget] = useState<PlayerRow | null>(null);
 
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function handleCreateTeam(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setBusy(true);
     try {
       const res = await fetch("/api/teams", {
@@ -85,6 +107,7 @@ export function TeamsPanel({
   async function handleAddPlayer(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     const targetTeam = selectedTeamId || teams[0]?.id;
     if (!targetTeam) {
       setError("Create a team first");
@@ -100,6 +123,7 @@ export function TeamsPanel({
           fullName: playerName,
           position,
           jerseyNumber: jerseyNumber ? Number(jerseyNumber) : null,
+          birthYear: birthYear ? Number(birthYear) : null,
         }),
       });
       const data = await res.json();
@@ -109,6 +133,70 @@ export function TeamsPanel({
       }
       setPlayerName("");
       setJerseyNumber("");
+      setBirthYear("");
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startEditPlayer(player: PlayerRow) {
+    setError(null);
+    setNotice(null);
+    setEditingPlayerId(player.id);
+    setEditFullName(player.full_name);
+    setEditPosition(player.position);
+    setEditJersey(player.jersey_number != null ? String(player.jersey_number) : "");
+    setEditBirthYear(player.birth_year != null ? String(player.birth_year) : "");
+  }
+
+  async function handleSavePlayer(playerId: string) {
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/players/${playerId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: editFullName,
+          position: editPosition,
+          jerseyNumber: editJersey.trim() ? Number(editJersey) : null,
+          birthYear: editBirthYear.trim() ? Number(editBirthYear) : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not update player");
+        return;
+      }
+      setEditingPlayerId(null);
+      setNotice(t.dashboard.playerUpdated);
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleConfirmArchive() {
+    if (!archiveTarget) return;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/players/${archiveTarget.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not archive player");
+        return;
+      }
+      if (editingPlayerId === archiveTarget.id) {
+        setEditingPlayerId(null);
+      }
+      setArchiveTarget(null);
+      setNotice(t.dashboard.playerArchived);
       router.refresh();
     } finally {
       setBusy(false);
@@ -125,6 +213,15 @@ export function TeamsPanel({
           className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
         >
           {error}
+        </div>
+      ) : null}
+
+      {notice ? (
+        <div
+          role="status"
+          className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]"
+        >
+          {notice}
         </div>
       ) : null}
 
@@ -200,22 +297,14 @@ export function TeamsPanel({
               onChange={(e) => setPlayerName(e.target.value)}
             />
           </Field>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label="Позиция / Pozitsiya" htmlFor="player-pos">
               <Select
                 id="player-pos"
                 value={position}
                 onChange={(e) => setPosition(e.target.value as PlayerPosition)}
               >
-                {(
-                  [
-                    "GOALKEEPER",
-                    "DEFENDER",
-                    "MIDFIELDER",
-                    "FORWARD",
-                    "UNIVERSAL",
-                  ] as const
-                ).map((pos) => (
+                {POSITIONS.map((pos) => (
                   <option key={pos} value={pos}>
                     {t.positions[pos]}
                   </option>
@@ -230,6 +319,17 @@ export function TeamsPanel({
                 max={99}
                 value={jerseyNumber}
                 onChange={(e) => setJerseyNumber(e.target.value)}
+              />
+            </Field>
+            <Field label="Год рождения" htmlFor="player-birth-year">
+              <Input
+                id="player-birth-year"
+                type="number"
+                min={1950}
+                max={2012}
+                placeholder="1995"
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value)}
               />
             </Field>
           </div>
@@ -250,36 +350,154 @@ export function TeamsPanel({
             <DataTable>
               <thead>
                 <tr>
-                  <DataTh className="w-16">#</DataTh>
+                  <DataTh className="w-20">#</DataTh>
                   <DataTh>ФИО / F.I.Sh.</DataTh>
                   <DataTh>{t.nav.teams}</DataTh>
                   <DataTh>Позиция</DataTh>
+                  <DataTh align="right">Действия</DataTh>
                 </tr>
               </thead>
               <tbody>
-                {players.map((p) => (
-                  <tr key={p.id}>
-                    <DataTd className="tabular-nums-mono font-bold">
-                      {p.jersey_number ?? "-"}
-                    </DataTd>
-                    <DataTd className="font-medium text-foreground">
-                      {p.full_name}
-                    </DataTd>
-                    <DataTd className="text-muted-foreground">
-                      {p.primary_team_id
-                        ? teamNameById.get(p.primary_team_id) ?? "-"
-                        : "-"}
-                    </DataTd>
-                    <DataTd className="text-muted-foreground">
-                      {t.positions[p.position]}
-                    </DataTd>
-                  </tr>
-                ))}
+                {players.map((p) => {
+                  const isEditing = editingPlayerId === p.id;
+                  return (
+                    <tr key={p.id}>
+                      <DataTd className="tabular-nums-mono font-bold">
+                        {isEditing ? (
+                          <Input
+                            aria-label="Jersey number"
+                            type="number"
+                            min={1}
+                            max={99}
+                            value={editJersey}
+                            onChange={(e) => setEditJersey(e.target.value)}
+                            className="w-20"
+                          />
+                        ) : (
+                          p.jersey_number ?? "-"
+                        )}
+                      </DataTd>
+                      <DataTd className="font-medium text-foreground">
+                        {isEditing ? (
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <Input
+                              aria-label="Player full name"
+                              value={editFullName}
+                              onChange={(e) => setEditFullName(e.target.value)}
+                              className="min-w-[180px]"
+                            />
+                            <Input
+                              aria-label="Birth year"
+                              type="number"
+                              min={1950}
+                              max={2012}
+                              placeholder="1995"
+                              value={editBirthYear}
+                              onChange={(e) => setEditBirthYear(e.target.value)}
+                              className="w-24"
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex flex-col">
+                            <span>{p.full_name}</span>
+                            {p.birth_year ? (
+                              <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                                {p.birth_year}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
+                      </DataTd>
+                      <DataTd className="text-muted-foreground">
+                        {p.primary_team_id
+                          ? teamNameById.get(p.primary_team_id) ?? "-"
+                          : "-"}
+                      </DataTd>
+                      <DataTd className="text-muted-foreground">
+                        {isEditing ? (
+                          <Select
+                            aria-label="Player position"
+                            value={editPosition}
+                            onChange={(e) =>
+                              setEditPosition(e.target.value as PlayerPosition)
+                            }
+                            className="min-w-[150px]"
+                          >
+                            {POSITIONS.map((pos) => (
+                              <option key={pos} value={pos}>
+                                {t.positions[pos]}
+                              </option>
+                            ))}
+                          </Select>
+                        ) : (
+                          t.positions[p.position]
+                        )}
+                      </DataTd>
+                      <DataTd align="right">
+                        {isEditing ? (
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              disabled={busy}
+                              onClick={() => handleSavePlayer(p.id)}
+                            >
+                              {t.common.save}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => setEditingPlayerId(null)}
+                            >
+                              {t.common.cancel}
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => startEditPlayer(p)}
+                            >
+                              {t.dashboard.editPlayer}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              disabled={busy}
+                              onClick={() => setArchiveTarget(p)}
+                            >
+                              {t.dashboard.archivePlayer}
+                            </Button>
+                          </div>
+                        )}
+                      </DataTd>
+                    </tr>
+                  );
+                })}
               </tbody>
             </DataTable>
           </DataTableWrap>
         )}
       </section>
+
+      <ConfirmDialog
+        open={archiveTarget !== null}
+        title={t.dashboard.archivePlayerTitle}
+        description={
+          archiveTarget
+            ? `${archiveTarget.full_name} — ${t.dashboard.archivePlayerDescription}`
+            : t.dashboard.archivePlayerDescription
+        }
+        confirmLabel={t.dashboard.archivePlayer}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={handleConfirmArchive}
+        onCancel={() => setArchiveTarget(null)}
+      />
     </div>
   );
 }

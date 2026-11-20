@@ -48,7 +48,8 @@ export function isSmtpTransportEnabled(
 }
 
 export function getAppBaseUrl(request?: Request): string {
-  const configured = process.env.BSL_APP_URL?.trim();
+  const configured =
+    process.env.APP_URL?.trim() || process.env.BSL_APP_URL?.trim();
   if (configured) {
     return configured.replace(/\/+$/, "");
   }
