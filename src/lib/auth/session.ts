@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
-import { query } from "@/lib/db/client";
+import { withAuthSystemTransaction, type DbClient } from "@/lib/db/client";
 import { generateSecureToken, hashToken } from "@/lib/auth/password";
 import type { BankStatus, RoleCode, SessionUser } from "@/types/domain";
 
@@ -9,7 +9,8 @@ const SESSION_TTL_DAYS = 14;
 
 export async function createSession(
   userId: string,
-  meta?: { ipAddress?: string | null; userAgent?: string | null }
+  meta?: { ipAddress?: string | null; userAgent?: string | null },
+  tx?: DbClient
 ): Promise<{ token: string; expiresAt: Date }> {
   const token = generateSecureToken(32);
   const tokenHash = hashToken(token);
@@ -17,29 +18,56 @@ export async function createSession(
     Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000
   );
 
-  await query(
-    `INSERT INTO user_sessions (user_id, token_hash, ip_address, user_agent, expires_at)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [
-      userId,
-      tokenHash,
-      meta?.ipAddress ?? null,
-      meta?.userAgent ?? null,
-      expiresAt.toISOString(),
-    ]
-  );
+  const run = async (client: DbClient) => {
+    await client.query(
+      `INSERT INTO user_sessions (user_id, token_hash, ip_address, user_agent, expires_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        userId,
+        tokenHash,
+        meta?.ipAddress ?? null,
+        meta?.userAgent ?? null,
+        expiresAt.toISOString(),
+      ]
+    );
 
-  await query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [userId]);
+    await client.query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [
+      userId,
+    ]);
+  };
+
+  if (tx) {
+    await run(tx);
+  } else {
+    await withAuthSystemTransaction(run);
+  }
 
   return { token, expiresAt };
 }
 
 export async function revokeSessionByToken(rawToken: string): Promise<void> {
   const tokenHash = hashToken(rawToken);
-  await query(
-    "UPDATE user_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL",
-    [tokenHash]
-  );
+  await withAuthSystemTransaction(async (tx) => {
+    await tx.query(
+      "UPDATE user_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL",
+      [tokenHash]
+    );
+  });
+}
+
+export async function revokeAllUserSessions(
+  userId: string,
+  tx?: DbClient
+): Promise<number> {
+  const run = async (client: DbClient) => {
+    const res = await client.query(
+      "UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL",
+      [userId]
+    );
+    return res.rowCount;
+  };
+  if (tx) return run(tx);
+  return withAuthSystemTransaction(run);
 }
 
 export async function getSessionUserByToken(
@@ -48,35 +76,37 @@ export async function getSessionUserByToken(
   if (!rawToken || rawToken.length < 32) return null;
   const tokenHash = hashToken(rawToken);
 
-  const res = await query<{
-    id: string;
-    email: string;
-    full_name: string;
-    role_code: RoleCode;
-    bank_id: string | null;
-    bank_name: string | null;
-    bank_slug: string | null;
-    bank_status: BankStatus | null;
-  }>(
-    `SELECT
-       u.id,
-       u.email,
-       u.full_name,
-       r.code AS role_code,
-       u.bank_id,
-       b.name AS bank_name,
-       b.slug AS bank_slug,
-       b.status AS bank_status
-     FROM user_sessions s
-     JOIN users u ON u.id = s.user_id
-     JOIN roles r ON r.id = u.role_id
-     LEFT JOIN banks b ON b.id = u.bank_id
-     WHERE s.token_hash = $1
-       AND s.revoked_at IS NULL
-       AND s.expires_at > NOW()
-       AND u.is_active = TRUE
-     LIMIT 1`,
-    [tokenHash]
+  const res = await withAuthSystemTransaction((tx) =>
+    tx.query<{
+      id: string;
+      email: string;
+      full_name: string;
+      role_code: RoleCode;
+      bank_id: string | null;
+      bank_name: string | null;
+      bank_slug: string | null;
+      bank_status: BankStatus | null;
+    }>(
+      `SELECT
+         u.id,
+         u.email,
+         u.full_name,
+         r.code AS role_code,
+         u.bank_id,
+         b.name AS bank_name,
+         b.slug AS bank_slug,
+         b.status AS bank_status
+       FROM user_sessions s
+       JOIN users u ON u.id = s.user_id
+       JOIN roles r ON r.id = u.role_id
+       LEFT JOIN banks b ON b.id = u.bank_id
+       WHERE s.token_hash = $1
+         AND s.revoked_at IS NULL
+         AND s.expires_at > NOW()
+         AND u.is_active = TRUE
+       LIMIT 1`,
+      [tokenHash]
+    )
   );
 
   const row = res.rows[0];

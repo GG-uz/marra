@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { query } from "@/lib/db/client";
+import { withTenantTransaction } from "@/lib/db/client";
 import { getTournamentDetail } from "@/lib/db/queries";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
@@ -47,49 +47,61 @@ export async function PATCH(
     const { id } = await context.params;
     const input = updateSchema.parse(await request.json());
 
-    const currentRes = await query<{
-      id: string;
-      organizer_id: string | null;
-      status: string;
-    }>("SELECT id, organizer_id, status FROM tournaments WHERE id = $1 LIMIT 1", [
-      id,
-    ]);
-    const trn = currentRes.rows[0];
-    if (!trn) throw new HttpError("Tournament not found", 404);
-    assertTournamentManager(actor, trn.organizer_id);
+    await withTenantTransaction(actor, async (tx) => {
+      const scopeRes = await tx.query<{ id: string; organizer_id: string | null }>(
+        "SELECT id, organizer_id FROM tournaments WHERE id = $1 LIMIT 1",
+        [id]
+      );
+      const scope = scopeRes.rows[0];
+      if (!scope) throw new HttpError("Tournament not found", 404);
+      assertTournamentManager(actor, scope.organizer_id);
 
-    if (trn.status === "COMPLETED") {
-      throw new HttpError("Completed tournaments cannot be altered", 409);
-    }
-
-    await query(
-      `UPDATE tournaments
-       SET status = COALESCE($2, status),
-           rules_ru = COALESCE($3, rules_ru),
-           rules_uz = COALESCE($4, rules_uz),
-           description_ru = COALESCE($5, description_ru),
-           description_uz = COALESCE($6, description_uz),
-           updated_at = NOW()
-       WHERE id = $1`,
-      [
+      const currentRes = await tx.query<{
+        id: string;
+        organizer_id: string | null;
+        status: string;
+      }>("SELECT id, organizer_id, status FROM tournaments WHERE id = $1 FOR UPDATE", [
         id,
-        input.status ?? null,
-        input.rulesRu ?? null,
-        input.rulesUz ?? null,
-        input.descriptionRu ?? null,
-        input.descriptionUz ?? null,
-      ]
-    );
+      ]);
+      const trn = currentRes.rows[0];
+      if (!trn) throw new HttpError("Tournament not found", 404);
 
-    await writeAuditLog({
-      actorUserId: actor.id,
-      actorRole: actor.role,
-      action: "TOURNAMENT_UPDATED",
-      entityType: "tournament",
-      entityId: id,
-      before: { status: trn.status },
-      after: input,
-      ipAddress: getClientIp(request),
+      if (trn.status === "COMPLETED") {
+        throw new HttpError("Completed tournaments cannot be altered", 409);
+      }
+
+      await tx.query(
+        `UPDATE tournaments
+         SET status = COALESCE($2, status),
+             rules_ru = COALESCE($3, rules_ru),
+             rules_uz = COALESCE($4, rules_uz),
+             description_ru = COALESCE($5, description_ru),
+             description_uz = COALESCE($6, description_uz),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [
+          id,
+          input.status ?? null,
+          input.rulesRu ?? null,
+          input.rulesUz ?? null,
+          input.descriptionRu ?? null,
+          input.descriptionUz ?? null,
+        ]
+      );
+
+      await writeAuditLog(
+        {
+          actorUserId: actor.id,
+          actorRole: actor.role,
+          action: "TOURNAMENT_UPDATED",
+          entityType: "tournament",
+          entityId: id,
+          before: { status: trn.status },
+          after: input,
+          ipAddress: getClientIp(request),
+        },
+        tx
+      );
     });
 
     return NextResponse.json({ ok: true });

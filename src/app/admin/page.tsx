@@ -14,7 +14,7 @@ export default async function AdminPage() {
   if (!user) redirect("/login");
   if (user.role !== "SUPER_ADMIN") redirect("/dashboard");
 
-  const data = await getAdminOverviewData();
+  const data = await getAdminOverviewData(user);
 
   return (
     <div className="bsl-container flex flex-col gap-8 py-12">

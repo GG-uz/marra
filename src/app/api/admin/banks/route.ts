@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { withTransaction } from "@/lib/db/client";
+import { withTenantTransaction } from "@/lib/db/client";
 import { hashPassword } from "@/lib/auth/password";
 import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const actor = await requireRole(["SUPER_ADMIN"]);
     const input = adminCreateBankSchema.parse(await request.json());
 
-    const created = await withTransaction(async (tx) => {
+    const created = await withTenantTransaction(actor, async (tx) => {
       let slug = slugify(input.name) || `bank-${Date.now().toString(36)}`;
       const exists = await tx.query<{ id: string }>(
         "SELECT id FROM banks WHERE slug = $1 LIMIT 1",

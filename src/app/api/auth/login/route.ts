@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db/client";
+import { withAuthSystemTransaction } from "@/lib/db/client";
 import { verifyPassword } from "@/lib/auth/password";
 import {
   buildSessionCookieOptions,
@@ -37,41 +37,52 @@ export async function POST(request: Request) {
       );
     }
 
-    const res = await query<{
-      id: string;
-      email: string;
-      password_hash: string;
-      full_name: string;
-      is_active: boolean;
-      role_code: RoleCode;
-      bank_id: string | null;
-    }>(
-      `SELECT u.id, u.email, u.password_hash, u.full_name, u.is_active,
-              r.code AS role_code, u.bank_id
-       FROM users u
-       JOIN roles r ON r.id = u.role_id
-       WHERE LOWER(u.email) = LOWER($1)
-       LIMIT 1`,
-      [input.email]
-    );
+    const { user, session } = await withAuthSystemTransaction(async (tx) => {
+      const res = await tx.query<{
+        id: string;
+        email: string;
+        password_hash: string;
+        full_name: string;
+        is_active: boolean;
+        role_code: RoleCode;
+        bank_id: string | null;
+      }>(
+        `SELECT u.id, u.email, u.password_hash, u.full_name, u.is_active,
+                r.code AS role_code, u.bank_id
+         FROM users u
+         JOIN roles r ON r.id = u.role_id
+         WHERE LOWER(u.email) = LOWER($1)
+         LIMIT 1`,
+        [input.email]
+      );
 
-    const user = res.rows[0];
-    if (!user || !user.is_active || !verifyPassword(input.password, user.password_hash)) {
-      throw new HttpError("Invalid email or password", 401);
-    }
+      const found = res.rows[0];
+      if (!found || !found.is_active || !verifyPassword(input.password, found.password_hash)) {
+        throw new HttpError("Invalid email or password", 401);
+      }
 
-    const session = await createSession(user.id, {
-      ipAddress: ip,
-      userAgent: request.headers.get("user-agent"),
-    });
+      const createdSession = await createSession(
+        found.id,
+        {
+          ipAddress: ip,
+          userAgent: request.headers.get("user-agent"),
+        },
+        tx
+      );
 
-    await writeAuditLog({
-      actorUserId: user.id,
-      actorRole: user.role_code,
-      action: "USER_LOGIN",
-      entityType: "user",
-      entityId: user.id,
-      ipAddress: ip,
+      await writeAuditLog(
+        {
+          actorUserId: found.id,
+          actorRole: found.role_code,
+          action: "USER_LOGIN",
+          entityType: "user",
+          entityId: found.id,
+          ipAddress: ip,
+        },
+        tx
+      );
+
+      return { user: found, session: createdSession };
     });
 
     const response = NextResponse.json({

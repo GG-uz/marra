@@ -1,4 +1,4 @@
-import { withTransaction, type DbClient } from "@/lib/db/client";
+import { withTenantTransaction, type DbClient } from "@/lib/db/client";
 import {
   computeGroupStandings,
   resolveKnockoutMatch,
@@ -32,7 +32,7 @@ export async function reviewBankApplicationTx(params: {
   actor: SessionUser;
   ipAddress?: string | null;
 }) {
-  return withTransaction(async (tx) => {
+  return withTenantTransaction(params.actor, async (tx) => {
     const appRes = await tx.query<{
       id: string;
       bank_name: string;
@@ -296,7 +296,23 @@ export async function confirmMatchResultTx(params: {
   actor: SessionUser;
   ipAddress?: string | null;
 }) {
-  return withTransaction(async (tx) => {
+  return withTenantTransaction(params.actor, async (tx) => {
+    const scopeRes = await tx.query<{
+      id: string;
+      tournament_organizer_id: string | null;
+    }>(
+      `SELECT m.id, t.organizer_id AS tournament_organizer_id
+       FROM matches m
+       JOIN tournaments t ON t.id = m.tournament_id
+       WHERE m.id = $1`,
+      [params.matchId]
+    );
+    const scope = scopeRes.rows[0];
+    if (!scope) {
+      throw new HttpError("Match not found", 404);
+    }
+    assertTournamentManager(params.actor, scope.tournament_organizer_id);
+
     const matchRes = await tx.query<{
       id: string;
       tournament_id: string;
@@ -330,8 +346,6 @@ export async function confirmMatchResultTx(params: {
     if (!match) {
       throw new HttpError("Match not found", 404);
     }
-
-    assertTournamentManager(params.actor, match.tournament_organizer_id);
 
     if (match.tournament_status === "COMPLETED") {
       throw new HttpError(
@@ -535,7 +549,17 @@ export async function completeTournamentTx(params: {
   actor: SessionUser;
   ipAddress?: string | null;
 }) {
-  return withTransaction(async (tx) => {
+  return withTenantTransaction(params.actor, async (tx) => {
+    const scopeRes = await tx.query<{ id: string; organizer_id: string | null }>(
+      "SELECT id, organizer_id FROM tournaments WHERE id = $1",
+      [params.tournamentId]
+    );
+    const scope = scopeRes.rows[0];
+    if (!scope) {
+      throw new HttpError("Tournament not found", 404);
+    }
+    assertTournamentManager(params.actor, scope.organizer_id);
+
     const trnRes = await tx.query<{
       id: string;
       season_id: string;
@@ -553,8 +577,6 @@ export async function completeTournamentTx(params: {
     if (!tournament) {
       throw new HttpError("Tournament not found", 404);
     }
-
-    assertTournamentManager(params.actor, tournament.organizer_id);
 
     if (tournament.status === "COMPLETED") {
       throw new HttpError("Tournament is already officially completed", 409);
@@ -811,15 +833,21 @@ export async function updateManualTiebreakTx(params: {
   actor: SessionUser;
   ipAddress?: string | null;
 }) {
-  return withTransaction(async (tx) => {
+  return withTenantTransaction(params.actor, async (tx) => {
+    const scopeRes = await tx.query<{ organizer_id: string | null }>(
+      "SELECT organizer_id FROM tournaments WHERE id = $1",
+      [params.tournamentId]
+    );
+    const scope = scopeRes.rows[0];
+    if (!scope) throw new HttpError("Tournament not found", 404);
+    assertTournamentManager(params.actor, scope.organizer_id);
+
     const trnRes = await tx.query<{ organizer_id: string | null; status: string }>(
       "SELECT organizer_id, status FROM tournaments WHERE id = $1 FOR UPDATE",
       [params.tournamentId]
     );
     const trn = trnRes.rows[0];
     if (!trn) throw new HttpError("Tournament not found", 404);
-
-    assertTournamentManager(params.actor, trn.organizer_id);
     if (trn.status === "COMPLETED" || trn.status === "CANCELLED") {
       throw new HttpError("Cannot update tie-breakers for a closed tournament", 409);
     }

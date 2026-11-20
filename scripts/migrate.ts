@@ -1,7 +1,11 @@
 import { closeDb, ensureDbReady, query } from "../src/lib/db/client";
 
 async function main() {
-  await ensureDbReady();
+  // Prefer dedicated migrator connection when deploying with least-privilege runtime DB users
+  if (process.env.MIGRATION_DATABASE_URL?.trim()) {
+    process.env.DATABASE_URL = process.env.MIGRATION_DATABASE_URL.trim();
+  }
+  await ensureDbReady({ runMigrations: true });
   const res = await query<{ version: string; applied_at: string }>(
     "SELECT version, applied_at FROM schema_migrations ORDER BY version ASC"
   );

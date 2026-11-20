@@ -37,8 +37,14 @@ export default async function OrganizerPage({
       ? allTournaments
       : allTournaments.filter((tr) => tr.organizerId === user.id);
 
-  const activeId = sp.tournament ?? managedTournaments[0]?.id ?? null;
-  const selectedDetail = activeId ? await getTournamentDetail(activeId) : null;
+  const requestedId =
+    sp.tournament && managedTournaments.some((tr) => tr.id === sp.tournament)
+      ? sp.tournament
+      : null;
+  const activeId = requestedId ?? managedTournaments[0]?.id ?? null;
+  const selectedDetail = activeId
+    ? await getTournamentDetail(activeId, user)
+    : null;
 
   return (
     <div className="bsl-container flex flex-col gap-8 py-12">

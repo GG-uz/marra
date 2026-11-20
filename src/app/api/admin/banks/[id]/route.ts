@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { withTransaction } from "@/lib/db/client";
+import { withTenantTransaction } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
@@ -20,7 +20,7 @@ export async function PATCH(
     const { id } = await context.params;
     const input = schema.parse(await request.json());
 
-    await withTransaction(async (tx) => {
+    await withTenantTransaction(actor, async (tx) => {
       const beforeRes = await tx.query<{ id: string; status: string }>(
         "SELECT id, status FROM banks WHERE id = $1 FOR UPDATE",
         [id]

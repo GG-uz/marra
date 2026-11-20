@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { withTransaction } from "@/lib/db/client";
+import { withTenantTransaction } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const actor = await requireRole(["SUPER_ADMIN"]);
     const input = createSeasonSchema.parse(await request.json());
 
-    const season = await withTransaction(async (tx) => {
+    const season = await withTenantTransaction(actor, async (tx) => {
       if (input.isActive) {
         await tx.query("UPDATE seasons SET is_active = FALSE WHERE is_active = TRUE");
       }

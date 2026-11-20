@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { withTransaction } from "@/lib/db/client";
+import { withTenantTransaction } from "@/lib/db/client";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
@@ -16,7 +16,15 @@ export async function PATCH(
     const { id: tournamentId, entryId } = await context.params;
     const input = reviewEntrySchema.parse(await request.json());
 
-    const result = await withTransaction(async (tx) => {
+    const result = await withTenantTransaction(actor, async (tx) => {
+      const trnScopeRes = await tx.query<{ organizer_id: string | null }>(
+        "SELECT organizer_id FROM tournaments WHERE id = $1 LIMIT 1",
+        [tournamentId]
+      );
+      const trnScope = trnScopeRes.rows[0];
+      if (!trnScope) throw new HttpError("Tournament not found", 404);
+      assertTournamentManager(actor, trnScope.organizer_id);
+
       const entryRes = await tx.query<{
         id: string;
         tournament_id: string;
@@ -36,8 +44,6 @@ export async function PATCH(
       );
       const entry = entryRes.rows[0];
       if (!entry) throw new HttpError("Tournament entry not found", 404);
-
-      assertTournamentManager(actor, entry.organizer_id);
 
       if (
         entry.tournament_status === "COMPLETED" ||

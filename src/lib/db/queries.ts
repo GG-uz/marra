@@ -1,4 +1,8 @@
-import { query } from "@/lib/db/client";
+import {
+  query,
+  withTenantTransaction,
+  type TenantActor,
+} from "@/lib/db/client";
 import {
   computeGroupStandings,
   type GroupMatchInput,
@@ -480,349 +484,352 @@ export async function listTournaments(filters?: {
   }));
 }
 
-export async function getTournamentDetail(idOrSlug: string) {
+export async function getTournamentDetail(
+  idOrSlug: string,
+  actor: TenantActor | null = null
+) {
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       idOrSlug
     );
-  const trnRes = await query<{
-    id: string;
-    season_id: string;
-    season_name: string;
-    season_slug: string;
-    sport_id: string;
-    sport_slug: string;
-    sport_name_ru: string;
-    sport_name_uz: string;
-    organizer_id: string | null;
-    organizer_name: string | null;
-    name: string;
-    slug: string;
-    description_ru: string;
-    description_uz: string;
-    rules_ru: string;
-    rules_uz: string;
-    format: TournamentFormat;
-    status: TournamentStatus;
-    max_teams: number;
-    min_roster_size: number;
-    max_roster_size: number;
-    starts_at: string | null;
-    ends_at: string | null;
-    ranking_policy_json: Partial<RankingPolicy> | null;
-    champion_team_id: string | null;
-    champion_team_name: string | null;
-    champion_bank_name: string | null;
-    champion_bank_slug: string | null;
-    completed_at: string | null;
-  }>(
-    `SELECT
-       t.id, t.season_id, sea.name AS season_name, sea.slug AS season_slug,
-       t.sport_id, sp.slug AS sport_slug, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
-       t.organizer_id, org.full_name AS organizer_name,
-       t.name, t.slug, t.description_ru, t.description_uz, t.rules_ru, t.rules_uz,
-       t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
-       t.starts_at, t.ends_at, t.ranking_policy_json, t.completed_at,
-       t.champion_team_id, ct.name AS champion_team_name,
-       cb.name AS champion_bank_name, cb.slug AS champion_bank_slug
-     FROM tournaments t
-     JOIN seasons sea ON sea.id = t.season_id
-     JOIN sports sp ON sp.id = t.sport_id
-     LEFT JOIN users org ON org.id = t.organizer_id
-     LEFT JOIN teams ct ON ct.id = t.champion_team_id
-     LEFT JOIN banks cb ON cb.id = ct.bank_id
-     WHERE ${isUuid ? "t.id = $1" : "t.slug = $1"}
-     LIMIT 1`,
-    [idOrSlug]
-  );
 
-  const row = trnRes.rows[0];
-  if (!row) return null;
+  return withTenantTransaction(actor, async (tx) => {
+    const trnRes = await tx.query<{
+      id: string;
+      season_id: string;
+      season_name: string;
+      season_slug: string;
+      sport_id: string;
+      sport_slug: string;
+      sport_name_ru: string;
+      sport_name_uz: string;
+      organizer_id: string | null;
+      organizer_name: string | null;
+      name: string;
+      slug: string;
+      description_ru: string;
+      description_uz: string;
+      rules_ru: string;
+      rules_uz: string;
+      format: TournamentFormat;
+      status: TournamentStatus;
+      max_teams: number;
+      min_roster_size: number;
+      max_roster_size: number;
+      starts_at: string | null;
+      ends_at: string | null;
+      ranking_policy_json: Partial<RankingPolicy> | null;
+      champion_team_id: string | null;
+      champion_team_name: string | null;
+      champion_bank_name: string | null;
+      champion_bank_slug: string | null;
+      completed_at: string | null;
+    }>(
+      `SELECT
+         t.id, t.season_id, sea.name AS season_name, sea.slug AS season_slug,
+         t.sport_id, sp.slug AS sport_slug, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
+         t.organizer_id, org.full_name AS organizer_name,
+         t.name, t.slug, t.description_ru, t.description_uz, t.rules_ru, t.rules_uz,
+         t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
+         t.starts_at, t.ends_at, t.ranking_policy_json, t.completed_at,
+         t.champion_team_id, ct.name AS champion_team_name,
+         cb.name AS champion_bank_name, cb.slug AS champion_bank_slug
+       FROM tournaments t
+       JOIN seasons sea ON sea.id = t.season_id
+       JOIN sports sp ON sp.id = t.sport_id
+       LEFT JOIN users org ON org.id = t.organizer_id
+       LEFT JOIN teams ct ON ct.id = t.champion_team_id
+       LEFT JOIN banks cb ON cb.id = ct.bank_id
+       WHERE ${isUuid ? "t.id = $1" : "t.slug = $1"}
+       LIMIT 1`,
+      [idOrSlug]
+    );
 
-  const [entriesRes, groupsRes, membershipsRes, matchesRes, awardsRes] =
-    await Promise.all([
-      query<{
-        id: string;
-        team_id: string;
-        team_name: string;
-        short_code: string;
-        bank_id: string;
-        bank_name: string;
-        bank_short_name: string;
-        bank_slug: string;
-        status: EntryStatus;
-        roster_count: string;
-        created_at: string;
-      }>(
-        `SELECT te.id, te.team_id, tm.name AS team_name, tm.short_code,
-                te.bank_id, b.name AS bank_name, b.short_name AS bank_short_name, b.slug AS bank_slug,
-                te.status, te.created_at,
-                (SELECT COUNT(*)::text FROM team_rosters tr WHERE tr.team_id = te.team_id AND tr.tournament_id = te.tournament_id AND tr.status = 'ACTIVE') AS roster_count
-         FROM tournament_entries te
-         JOIN teams tm ON tm.id = te.team_id
-         JOIN banks b ON b.id = te.bank_id
-         WHERE te.tournament_id = $1
-         ORDER BY te.created_at ASC`,
-        [row.id]
-      ),
-      query<{
-        id: string;
-        code: string;
-        name: string;
-        advancing_count: number;
-        display_order: number;
-      }>(
-        `SELECT id, code, name, advancing_count, display_order
-         FROM tournament_groups
-         WHERE tournament_id = $1
-         ORDER BY display_order ASC, code ASC`,
-        [row.id]
-      ),
-      query<{
-        group_id: string;
-        team_id: string;
-        team_name: string;
-        short_code: string;
-        bank_id: string;
-        bank_name: string;
-        bank_slug: string;
-        manual_tiebreak_rank: number | null;
-      }>(
-        `SELECT gm.group_id, gm.team_id, tm.name AS team_name, tm.short_code,
-                b.id AS bank_id, b.name AS bank_name, b.slug AS bank_slug,
-                gm.manual_tiebreak_rank
-         FROM group_memberships gm
-         JOIN teams tm ON tm.id = gm.team_id
-         JOIN banks b ON b.id = tm.bank_id
-         WHERE gm.tournament_id = $1`,
-        [row.id]
-      ),
-      query<{
-        id: string;
-        tournament_id: string;
-        group_id: string | null;
-        group_code: string | null;
-        group_name: string | null;
-        stage: MatchStage;
-        round_name: string;
-        match_number: number;
-        bracket_slot: string | null;
-        home_team_id: string | null;
-        home_team_name: string | null;
-        home_team_code: string | null;
-        home_bank_slug: string | null;
-        away_team_id: string | null;
-        away_team_name: string | null;
-        away_team_code: string | null;
-        away_bank_slug: string | null;
-        home_placeholder: string | null;
-        away_placeholder: string | null;
-        venue_id: string | null;
-        venue_name: string | null;
-        venue_city: string | null;
-        scheduled_at: string | null;
-        status: MatchStatus;
-        home_score: number | null;
-        away_score: number | null;
-        home_penalties: number | null;
-        away_penalties: number | null;
-        winner_team_id: string | null;
-        next_match_id: string | null;
-        next_match_slot: "HOME" | "AWAY" | null;
-        loser_next_match_id: string | null;
-        loser_next_match_slot: "HOME" | "AWAY" | null;
-        result_confirmed_at: string | null;
-      }>(
-        `SELECT
-           m.id, m.tournament_id, m.group_id, tg.code AS group_code, tg.name AS group_name,
-           m.stage, m.round_name, m.match_number, m.bracket_slot,
-           m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code, hb.slug AS home_bank_slug,
-           m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code, ab.slug AS away_bank_slug,
-           m.home_placeholder, m.away_placeholder,
-           m.venue_id, v.name AS venue_name, v.city AS venue_city,
-           m.scheduled_at, m.status, m.home_score, m.away_score,
-           m.home_penalties, m.away_penalties, m.winner_team_id,
-           m.next_match_id, m.next_match_slot, m.loser_next_match_id, m.loser_next_match_slot,
-           m.result_confirmed_at
-         FROM matches m
-         LEFT JOIN tournament_groups tg ON tg.id = m.group_id
-         LEFT JOIN teams ht ON ht.id = m.home_team_id
-         LEFT JOIN banks hb ON hb.id = ht.bank_id
-         LEFT JOIN teams at ON at.id = m.away_team_id
-         LEFT JOIN banks ab ON ab.id = at.bank_id
-         LEFT JOIN venues v ON v.id = m.venue_id
-         WHERE m.tournament_id = $1
-         ORDER BY
-           CASE m.stage
-             WHEN 'GROUP' THEN 1
-             WHEN 'QUARTERFINAL' THEN 2
-             WHEN 'SEMIFINAL' THEN 3
-             WHEN 'THIRD_PLACE' THEN 4
-             WHEN 'FINAL' THEN 5
-           END,
-           m.match_number ASC,
-           m.scheduled_at ASC NULLS LAST`,
-        [row.id]
-      ),
-      query<{
-        bank_id: string;
-        bank_name: string;
-        bank_slug: string;
-        team_name: string | null;
-        placement: number;
-        points_awarded: number;
-      }>(
-        `SELECT ra.bank_id, b.name AS bank_name, b.slug AS bank_slug,
-                tm.name AS team_name, ra.placement, ra.points_awarded
-         FROM ranking_awards ra
-         JOIN banks b ON b.id = ra.bank_id
-         LEFT JOIN teams tm ON tm.id = ra.team_id
-         WHERE ra.tournament_id = $1
-         ORDER BY ra.placement ASC`,
-        [row.id]
-      ),
-    ]);
+    const row = trnRes.rows[0];
+    if (!row) return null;
 
-  const matches: MatchSummary[] = matchesRes.rows.map((m) => ({
-    id: m.id,
-    tournamentId: m.tournament_id,
-    tournamentName: row.name,
-    tournamentSlug: row.slug,
-    groupId: m.group_id,
-    groupCode: m.group_code,
-    groupName: m.group_name,
-    stage: m.stage,
-    roundName: m.round_name,
-    matchNumber: m.match_number,
-    bracketSlot: m.bracket_slot,
-    homeTeamId: m.home_team_id,
-    homeTeamName: m.home_team_name,
-    homeTeamCode: m.home_team_code,
-    homeBankSlug: m.home_bank_slug,
-    awayTeamId: m.away_team_id,
-    awayTeamName: m.away_team_name,
-    awayTeamCode: m.away_team_code,
-    awayBankSlug: m.away_bank_slug,
-    homePlaceholder: m.home_placeholder,
-    awayPlaceholder: m.away_placeholder,
-    venueId: m.venue_id,
-    venueName: m.venue_name,
-    venueCity: m.venue_city,
-    scheduledAt: m.scheduled_at ? new Date(m.scheduled_at).toISOString() : null,
-    status: m.status,
-    homeScore: m.home_score,
-    awayScore: m.away_score,
-    homePenalties: m.home_penalties,
-    awayPenalties: m.away_penalties,
-    winnerTeamId: m.winner_team_id,
-    nextMatchId: m.next_match_id,
-    nextMatchSlot: m.next_match_slot,
-    loserNextMatchId: m.loser_next_match_id,
-    loserNextMatchSlot: m.loser_next_match_slot,
-    resultConfirmedAt: m.result_confirmed_at
-      ? new Date(m.result_confirmed_at).toISOString()
-      : null,
-  }));
+    const entriesRes = await tx.query<{
+      id: string;
+      team_id: string;
+      team_name: string;
+      short_code: string;
+      bank_id: string;
+      bank_name: string;
+      bank_short_name: string;
+      bank_slug: string;
+      status: EntryStatus;
+      roster_count: string;
+      created_at: string;
+    }>(
+      `SELECT te.id, te.team_id, tm.name AS team_name, tm.short_code,
+              te.bank_id, b.name AS bank_name, b.short_name AS bank_short_name, b.slug AS bank_slug,
+              te.status, te.created_at,
+              (SELECT COUNT(*)::text FROM team_rosters tr WHERE tr.team_id = te.team_id AND tr.tournament_id = te.tournament_id AND tr.status = 'ACTIVE') AS roster_count
+       FROM tournament_entries te
+       JOIN teams tm ON tm.id = te.team_id
+       JOIN banks b ON b.id = te.bank_id
+       WHERE te.tournament_id = $1
+       ORDER BY te.created_at ASC`,
+      [row.id]
+    );
+    const groupsRes = await tx.query<{
+      id: string;
+      code: string;
+      name: string;
+      advancing_count: number;
+      display_order: number;
+    }>(
+      `SELECT id, code, name, advancing_count, display_order
+       FROM tournament_groups
+       WHERE tournament_id = $1
+       ORDER BY display_order ASC, code ASC`,
+      [row.id]
+    );
+    const membershipsRes = await tx.query<{
+      group_id: string;
+      team_id: string;
+      team_name: string;
+      short_code: string;
+      bank_id: string;
+      bank_name: string;
+      bank_slug: string;
+      manual_tiebreak_rank: number | null;
+    }>(
+      `SELECT gm.group_id, gm.team_id, tm.name AS team_name, tm.short_code,
+              b.id AS bank_id, b.name AS bank_name, b.slug AS bank_slug,
+              gm.manual_tiebreak_rank
+       FROM group_memberships gm
+       JOIN teams tm ON tm.id = gm.team_id
+       JOIN banks b ON b.id = tm.bank_id
+       WHERE gm.tournament_id = $1`,
+      [row.id]
+    );
+    const matchesRes = await tx.query<{
+      id: string;
+      tournament_id: string;
+      group_id: string | null;
+      group_code: string | null;
+      group_name: string | null;
+      stage: MatchStage;
+      round_name: string;
+      match_number: number;
+      bracket_slot: string | null;
+      home_team_id: string | null;
+      home_team_name: string | null;
+      home_team_code: string | null;
+      home_bank_slug: string | null;
+      away_team_id: string | null;
+      away_team_name: string | null;
+      away_team_code: string | null;
+      away_bank_slug: string | null;
+      home_placeholder: string | null;
+      away_placeholder: string | null;
+      venue_id: string | null;
+      venue_name: string | null;
+      venue_city: string | null;
+      scheduled_at: string | null;
+      status: MatchStatus;
+      home_score: number | null;
+      away_score: number | null;
+      home_penalties: number | null;
+      away_penalties: number | null;
+      winner_team_id: string | null;
+      next_match_id: string | null;
+      next_match_slot: "HOME" | "AWAY" | null;
+      loser_next_match_id: string | null;
+      loser_next_match_slot: "HOME" | "AWAY" | null;
+      result_confirmed_at: string | null;
+    }>(
+      `SELECT
+         m.id, m.tournament_id, m.group_id, tg.code AS group_code, tg.name AS group_name,
+         m.stage, m.round_name, m.match_number, m.bracket_slot,
+         m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code, hb.slug AS home_bank_slug,
+         m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code, ab.slug AS away_bank_slug,
+         m.home_placeholder, m.away_placeholder,
+         m.venue_id, v.name AS venue_name, v.city AS venue_city,
+         m.scheduled_at, m.status, m.home_score, m.away_score,
+         m.home_penalties, m.away_penalties, m.winner_team_id,
+         m.next_match_id, m.next_match_slot, m.loser_next_match_id, m.loser_next_match_slot,
+         m.result_confirmed_at
+       FROM matches m
+       LEFT JOIN tournament_groups tg ON tg.id = m.group_id
+       LEFT JOIN teams ht ON ht.id = m.home_team_id
+       LEFT JOIN banks hb ON hb.id = ht.bank_id
+       LEFT JOIN teams at ON at.id = m.away_team_id
+       LEFT JOIN banks ab ON ab.id = at.bank_id
+       LEFT JOIN venues v ON v.id = m.venue_id
+       WHERE m.tournament_id = $1
+       ORDER BY
+         CASE m.stage
+           WHEN 'GROUP' THEN 1
+           WHEN 'QUARTERFINAL' THEN 2
+           WHEN 'SEMIFINAL' THEN 3
+           WHEN 'THIRD_PLACE' THEN 4
+           WHEN 'FINAL' THEN 5
+         END,
+         m.match_number ASC,
+         m.scheduled_at ASC NULLS LAST`,
+      [row.id]
+    );
+    const awardsRes = await tx.query<{
+      bank_id: string;
+      bank_name: string;
+      bank_slug: string;
+      team_name: string | null;
+      placement: number;
+      points_awarded: number;
+    }>(
+      `SELECT ra.bank_id, b.name AS bank_name, b.slug AS bank_slug,
+              tm.name AS team_name, ra.placement, ra.points_awarded
+       FROM ranking_awards ra
+       JOIN banks b ON b.id = ra.bank_id
+       LEFT JOIN teams tm ON tm.id = ra.team_id
+       WHERE ra.tournament_id = $1
+       ORDER BY ra.placement ASC`,
+      [row.id]
+    );
 
-  // Compute live authoritative standings per group via pure Tournament Engine
-  const groups: GroupWithStandings[] = groupsRes.rows.map((g) => {
-    const groupTeams: GroupTeamInput[] = membershipsRes.rows
-      .filter((gm) => gm.group_id === g.id)
-      .map((gm) => ({
-        teamId: gm.team_id,
-        teamName: gm.team_name,
-        shortCode: gm.short_code,
-        bankId: gm.bank_id,
-        bankName: gm.bank_name,
-        bankSlug: gm.bank_slug,
-        manualTiebreakRank: gm.manual_tiebreak_rank,
-      }));
+    const matches: MatchSummary[] = matchesRes.rows.map((m) => ({
+      id: m.id,
+      tournamentId: m.tournament_id,
+      tournamentName: row.name,
+      tournamentSlug: row.slug,
+      groupId: m.group_id,
+      groupCode: m.group_code,
+      groupName: m.group_name,
+      stage: m.stage,
+      roundName: m.round_name,
+      matchNumber: m.match_number,
+      bracketSlot: m.bracket_slot,
+      homeTeamId: m.home_team_id,
+      homeTeamName: m.home_team_name,
+      homeTeamCode: m.home_team_code,
+      homeBankSlug: m.home_bank_slug,
+      awayTeamId: m.away_team_id,
+      awayTeamName: m.away_team_name,
+      awayTeamCode: m.away_team_code,
+      awayBankSlug: m.away_bank_slug,
+      homePlaceholder: m.home_placeholder,
+      awayPlaceholder: m.away_placeholder,
+      venueId: m.venue_id,
+      venueName: m.venue_name,
+      venueCity: m.venue_city,
+      scheduledAt: m.scheduled_at ? new Date(m.scheduled_at).toISOString() : null,
+      status: m.status,
+      homeScore: m.home_score,
+      awayScore: m.away_score,
+      homePenalties: m.home_penalties,
+      awayPenalties: m.away_penalties,
+      winnerTeamId: m.winner_team_id,
+      nextMatchId: m.next_match_id,
+      nextMatchSlot: m.next_match_slot,
+      loserNextMatchId: m.loser_next_match_id,
+      loserNextMatchSlot: m.loser_next_match_slot,
+      resultConfirmedAt: m.result_confirmed_at
+        ? new Date(m.result_confirmed_at).toISOString()
+        : null,
+    }));
 
-    const groupMatches: GroupMatchInput[] = matches
-      .filter((m) => m.stage === "GROUP" && m.groupId === g.id)
-      .map((m) => ({
-        id: m.id,
-        homeTeamId: m.homeTeamId,
-        awayTeamId: m.awayTeamId,
-        status: m.status,
-        homeScore: m.homeScore,
-        awayScore: m.awayScore,
-        resultConfirmedAt: m.resultConfirmedAt,
-      }));
+    // Compute live authoritative standings per group via pure Tournament Engine
+    const groups: GroupWithStandings[] = groupsRes.rows.map((g) => {
+      const groupTeams: GroupTeamInput[] = membershipsRes.rows
+        .filter((gm) => gm.group_id === g.id)
+        .map((gm) => ({
+          teamId: gm.team_id,
+          teamName: gm.team_name,
+          shortCode: gm.short_code,
+          bankId: gm.bank_id,
+          bankName: gm.bank_name,
+          bankSlug: gm.bank_slug,
+          manualTiebreakRank: gm.manual_tiebreak_rank,
+        }));
 
-    const standings = computeGroupStandings(groupTeams, groupMatches);
+      const groupMatches: GroupMatchInput[] = matches
+        .filter((m) => m.stage === "GROUP" && m.groupId === g.id)
+        .map((m) => ({
+          id: m.id,
+          homeTeamId: m.homeTeamId,
+          awayTeamId: m.awayTeamId,
+          status: m.status,
+          homeScore: m.homeScore,
+          awayScore: m.awayScore,
+          resultConfirmedAt: m.resultConfirmedAt,
+        }));
+
+      const standings = computeGroupStandings(groupTeams, groupMatches);
+      return {
+        id: g.id,
+        code: g.code,
+        name: g.name,
+        advancingCount: g.advancing_count,
+        displayOrder: g.display_order,
+        standings,
+        hasUnresolvedTie: standings.some((s) => s.needsOrganizerTiebreak),
+      };
+    });
+
     return {
-      id: g.id,
-      code: g.code,
-      name: g.name,
-      advancingCount: g.advancing_count,
-      displayOrder: g.display_order,
-      standings,
-      hasUnresolvedTie: standings.some((s) => s.needsOrganizerTiebreak),
+      tournament: {
+        id: row.id,
+        seasonId: row.season_id,
+        seasonName: row.season_name,
+        seasonSlug: row.season_slug,
+        sportId: row.sport_id,
+        sportSlug: row.sport_slug,
+        sportNameRu: row.sport_name_ru,
+        sportNameUz: row.sport_name_uz,
+        organizerId: row.organizer_id,
+        organizerName: row.organizer_name,
+        name: row.name,
+        slug: row.slug,
+        descriptionRu: row.description_ru,
+        descriptionUz: row.description_uz,
+        rulesRu: row.rules_ru,
+        rulesUz: row.rules_uz,
+        format: row.format,
+        status: row.status,
+        maxTeams: row.max_teams,
+        minRosterSize: row.min_roster_size,
+        maxRosterSize: row.max_roster_size,
+        startsAt: row.starts_at ? new Date(row.starts_at).toISOString() : null,
+        endsAt: row.ends_at ? new Date(row.ends_at).toISOString() : null,
+        approvedTeamsCount: entriesRes.rows.filter((e) => e.status === "APPROVED")
+          .length,
+        championTeamId: row.champion_team_id,
+        championTeamName: row.champion_team_name,
+        championBankName: row.champion_bank_name,
+        championBankSlug: row.champion_bank_slug,
+        rankingPolicy: normalizeRankingPolicy(row.ranking_policy_json),
+        completedAt: row.completed_at
+          ? new Date(row.completed_at).toISOString()
+          : null,
+      },
+      entries: entriesRes.rows.map((e) => ({
+        id: e.id,
+        teamId: e.team_id,
+        teamName: e.team_name,
+        shortCode: e.short_code,
+        bankId: e.bank_id,
+        bankName: e.bank_name,
+        bankShortName: e.bank_short_name,
+        bankSlug: e.bank_slug,
+        status: e.status,
+        rosterCount: Number(e.roster_count),
+        createdAt: new Date(e.created_at).toISOString(),
+      })),
+      groups,
+      matches,
+      knockoutMatches: matches.filter((m) => m.stage !== "GROUP"),
+      awards: awardsRes.rows.map((a) => ({
+        bankId: a.bank_id,
+        bankName: a.bank_name,
+        bankSlug: a.bank_slug,
+        teamName: a.team_name,
+        placement: a.placement,
+        pointsAwarded: a.points_awarded,
+      })),
     };
   });
-
-  return {
-    tournament: {
-      id: row.id,
-      seasonId: row.season_id,
-      seasonName: row.season_name,
-      seasonSlug: row.season_slug,
-      sportId: row.sport_id,
-      sportSlug: row.sport_slug,
-      sportNameRu: row.sport_name_ru,
-      sportNameUz: row.sport_name_uz,
-      organizerId: row.organizer_id,
-      organizerName: row.organizer_name,
-      name: row.name,
-      slug: row.slug,
-      descriptionRu: row.description_ru,
-      descriptionUz: row.description_uz,
-      rulesRu: row.rules_ru,
-      rulesUz: row.rules_uz,
-      format: row.format,
-      status: row.status,
-      maxTeams: row.max_teams,
-      minRosterSize: row.min_roster_size,
-      maxRosterSize: row.max_roster_size,
-      startsAt: row.starts_at ? new Date(row.starts_at).toISOString() : null,
-      endsAt: row.ends_at ? new Date(row.ends_at).toISOString() : null,
-      approvedTeamsCount: entriesRes.rows.filter((e) => e.status === "APPROVED")
-        .length,
-      championTeamId: row.champion_team_id,
-      championTeamName: row.champion_team_name,
-      championBankName: row.champion_bank_name,
-      championBankSlug: row.champion_bank_slug,
-      rankingPolicy: normalizeRankingPolicy(row.ranking_policy_json),
-      completedAt: row.completed_at
-        ? new Date(row.completed_at).toISOString()
-        : null,
-    },
-    entries: entriesRes.rows.map((e) => ({
-      id: e.id,
-      teamId: e.team_id,
-      teamName: e.team_name,
-      shortCode: e.short_code,
-      bankId: e.bank_id,
-      bankName: e.bank_name,
-      bankShortName: e.bank_short_name,
-      bankSlug: e.bank_slug,
-      status: e.status,
-      rosterCount: Number(e.roster_count),
-      createdAt: new Date(e.created_at).toISOString(),
-    })),
-    groups,
-    matches,
-    knockoutMatches: matches.filter((m) => m.stage !== "GROUP"),
-    awards: awardsRes.rows.map((a) => ({
-      bankId: a.bank_id,
-      bankName: a.bank_name,
-      bankSlug: a.bank_slug,
-      teamName: a.team_name,
-      placement: a.placement,
-      pointsAwarded: a.points_awarded,
-    })),
-  };
 }
 
 export async function getMatchDetail(matchId: string) {
@@ -832,8 +839,8 @@ export async function getMatchDetail(matchId: string) {
     );
   if (!isUuid) return null;
 
-  const [matchRes, eventsRes] = await Promise.all([
-    query<{
+  return withTenantTransaction(null, async (tx) => {
+    const matchRes = await tx.query<{
       id: string;
       tournament_id: string;
       tournament_name: string;
@@ -901,8 +908,12 @@ export async function getMatchDetail(matchId: string) {
        WHERE m.id = $1
        LIMIT 1`,
       [matchId]
-    ),
-    query<{
+    );
+
+    const m = matchRes.rows[0];
+    if (!m) return null;
+
+    const eventsRes = await tx.query<{
       id: string;
       team_id: string;
       team_name: string;
@@ -923,69 +934,66 @@ export async function getMatchDetail(matchId: string) {
        WHERE me.match_id = $1
        ORDER BY me.minute ASC, COALESCE(me.extra_minute, 0) ASC, me.created_at ASC`,
       [matchId]
-    ),
-  ]);
+    );
 
-  const m = matchRes.rows[0];
-  if (!m) return null;
-
-  return {
-    match: {
-      id: m.id,
-      tournamentId: m.tournament_id,
-      tournamentName: m.tournament_name,
-      tournamentSlug: m.tournament_slug,
-      sportNameRu: m.sport_name_ru,
-      sportNameUz: m.sport_name_uz,
-      groupId: m.group_id,
-      groupCode: m.group_code,
-      groupName: m.group_name,
-      stage: m.stage,
-      roundName: m.round_name,
-      matchNumber: m.match_number,
-      bracketSlot: m.bracket_slot,
-      homeTeamId: m.home_team_id,
-      homeTeamName: m.home_team_name,
-      homeTeamCode: m.home_team_code,
-      homeBankName: m.home_bank_name,
-      homeBankSlug: m.home_bank_slug,
-      awayTeamId: m.away_team_id,
-      awayTeamName: m.away_team_name,
-      awayTeamCode: m.away_team_code,
-      awayBankName: m.away_bank_name,
-      awayBankSlug: m.away_bank_slug,
-      homePlaceholder: m.home_placeholder,
-      awayPlaceholder: m.away_placeholder,
-      venueId: m.venue_id,
-      venueName: m.venue_name,
-      venueCity: m.venue_city,
-      venueAddress: m.venue_address,
-      scheduledAt: m.scheduled_at ? new Date(m.scheduled_at).toISOString() : null,
-      status: m.status,
-      homeScore: m.home_score,
-      awayScore: m.away_score,
-      homePenalties: m.home_penalties,
-      awayPenalties: m.away_penalties,
-      winnerTeamId: m.winner_team_id,
-      resultConfirmedAt: m.result_confirmed_at
-        ? new Date(m.result_confirmed_at).toISOString()
-        : null,
-      confirmedByName: m.confirmed_by_name,
-      notes: m.notes,
-    },
-    events: eventsRes.rows.map((e) => ({
-      id: e.id,
-      teamId: e.team_id,
-      teamName: e.team_name,
-      playerId: e.player_id,
-      playerName: e.player_name,
-      jerseyNumber: e.jersey_number,
-      eventType: e.event_type,
-      minute: e.minute,
-      extraMinute: e.extra_minute,
-      note: e.note,
-    })),
-  };
+    return {
+      match: {
+        id: m.id,
+        tournamentId: m.tournament_id,
+        tournamentName: m.tournament_name,
+        tournamentSlug: m.tournament_slug,
+        sportNameRu: m.sport_name_ru,
+        sportNameUz: m.sport_name_uz,
+        groupId: m.group_id,
+        groupCode: m.group_code,
+        groupName: m.group_name,
+        stage: m.stage,
+        roundName: m.round_name,
+        matchNumber: m.match_number,
+        bracketSlot: m.bracket_slot,
+        homeTeamId: m.home_team_id,
+        homeTeamName: m.home_team_name,
+        homeTeamCode: m.home_team_code,
+        homeBankName: m.home_bank_name,
+        homeBankSlug: m.home_bank_slug,
+        awayTeamId: m.away_team_id,
+        awayTeamName: m.away_team_name,
+        awayTeamCode: m.away_team_code,
+        awayBankName: m.away_bank_name,
+        awayBankSlug: m.away_bank_slug,
+        homePlaceholder: m.home_placeholder,
+        awayPlaceholder: m.away_placeholder,
+        venueId: m.venue_id,
+        venueName: m.venue_name,
+        venueCity: m.venue_city,
+        venueAddress: m.venue_address,
+        scheduledAt: m.scheduled_at ? new Date(m.scheduled_at).toISOString() : null,
+        status: m.status,
+        homeScore: m.home_score,
+        awayScore: m.away_score,
+        homePenalties: m.home_penalties,
+        awayPenalties: m.away_penalties,
+        winnerTeamId: m.winner_team_id,
+        resultConfirmedAt: m.result_confirmed_at
+          ? new Date(m.result_confirmed_at).toISOString()
+          : null,
+        confirmedByName: m.confirmed_by_name,
+        notes: m.notes,
+      },
+      events: eventsRes.rows.map((e) => ({
+        id: e.id,
+        teamId: e.team_id,
+        teamName: e.team_name,
+        playerId: e.player_id,
+        playerName: e.player_name,
+        jerseyNumber: e.jersey_number,
+        eventType: e.event_type,
+        minute: e.minute,
+        extraMinute: e.extra_minute,
+        note: e.note,
+      })),
+    };
+  });
 }
 
 export async function getBankRankings(filters?: {
@@ -1229,181 +1237,256 @@ export async function getHomepageData() {
   };
 }
 
-export async function getBankDashboardData(bankId: string) {
-  const [bankRes, teamsRes, playersRes, entriesRes, openTournamentsRes] =
-    await Promise.all([
-      query<{
-        id: string;
-        name: string;
-        short_name: string;
-        slug: string;
-        license_number: string | null;
-        city: string;
-        website_url: string | null;
-        logo_url: string | null;
-        description_ru: string;
-        description_uz: string;
-        status: BankStatus;
-      }>(
-        `SELECT id, name, short_name, slug, license_number, city, website_url, logo_url,
-                description_ru, description_uz, status
-         FROM banks WHERE id = $1 LIMIT 1`,
-        [bankId]
-      ),
-      query<{
-        id: string;
-        name: string;
-        short_code: string;
-        sport_id: string;
-        sport_slug: string;
-        sport_name_ru: string;
-        sport_name_uz: string;
-        captain_name: string | null;
-        coach_name: string | null;
-      }>(
-        `SELECT t.id, t.name, t.short_code, t.sport_id, sp.slug AS sport_slug,
-                sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
-                t.captain_name, t.coach_name
-         FROM teams t
-         JOIN sports sp ON sp.id = t.sport_id
-         WHERE t.bank_id = $1 AND t.is_active = TRUE
-         ORDER BY t.created_at DESC`,
-        [bankId]
-      ),
-      query<{
-        id: string;
-        primary_team_id: string | null;
-        full_name: string;
-        position: PlayerPosition;
-        jersey_number: number | null;
-        birth_year: number | null;
-      }>(
-        `SELECT id, primary_team_id, full_name, position, jersey_number, birth_year
-         FROM players
-         WHERE bank_id = $1 AND is_active = TRUE
-         ORDER BY jersey_number ASC NULLS LAST, full_name ASC`,
-        [bankId]
-      ),
-      query<{
-        id: string;
-        tournament_id: string;
-        tournament_name: string;
-        tournament_status: TournamentStatus;
-        team_id: string;
-        team_name: string;
-        status: EntryStatus;
-        review_notes: string | null;
-        created_at: string;
-      }>(
-        `SELECT te.id, te.tournament_id, trn.name AS tournament_name, trn.status AS tournament_status,
-                te.team_id, tm.name AS team_name, te.status, te.review_notes, te.created_at
-         FROM tournament_entries te
-         JOIN tournaments trn ON trn.id = te.tournament_id
-         JOIN teams tm ON tm.id = te.team_id
-         WHERE te.bank_id = $1
-         ORDER BY te.created_at DESC`,
-        [bankId]
-      ),
-      query<{
-        id: string;
-        name: string;
-        sport_slug: string;
-        min_roster_size: number;
-        max_roster_size: number;
-        status: TournamentStatus;
-      }>(
-        `SELECT t.id, t.name, sp.slug AS sport_slug, t.min_roster_size, t.max_roster_size, t.status
-         FROM tournaments t
-         JOIN sports sp ON sp.id = t.sport_id
-         WHERE t.status = 'REGISTRATION_OPEN'
-         ORDER BY t.starts_at ASC NULLS LAST`
-      ),
-    ]);
-
-  return {
-    bank: bankRes.rows[0] ?? null,
-    teams: teamsRes.rows,
-    players: playersRes.rows,
-    entries: entriesRes.rows,
-    openTournaments: openTournamentsRes.rows,
+export async function getBankDashboardData(
+  bankId: string,
+  actor?: TenantActor | null
+) {
+  const effectiveActor: TenantActor = actor ?? {
+    id: "",
+    role: "BANK_MANAGER",
+    bankId,
   };
+
+  return withTenantTransaction(effectiveActor, async (tx) => {
+    const bankRes = await tx.query<{
+      id: string;
+      name: string;
+      short_name: string;
+      slug: string;
+      license_number: string | null;
+      city: string;
+      website_url: string | null;
+      logo_url: string | null;
+      description_ru: string;
+      description_uz: string;
+      status: BankStatus;
+    }>(
+      `SELECT id, name, short_name, slug, license_number, city, website_url, logo_url,
+              description_ru, description_uz, status
+       FROM banks WHERE id = $1 LIMIT 1`,
+      [bankId]
+    );
+    const teamsRes = await tx.query<{
+      id: string;
+      name: string;
+      short_code: string;
+      sport_id: string;
+      sport_slug: string;
+      sport_name_ru: string;
+      sport_name_uz: string;
+      captain_name: string | null;
+      coach_name: string | null;
+    }>(
+      `SELECT t.id, t.name, t.short_code, t.sport_id, sp.slug AS sport_slug,
+              sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
+              t.captain_name, t.coach_name
+       FROM teams t
+       JOIN sports sp ON sp.id = t.sport_id
+       WHERE t.bank_id = $1 AND t.is_active = TRUE
+       ORDER BY t.created_at DESC`,
+      [bankId]
+    );
+    const playersRes = await tx.query<{
+      id: string;
+      primary_team_id: string | null;
+      full_name: string;
+      position: PlayerPosition;
+      jersey_number: number | null;
+      birth_year: number | null;
+    }>(
+      `SELECT id, primary_team_id, full_name, position, jersey_number, birth_year
+       FROM players
+       WHERE bank_id = $1 AND is_active = TRUE
+       ORDER BY jersey_number ASC NULLS LAST, full_name ASC`,
+      [bankId]
+    );
+    const entriesRes = await tx.query<{
+      id: string;
+      tournament_id: string;
+      tournament_name: string;
+      tournament_status: TournamentStatus;
+      team_id: string;
+      team_name: string;
+      status: EntryStatus;
+      review_notes: string | null;
+      created_at: string;
+    }>(
+      `SELECT te.id, te.tournament_id, trn.name AS tournament_name, trn.status AS tournament_status,
+              te.team_id, tm.name AS team_name, te.status, te.review_notes, te.created_at
+       FROM tournament_entries te
+       JOIN tournaments trn ON trn.id = te.tournament_id
+       JOIN teams tm ON tm.id = te.team_id
+       WHERE te.bank_id = $1
+       ORDER BY te.created_at DESC`,
+      [bankId]
+    );
+    const openTournamentsRes = await tx.query<{
+      id: string;
+      name: string;
+      sport_slug: string;
+      min_roster_size: number;
+      max_roster_size: number;
+      status: TournamentStatus;
+    }>(
+      `SELECT t.id, t.name, sp.slug AS sport_slug, t.min_roster_size, t.max_roster_size, t.status
+       FROM tournaments t
+       JOIN sports sp ON sp.id = t.sport_id
+       WHERE t.status = 'REGISTRATION_OPEN'
+       ORDER BY t.starts_at ASC NULLS LAST`
+    );
+
+    return {
+      bank: bankRes.rows[0] ?? null,
+      teams: teamsRes.rows,
+      players: playersRes.rows,
+      entries: entriesRes.rows,
+      openTournaments: openTournamentsRes.rows,
+    };
+  });
 }
 
-export async function getAdminOverviewData() {
-  const [applicationsRes, usersRes, banksRes, seasons, venues, auditRes] =
-    await Promise.all([
-      query<{
-        id: string;
-        bank_name: string;
-        short_name: string;
-        city: string;
-        license_number: string | null;
-        applicant_name: string;
-        applicant_email: string;
-        applicant_phone: string;
-        applicant_title: string;
-        status: string;
-        review_notes: string | null;
-        created_at: string;
-      }>(
-        `SELECT id, bank_name, short_name, city, license_number,
-                applicant_name, applicant_email, applicant_phone, applicant_title,
-                status, review_notes, created_at
-         FROM bank_applications
-         ORDER BY CASE status WHEN 'PENDING' THEN 0 ELSE 1 END, created_at DESC`
-      ),
-      query<{
-        id: string;
-        email: string;
-        full_name: string;
-        role_code: RoleCode;
-        bank_id: string | null;
-        bank_name: string | null;
-        is_active: boolean;
-        created_at: string;
-      }>(
-        `SELECT u.id, u.email, u.full_name, r.code AS role_code,
-                u.bank_id, b.name AS bank_name, u.is_active, u.created_at
-         FROM users u
-         JOIN roles r ON r.id = u.role_id
-         LEFT JOIN banks b ON b.id = u.bank_id
-         ORDER BY u.created_at DESC`
-      ),
-      query<{
-        id: string;
-        name: string;
-        short_name: string;
-        slug: string;
-        status: BankStatus;
-        city: string;
-      }>(`SELECT id, name, short_name, slug, status, city FROM banks ORDER BY name ASC`),
-      listSeasons(),
-      listVenues(),
-      query<{
-        id: string;
-        actor_email: string | null;
-        actor_role: string;
-        action: string;
-        entity_type: string;
-        entity_id: string;
-        after_json: unknown;
-        created_at: string;
-      }>(
-        `SELECT a.id, u.email AS actor_email, a.actor_role, a.action,
-                a.entity_type, a.entity_id, a.after_json, a.created_at
-         FROM audit_logs a
-         LEFT JOIN users u ON u.id = a.actor_user_id
-         ORDER BY a.created_at DESC
-         LIMIT 50`
-      ),
-    ]);
+export async function getAdminOverviewData(actor: TenantActor) {
+  return withTenantTransaction(actor, async (tx) => {
+    const applicationsRes = await tx.query<{
+      id: string;
+      bank_name: string;
+      short_name: string;
+      city: string;
+      license_number: string | null;
+      applicant_name: string;
+      applicant_email: string;
+      applicant_phone: string;
+      applicant_title: string;
+      status: string;
+      review_notes: string | null;
+      created_at: string;
+    }>(
+      `SELECT id, bank_name, short_name, city, license_number,
+              applicant_name, applicant_email, applicant_phone, applicant_title,
+              status, review_notes, created_at
+       FROM bank_applications
+       ORDER BY CASE status WHEN 'PENDING' THEN 0 ELSE 1 END, created_at DESC`
+    );
+    const usersRes = await tx.query<{
+      id: string;
+      email: string;
+      full_name: string;
+      role_code: RoleCode;
+      bank_id: string | null;
+      bank_name: string | null;
+      is_active: boolean;
+      created_at: string;
+    }>(
+      `SELECT u.id, u.email, u.full_name, r.code AS role_code,
+              u.bank_id, b.name AS bank_name, u.is_active, u.created_at
+       FROM users u
+       JOIN roles r ON r.id = u.role_id
+       LEFT JOIN banks b ON b.id = u.bank_id
+       ORDER BY u.created_at DESC`
+    );
+    const banksRes = await tx.query<{
+      id: string;
+      name: string;
+      short_name: string;
+      slug: string;
+      status: BankStatus;
+      city: string;
+    }>(
+      `SELECT id, name, short_name, slug, status, city FROM banks ORDER BY name ASC`
+    );
+    const seasonsRes = await tx.query<{
+      id: string;
+      name: string;
+      slug: string;
+      year: number;
+      starts_at: string;
+      ends_at: string;
+      is_active: boolean;
+    }>(
+      `SELECT id, name, slug, year, starts_at, ends_at, is_active
+       FROM seasons
+       ORDER BY is_active DESC, year DESC, starts_at DESC`
+    );
+    const venuesRes = await tx.query<{
+      id: string;
+      name: string;
+      city: string;
+      address: string;
+      surface_type: string;
+      capacity: number | null;
+    }>(
+      `SELECT id, name, city, address, surface_type, capacity
+       FROM venues
+       ORDER BY city ASC, name ASC`
+    );
+    const invitationsRes = await tx.query<{
+      id: string;
+      email: string;
+      full_name: string;
+      role_code: RoleCode;
+      bank_name: string | null;
+      expires_at: string;
+      accepted_at: string | null;
+      created_at: string;
+    }>(
+      `SELECT i.id, i.email, i.full_name, r.code AS role_code,
+              b.name AS bank_name, i.expires_at, i.accepted_at, i.created_at
+       FROM invitations i
+       JOIN roles r ON r.id = i.role_id
+       LEFT JOIN banks b ON b.id = i.bank_id
+       ORDER BY i.created_at DESC
+       LIMIT 30`
+    );
+    const auditRes = await tx.query<{
+      id: string;
+      actor_email: string | null;
+      actor_role: string;
+      action: string;
+      entity_type: string;
+      entity_id: string;
+      after_json: unknown;
+      created_at: string;
+    }>(
+      `SELECT a.id, u.email AS actor_email, a.actor_role, a.action,
+              a.entity_type, a.entity_id, a.after_json, a.created_at
+       FROM audit_logs a
+       LEFT JOIN users u ON u.id = a.actor_user_id
+       ORDER BY a.created_at DESC
+       LIMIT 50`
+    );
 
-  return {
-    applications: applicationsRes.rows,
-    users: usersRes.rows,
-    banks: banksRes.rows,
-    seasons,
-    venues,
-    auditLogs: auditRes.rows,
-  };
+    return {
+      applications: applicationsRes.rows,
+      users: usersRes.rows,
+      banks: banksRes.rows,
+      seasons: seasonsRes.rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        slug: r.slug,
+        year: r.year,
+        startsAt: new Date(r.starts_at).toISOString(),
+        endsAt: new Date(r.ends_at).toISOString(),
+        isActive: r.is_active,
+      })),
+      venues: venuesRes.rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        city: r.city,
+        address: r.address,
+        surfaceType: r.surface_type,
+        capacity: r.capacity,
+      })),
+      invitations: invitationsRes.rows.map((r) => ({
+        id: r.id,
+        email: r.email,
+        fullName: r.full_name,
+        roleCode: r.role_code,
+        bankName: r.bank_name,
+        expiresAt: new Date(r.expires_at).toISOString(),
+        acceptedAt: r.accepted_at ? new Date(r.accepted_at).toISOString() : null,
+        createdAt: new Date(r.created_at).toISOString(),
+      })),
+      auditLogs: auditRes.rows,
+    };
+  });
 }

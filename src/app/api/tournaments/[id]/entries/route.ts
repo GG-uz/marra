@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { withTransaction } from "@/lib/db/client";
+import { withTenantTransaction } from "@/lib/db/client";
 import { assertBankScope, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
@@ -18,7 +18,7 @@ export async function POST(
 
     const uniquePlayerIds = Array.from(new Set(input.playerIds));
 
-    const entry = await withTransaction(async (tx) => {
+    const entry = await withTenantTransaction(actor, async (tx) => {
       const trnRes = await tx.query<{
         id: string;
         sport_id: string;
@@ -27,7 +27,7 @@ export async function POST(
         max_roster_size: number;
         max_teams: number;
       }>(
-        "SELECT id, sport_id, status, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 FOR UPDATE",
+        "SELECT id, sport_id, status, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 FOR SHARE",
         [tournamentId]
       );
       const trn = trnRes.rows[0];

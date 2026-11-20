@@ -100,9 +100,44 @@ function createPgliteExecutor(pg: PGlite): DbClient {
   };
 }
 
-export async function ensureDbReady(): Promise<void> {
+export interface TenantActor {
+  id: string;
+  role: string;
+  bankId: string | null;
+}
+
+const VALID_PG_IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/;
+
+/**
+ * Resolves the restricted PostgreSQL role to assume via `SET LOCAL ROLE`.
+ * - On local PGlite (no DATABASE_URL), PGlite runs as superuser `postgres`, so we ALWAYS
+ *   drop privileges into `bsl_app_runtime` (NOSUPERUSER, NOBYPASSRLS) inside tenant transactions.
+ * - On external PostgreSQL (`DATABASE_URL`), operators should connect directly as the restricted
+ *   login user `bsl_app` (which inherits `bsl_app_runtime` and has NOSUPERUSER NOBYPASSRLS), or
+ *   explicitly set `BSL_DB_RUNTIME_ROLE=bsl_app_runtime`.
+ */
+export function resolveRuntimeRole(): string | null {
+  const configured = process.env.BSL_DB_RUNTIME_ROLE?.trim();
+  if (configured) {
+    if (configured.toLowerCase() === "none") return null;
+    if (!VALID_PG_IDENTIFIER.test(configured)) {
+      throw new Error(`Invalid BSL_DB_RUNTIME_ROLE identifier: ${configured}`);
+    }
+    return configured;
+  }
+  const databaseUrl = process.env.DATABASE_URL?.trim();
+  return databaseUrl ? null : "bsl_app_runtime";
+}
+
+export async function ensureDbReady(options?: {
+  runMigrations?: boolean;
+}): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   const targetPgliteDir = process.env.BSL_PGLITE_DIR?.trim() || ".data/bsl-pg";
+  const shouldRunMigrations =
+    options?.runMigrations === true ||
+    !databaseUrl ||
+    process.env.BSL_AUTO_MIGRATE === "true";
 
   // Allow isolated test suites to switch pglite data directory cleanly
   if (!databaseUrl && dbState.pgliteDir && dbState.pgliteDir !== targetPgliteDir) {
@@ -124,7 +159,12 @@ export async function ensureDbReady(): Promise<void> {
             idleTimeoutMillis: 30000,
           });
         }
-        await runMigrations(createPgExecutor(dbState.pgPool));
+        if (shouldRunMigrations) {
+          await runMigrations(createPgExecutor(dbState.pgPool));
+        } else {
+          // Runtime least-privilege role does not own schema DDL; verify connectivity only
+          await dbState.pgPool.query("SELECT 1");
+        }
       } else {
         if (!dbState.pglite) {
           if (targetPgliteDir === "memory://") {
@@ -220,14 +260,19 @@ export async function withTransaction<T>(
 }
 
 /**
- * Executes a transaction with PostgreSQL session context variables configured
- * for defense-in-depth Row-Level Security (RLS) policies in 0002_rls_policies.sql.
+ * Executes a transaction under the restricted non-superuser PostgreSQL role (`bsl_app_runtime`
+ * locally or via `BSL_DB_RUNTIME_ROLE`, or direct `bsl_app` login on external PostgreSQL)
+ * with transaction-scoped identity context (`is_local = true`) for database-layer RLS enforcement.
  */
 export async function withTenantTransaction<T>(
-  actor: { id: string; role: string; bankId: string | null } | null,
+  actor: TenantActor | null,
   fn: (tx: DbClient) => Promise<T>
 ): Promise<T> {
   return withTransaction(async (tx) => {
+    const runtimeRole = resolveRuntimeRole();
+    if (runtimeRole) {
+      await tx.query(`SET LOCAL ROLE ${runtimeRole}`);
+    }
     await tx.query("SELECT set_config('app.current_user_id', $1, true)", [
       actor?.id ?? "",
     ]);
@@ -239,6 +284,21 @@ export async function withTenantTransaction<T>(
     ]);
     return fn(tx);
   });
+}
+
+/**
+ * Controlled transaction scope for unauthenticated authentication flows
+ * (session lookup, login, invitation acceptance, password reset).
+ * Still drops privileges into the restricted runtime role; grants access ONLY to
+ * `AUTH_SYSTEM`-permitted RLS policies (`banks` status lookup, `invitations`, `password_reset_tokens`).
+ */
+export async function withAuthSystemTransaction<T>(
+  fn: (tx: DbClient) => Promise<T>
+): Promise<T> {
+  return withTenantTransaction(
+    { id: "", role: "AUTH_SYSTEM", bankId: null },
+    fn
+  );
 }
 
 export async function closeDb(): Promise<void> {

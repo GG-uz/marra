@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const data = await getBankDashboardData(user.bankId);
+  const data = await getBankDashboardData(user.bankId, user);
   if (!data.bank) redirect("/");
 
   if (user.role === "BANK_MANAGER" && data.bank.status !== "VERIFIED") {
