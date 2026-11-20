@@ -1,28 +1,25 @@
 # Bank Sports League (BSL) — Verification & Test Results
 
-> Updated after **Mission 7 — Production Hardening & Complete MVP Workflow** on `2026-11-20`. See [`docs/MISSION_7_REPORT.md`](./MISSION_7_REPORT.md) for the full 10-section report and readiness separation.
+> Updated after **Mission 8 — Investor & Bank-Ready Demo** on `2026-11-20`. See [`docs/MISSION_8_REPORT.md`](./MISSION_8_REPORT.md) and [`docs/MISSION_7_REPORT.md`](./MISSION_7_REPORT.md) for detailed audit, demo verification, and readiness separation.
 
 ## Summary Verification Report
 
 ```text
-VERIFICATION REPORT (MISSION 7)
+VERIFICATION REPORT (MISSION 8)
 ===============================
 
 Build:      PASS  (next build --webpack, 56 App Router pages + API route handlers, 0 errors)
 Types:      PASS  (tsc --noEmit, 0 errors)
 Lint:       PASS  (eslint with next/core-web-vitals + next/typescript, 0 errors, 0 warnings)
-Unit+Int:   PASS  (35/35 passed across 7 Vitest suites; Overall src/lib coverage: 70.19% stmts / 78.57% funcs)
-            - Domain Engine: 93.36% stmts / 100% funcs
-            - Auth Onboarding: 97.35% stmts / 100% funcs
-            - Logo Storage Adapter: 90.10% stmts / 95% funcs
-            - Validation Schemas: 100% stmts / 100% branches / 100% funcs
-E2E:        PASS  (5/5 Playwright Chrome suites passed in 26.4s against live production build, 0 console/page errors)
-Security:   PASS  (0 secret/XSS/console.log leaks; restricted-role bsl_app_runtime NOSUPERUSER NOBYPASSRLS RLS verified; append-only audit_logs enforced by PostgreSQL GRANT; full session revocation on password reset verified)
-Responsive: PASS  (Desktop 1280px/1920px & Mobile 390px/768px verified with 0 horizontal overflows + 10 live screenshots inspected)
+Unit+Int:   PASS  (35/35 passed across 7 Vitest suites, including 8/8 restricted-role RLS tests)
+E2E Reg.:   PASS  (5/5 Playwright Chrome regression suites passed in 27.2s against live production build)
+Demo Flow:  PASS  (All 8 presentation stops + live Organizer approval + RU/UZ switch verified against isolated `npm run demo:start` with 0 console/page/HTTP errors)
+Security:   PASS  (0 secret/XSS/transition-all/console.log leaks; demo seeder refuses NODE_ENV=production and external DATABASE_URL; restricted-role RLS & append-only audit_logs intact)
+Responsive: PASS  (Desktop 1280px/1920px & Mobile 390px/768px verified with 0 horizontal overflows + 10 live demo screenshots inspected; 2 visual issues caught & fixed)
 
-Local Demo:        READY
-Controlled Pilot:  CODE-READY (pending Uzbekistan VPS, PostgreSQL 16 provisioning, TLS, SMTP creds, backup drill & ZRU-547 legal sign-off)
-Production:        NOT READY (pending external Uzbekistan infrastructure, HA/PITR, S3/Redis config & legal approval)
+Local Executive Demo:  READY (isolated `.data/bsl-demo-pg`, instant reset via `npm run demo:reset`)
+Controlled Pilot:      CODE-READY (pending Uzbekistan VPS, PostgreSQL 16 provisioning, TLS, SMTP creds, backup drill & ZRU-547 legal sign-off)
+Production:            NOT READY (pending external Uzbekistan infrastructure, HA/PITR, S3/Redis config & legal approval)
 ```
 
 ---
