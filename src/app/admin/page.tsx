@@ -1,0 +1,39 @@
+import { redirect } from "next/navigation";
+import { getServerI18n } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getAdminOverviewData } from "@/lib/db/queries";
+import { AdminConsole } from "@/components/admin/admin-console";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminPage() {
+  const [{ locale, t }, user] = await Promise.all([
+    getServerI18n(),
+    getCurrentUser(),
+  ]);
+  if (!user) redirect("/login");
+  if (user.role !== "SUPER_ADMIN") redirect("/dashboard");
+
+  const data = await getAdminOverviewData();
+
+  return (
+    <div className="bsl-container flex flex-col gap-8 py-12">
+      <div className="flex flex-col gap-2 border-b border-border pb-6">
+        <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+          {t.admin.title}
+        </h1>
+        <p className="text-muted-foreground">{user.fullName}</p>
+      </div>
+
+      <AdminConsole
+        applications={data.applications}
+        users={data.users}
+        seasons={data.seasons}
+        venues={data.venues}
+        auditLogs={data.auditLogs}
+        locale={locale}
+        t={t}
+      />
+    </div>
+  );
+}

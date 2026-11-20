@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db/client";
+import { assertTournamentManager, requireRole } from "@/lib/auth/session";
+import { writeAuditLog } from "@/lib/security/audit";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { createMatchEventSchema } from "@/lib/validation/schemas";
+import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    assertSameOrigin(request);
+    const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
+    const { id: matchId } = await context.params;
+    const input = createMatchEventSchema.parse(await request.json());
+
+    const matchRes = await query<{
+      id: string;
+      home_team_id: string | null;
+      away_team_id: string | null;
+      organizer_id: string | null;
+    }>(
+      `SELECT m.id, m.home_team_id, m.away_team_id, t.organizer_id
+       FROM matches m
+       JOIN tournaments t ON t.id = m.tournament_id
+       WHERE m.id = $1 LIMIT 1`,
+      [matchId]
+    );
+    const match = matchRes.rows[0];
+    if (!match) throw new HttpError("Match not found", 404);
+    assertTournamentManager(actor, match.organizer_id);
+
+    if (
+      input.teamId !== match.home_team_id &&
+      input.teamId !== match.away_team_id
+    ) {
+      throw new HttpError("Event team must be one of the participating teams", 400);
+    }
+
+    const inserted = await query<{ id: string }>(
+      `INSERT INTO match_events (match_id, team_id, player_id, event_type, minute, extra_minute, note, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING id`,
+      [
+        matchId,
+        input.teamId,
+        input.playerId ?? null,
+        input.eventType,
+        input.minute,
+        input.extraMinute ?? null,
+        input.note || null,
+        actor.id,
+      ]
+    );
+
+    await writeAuditLog({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: "MATCH_EVENT_RECORDED",
+      entityType: "match_event",
+      entityId: inserted.rows[0]!.id,
+      after: { matchId, ...input },
+      ipAddress: getClientIp(request),
+    });
+
+    return NextResponse.json({ id: inserted.rows[0]!.id }, { status: 201 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

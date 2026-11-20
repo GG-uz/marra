@@ -1,0 +1,87 @@
+import Link from "next/link";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/ru";
+
+export function SiteFooter({
+  locale,
+  t,
+}: {
+  locale: Locale;
+  t: Dictionary;
+}) {
+  return (
+    <footer className="mt-24 border-t border-border bg-surface">
+      <div className="bsl-container py-12">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+          <div className="flex flex-col gap-3 md:col-span-6">
+            <div className="flex items-center gap-3">
+              <span
+                className="flex size-8 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-sm font-bold text-primary-foreground"
+                aria-hidden="true"
+              >
+                BSL
+              </span>
+              <span className="font-display text-xl font-bold text-foreground">
+                {t.brand.name}
+              </span>
+            </div>
+            <p className="max-w-[52ch] text-[15px] text-muted-foreground">
+              {t.footer.description}
+            </p>
+            <p className="text-sm text-subtle-foreground">{t.brand.tagline}</p>
+          </div>
+
+          <div className="flex flex-col gap-3 md:col-span-3">
+            <h2 className="font-sans text-sm font-semibold text-foreground">
+              {t.footer.linksTitle}
+            </h2>
+            <ul className="flex flex-col gap-2 text-[15px] text-muted-foreground">
+              <li>
+                <Link href="/tournaments" className="hover:text-foreground">
+                  {t.nav.tournaments}
+                </Link>
+              </li>
+              <li>
+                <Link href="/banks" className="hover:text-foreground">
+                  {t.nav.banks}
+                </Link>
+              </li>
+              <li>
+                <Link href="/rankings" className="hover:text-foreground">
+                  {t.nav.rankings}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="flex flex-col gap-3 md:col-span-3">
+            <h2 className="font-sans text-sm font-semibold text-foreground">
+              {t.footer.governanceTitle}
+            </h2>
+            <ul className="flex flex-col gap-2 text-[15px] text-muted-foreground">
+              <li>
+                <Link href="/register" className="hover:text-foreground">
+                  {t.nav.register}
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:text-foreground">
+                  {t.nav.login}
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col justify-between gap-3 border-t border-border pt-6 text-sm text-subtle-foreground sm:flex-row sm:items-center">
+          <p>{t.footer.complianceNote}</p>
+          <p>
+            {locale === "uz"
+              ? "Bank Sports League — O'zbekiston"
+              : "Bank Sports League — Узбекистан"}
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

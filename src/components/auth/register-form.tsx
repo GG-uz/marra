@@ -1,0 +1,209 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import type { Dictionary } from "@/i18n/ru";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input, Textarea } from "@/components/ui/input";
+
+export function RegisterForm({ t }: { t: Dictionary }) {
+  const [form, setForm] = useState({
+    bankName: "",
+    shortName: "",
+    licenseNumber: "",
+    city: "Tashkent",
+    websiteUrl: "",
+    description: "",
+    applicantName: "",
+    applicantTitle: "",
+    applicantEmail: "",
+    applicantPhone: "",
+    password: "",
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  function updateField(key: keyof typeof form, value: string) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/bank-applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Submission failed");
+        return;
+      }
+      setSubmittedId(data.id);
+    } catch {
+      setError("Network error");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (submittedId) {
+    return (
+      <div className="flex flex-col gap-5 rounded-[var(--radius-md)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] p-6 sm:p-8">
+        <p className="text-base font-medium text-foreground">
+          {t.auth.registerSuccess}
+        </p>
+        <p className="tabular-nums-mono text-sm text-muted-foreground">
+          ID: {submittedId}
+        </p>
+        <div>
+          <Link href="/login" className={buttonVariants({ variant: "secondary" })}>
+            {t.nav.login}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col gap-8 rounded-[var(--radius-md)] border border-border bg-surface p-6 sm:p-8"
+    >
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
+        >
+          {error}
+        </div>
+      ) : null}
+
+      <fieldset className="flex flex-col gap-4 border-0 p-0">
+        <legend className="mb-2 font-display text-xl font-bold text-foreground">
+          {t.auth.bankSection}
+        </legend>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={t.auth.bankName} htmlFor="reg-bank-name" required>
+            <Input
+              id="reg-bank-name"
+              required
+              value={form.bankName}
+              onChange={(e) => updateField("bankName", e.target.value)}
+            />
+          </Field>
+          <Field label={t.auth.shortName} htmlFor="reg-short-name" required>
+            <Input
+              id="reg-short-name"
+              required
+              value={form.shortName}
+              onChange={(e) => updateField("shortName", e.target.value)}
+            />
+          </Field>
+          <Field label={t.auth.city} htmlFor="reg-city" required>
+            <Input
+              id="reg-city"
+              required
+              value={form.city}
+              onChange={(e) => updateField("city", e.target.value)}
+            />
+          </Field>
+          <Field label={t.auth.licenseNumber} htmlFor="reg-license">
+            <Input
+              id="reg-license"
+              value={form.licenseNumber}
+              onChange={(e) => updateField("licenseNumber", e.target.value)}
+            />
+          </Field>
+        </div>
+
+        <Field label={t.auth.websiteUrl} htmlFor="reg-website">
+          <Input
+            id="reg-website"
+            type="url"
+            placeholder="https://"
+            value={form.websiteUrl}
+            onChange={(e) => updateField("websiteUrl", e.target.value)}
+          />
+        </Field>
+
+        <Field label={t.auth.description} htmlFor="reg-description">
+          <Textarea
+            id="reg-description"
+            value={form.description}
+            onChange={(e) => updateField("description", e.target.value)}
+          />
+        </Field>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-4 border-t border-border pt-6">
+        <legend className="mb-2 font-display text-xl font-bold text-foreground">
+          {t.auth.repSection}
+        </legend>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={t.auth.applicantName} htmlFor="reg-rep-name" required>
+            <Input
+              id="reg-rep-name"
+              required
+              value={form.applicantName}
+              onChange={(e) => updateField("applicantName", e.target.value)}
+            />
+          </Field>
+          <Field label={t.auth.applicantTitle} htmlFor="reg-rep-title" required>
+            <Input
+              id="reg-rep-title"
+              required
+              value={form.applicantTitle}
+              onChange={(e) => updateField("applicantTitle", e.target.value)}
+            />
+          </Field>
+          <Field label={t.auth.email} htmlFor="reg-rep-email" required>
+            <Input
+              id="reg-rep-email"
+              type="email"
+              required
+              value={form.applicantEmail}
+              onChange={(e) => updateField("applicantEmail", e.target.value)}
+            />
+          </Field>
+          <Field label={t.auth.applicantPhone} htmlFor="reg-rep-phone" required>
+            <Input
+              id="reg-rep-phone"
+              type="tel"
+              required
+              value={form.applicantPhone}
+              onChange={(e) => updateField("applicantPhone", e.target.value)}
+            />
+          </Field>
+        </div>
+
+        <Field
+          label={t.auth.password}
+          htmlFor="reg-password"
+          required
+          hint="Minimum 8 characters"
+        >
+          <Input
+            id="reg-password"
+            type="password"
+            minLength={8}
+            required
+            value={form.password}
+            onChange={(e) => updateField("password", e.target.value)}
+          />
+        </Field>
+      </fieldset>
+
+      <Button type="submit" size="lg" disabled={submitting}>
+        {submitting ? t.common.loading : t.auth.registerSubmit}
+      </Button>
+    </form>
+  );
+}

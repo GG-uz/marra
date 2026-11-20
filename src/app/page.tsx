@@ -1,0 +1,396 @@
+import Link from "next/link";
+import { getServerI18n } from "@/i18n/server";
+import { getHomepageData } from "@/lib/db/queries";
+import { formatTashkentDate, formatTashkentDateTime } from "@/lib/format";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  DataTable,
+  DataTableWrap,
+  DataTd,
+  DataTh,
+} from "@/components/ui/table";
+import { BankEmblem } from "@/components/league/bank-emblem";
+import {
+  MatchStatusBadge,
+  TournamentStatusBadge,
+} from "@/components/league/status-badges";
+import { MatchRow } from "@/components/league/match-row";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [{ locale, t }, data] = await Promise.all([
+    getServerI18n(),
+    getHomepageData(),
+  ]);
+
+  const scoreboardMatches =
+    data.featuredMatches.length > 0
+      ? data.featuredMatches
+      : data.recentResults.slice(0, 3);
+
+  return (
+    <div className="flex flex-col">
+      {/* Asymmetric Broadcast Hero — fits cleanly above the fold at 1280x800 without second section peeking */}
+      <section className="flex border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
+        <div className="bsl-container py-12 lg:py-16">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="flex flex-col gap-6 lg:col-span-7">
+              <h1 className="font-display text-[clamp(2.4rem,4.6vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.02em] text-foreground">
+                {t.home.heroTitle}
+              </h1>
+
+              <p className="max-w-[54ch] text-lg leading-[1.55] text-muted-foreground">
+                {t.home.heroLead}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href="/register"
+                  className={buttonVariants({ variant: "primary", size: "lg" })}
+                >
+                  {t.home.ctaPrimary}
+                </Link>
+                <Link
+                  href="/tournaments"
+                  className={buttonVariants({
+                    variant: "secondary",
+                    size: "lg",
+                  })}
+                >
+                  {t.home.ctaSecondary}
+                </Link>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-l-2 border-primary pl-4 text-sm text-subtle-foreground">
+                <span className="font-medium text-foreground">
+                  {t.brand.tagline}
+                </span>
+                <span>{t.common.pilotFootball}</span>
+                <span>{t.common.tashkentTime}</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="flex flex-col rounded-[var(--radius-lg)] border border-border bg-surface">
+                <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                  <h2 className="font-display text-lg font-bold text-foreground">
+                    {t.home.scoreboardTitle}
+                  </h2>
+                  <Link
+                    href="/tournaments"
+                    className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    {t.common.viewAll}
+                  </Link>
+                </div>
+
+                {scoreboardMatches.length === 0 ? (
+                  <div className="px-5 py-8 text-[15px] text-muted-foreground">
+                    {t.home.scoreboardEmpty}
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {scoreboardMatches.map((m) => (
+                      <Link
+                        key={m.id}
+                        href={`/matches/${m.id}`}
+                        className="flex flex-col gap-2.5 px-5 py-4 transition-colors duration-[120ms] hover:bg-surface-raised"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-xs text-subtle-foreground">
+                            {m.tournamentName}
+                          </span>
+                          <MatchStatusBadge status={m.status} t={t} />
+                        </div>
+
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+                          <span className="truncate text-right text-[15px] font-semibold text-foreground">
+                            {m.homeTeamName ?? m.homePlaceholder ?? t.common.tba}
+                          </span>
+                          <span className="tabular-nums-mono rounded-[var(--radius-sm)] border border-border bg-background px-2.5 py-1 text-base font-bold text-foreground">
+                            {m.homeScore !== null && m.awayScore !== null
+                              ? `${m.homeScore} : ${m.awayScore}`
+                              : "vs"}
+                          </span>
+                          <span className="truncate text-left text-[15px] font-semibold text-foreground">
+                            {m.awayTeamName ?? m.awayPlaceholder ?? t.common.tba}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 text-xs text-subtle-foreground">
+                          <span className="tabular-nums-mono">
+                            {formatTashkentDateTime(m.scheduledAt, locale)}
+                          </span>
+                          <span className="truncate">
+                            {m.venueName ?? t.common.tba}
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Current & Upcoming Tournaments */}
+      <section className="bsl-container py-16">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.015em] text-foreground sm:text-4xl">
+            {t.home.tournamentsHeading}
+          </h2>
+          <Link
+            href="/tournaments"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            {t.common.viewAll}
+          </Link>
+        </div>
+
+        {data.tournaments.length === 0 ? (
+          <p className="text-muted-foreground">{t.home.tournamentsEmpty}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {data.tournaments.map((trn) => (
+              <Link
+                key={trn.id}
+                href={`/tournaments/${trn.id}`}
+                className="flex flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6 transition-[border-color,background-color] duration-[120ms] hover:border-border-strong hover:bg-surface-raised"
+              >
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm text-subtle-foreground">
+                      {trn.seasonName}
+                    </span>
+                    <TournamentStatusBadge status={trn.status} t={t} />
+                  </div>
+                  <h3 className="font-display text-2xl font-bold text-foreground">
+                    {trn.name}
+                  </h3>
+                  <p className="line-clamp-2 text-[15px] text-muted-foreground">
+                    {locale === "uz"
+                      ? trn.descriptionUz || trn.descriptionRu
+                      : trn.descriptionRu}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
+                  <div className="flex flex-col">
+                    <span className="text-subtle-foreground">
+                      {t.tournamentsPage.formatLabel}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      {t.tournamentFormat[trn.format]}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-subtle-foreground">
+                      {t.tournamentsPage.teams}
+                    </span>
+                    <span className="tabular-nums-mono font-semibold text-foreground">
+                      {trn.approvedTeamsCount} / {trn.maxTeams}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-subtle-foreground">
+                      {trn.championTeamName
+                        ? t.tournamentsPage.champion
+                        : t.matchPage.kickoff}
+                    </span>
+                    <span className="truncate font-medium text-foreground">
+                      {trn.championTeamName ??
+                        formatTashkentDate(trn.startsAt, locale)}
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Recent Results + Season Rankings Split Band */}
+      <section className="border-y border-border bg-surface/40 py-16">
+        <div className="bsl-container grid grid-cols-1 gap-12 lg:grid-cols-12">
+          <div className="flex flex-col gap-5 lg:col-span-7">
+            <div className="flex items-end justify-between gap-4 border-b border-border pb-4">
+              <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+                {t.home.resultsHeading}
+              </h2>
+              <Link
+                href="/tournaments"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                {t.common.viewAll}
+              </Link>
+            </div>
+
+            {data.recentResults.length === 0 ? (
+              <p className="text-muted-foreground">{t.home.resultsEmpty}</p>
+            ) : (
+              <div className="border-t border-border">
+                {data.recentResults.map((match) => (
+                  <MatchRow
+                    key={match.id}
+                    match={match}
+                    locale={locale}
+                    t={t}
+                    showTournament
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            <div className="flex items-end justify-between gap-4 border-b border-border pb-4">
+              <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+                {t.home.rankingsHeading}
+              </h2>
+              <Link
+                href="/rankings"
+                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                {t.common.viewAll}
+              </Link>
+            </div>
+
+            {data.rankings.length === 0 ? (
+              <p className="text-muted-foreground">{t.home.rankingsEmpty}</p>
+            ) : (
+              <DataTableWrap>
+                <DataTable>
+                  <thead>
+                    <tr>
+                      <DataTh className="w-10">{t.rankingsPage.cols.rank}</DataTh>
+                      <DataTh>{t.rankingsPage.cols.bank}</DataTh>
+                      <DataTh align="right">{t.rankingsPage.cols.titles}</DataTh>
+                      <DataTh align="right">{t.rankingsPage.cols.points}</DataTh>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.rankings.map((row) => (
+                      <tr
+                        key={row.bankId}
+                        className="transition-colors duration-[120ms] hover:bg-surface"
+                      >
+                        <DataTd className="tabular-nums-mono font-bold text-foreground">
+                          {row.rank}
+                        </DataTd>
+                        <DataTd>
+                          <Link
+                            href={`/banks/${row.bankSlug}`}
+                            className="flex items-center gap-3 hover:text-primary"
+                          >
+                            <BankEmblem
+                              name={row.bankName}
+                              shortName={row.shortName}
+                              logoUrl={row.logoUrl}
+                              size="sm"
+                            />
+                            <span className="font-medium text-foreground">
+                              {row.bankName}
+                            </span>
+                          </Link>
+                        </DataTd>
+                        <DataTd align="right" className="tabular-nums-mono">
+                          {row.championships}
+                        </DataTd>
+                        <DataTd
+                          align="right"
+                          className="tabular-nums-mono font-bold text-foreground"
+                        >
+                          {row.totalPoints}
+                        </DataTd>
+                      </tr>
+                    ))}
+                  </tbody>
+                </DataTable>
+              </DataTableWrap>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Participating Banks Preview */}
+      <section className="bsl-container py-16">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.015em] text-foreground sm:text-4xl">
+            {t.home.banksHeading}
+          </h2>
+          <Link
+            href="/banks"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            {t.common.viewAll}
+          </Link>
+        </div>
+
+        {data.banks.length === 0 ? (
+          <p className="text-muted-foreground">{t.home.banksEmpty}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {data.banks.map((bank) => (
+              <Link
+                key={bank.id}
+                href={`/banks/${bank.slug}`}
+                className="flex items-center gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-4 transition-[border-color,background-color] duration-[120ms] hover:border-border-strong hover:bg-surface-raised"
+              >
+                <BankEmblem
+                  name={bank.name}
+                  shortName={bank.shortName}
+                  logoUrl={bank.logoUrl}
+                />
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate font-semibold text-foreground">
+                    {bank.name}
+                  </span>
+                  <span className="text-sm text-subtle-foreground">
+                    {bank.city}
+                  </span>
+                  <span className="tabular-nums-mono mt-1 text-xs font-medium text-muted-foreground">
+                    {bank.totalRankingPoints} {t.common.pointsShort}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* League Competition Structure (Genuine <ol> process) */}
+      <section className="bsl-container pb-8 pt-6">
+        <div className="border-t border-border pt-12">
+          <div className="mb-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <h2 className="font-display text-3xl font-bold text-foreground sm:text-4xl lg:col-span-5">
+              {t.home.aboutHeading}
+            </h2>
+            <p className="text-base text-muted-foreground lg:col-span-7">
+              {t.home.aboutLead}
+            </p>
+          </div>
+
+          <ol className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
+            {t.home.workflowSteps.map((step, index) => (
+              <li
+                key={step.title}
+                className="flex flex-col gap-2.5 border-t border-border pt-5"
+              >
+                <span className="tabular-nums-mono text-2xl font-bold text-primary">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <h3 className="font-display text-xl font-bold text-foreground">
+                  {step.title}
+                </h3>
+                <p className="text-[15px] text-muted-foreground">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    </div>
+  );
+}

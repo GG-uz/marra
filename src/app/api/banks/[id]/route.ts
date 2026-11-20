@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+import { query } from "@/lib/db/client";
+import { assertBankScope, requireAuth } from "@/lib/auth/session";
+import { writeAuditLog } from "@/lib/security/audit";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { updateBankProfileSchema } from "@/lib/validation/schemas";
+import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    assertSameOrigin(request);
+    const actor = await requireAuth();
+    const { id } = await context.params;
+    assertBankScope(actor, id);
+
+    const input = updateBankProfileSchema.parse(await request.json());
+
+    const currentRes = await query<{
+      id: string;
+      city: string;
+      website_url: string | null;
+      description_ru: string;
+      description_uz: string;
+    }>(
+      "SELECT id, city, website_url, description_ru, description_uz FROM banks WHERE id = $1 LIMIT 1",
+      [id]
+    );
+    const before = currentRes.rows[0];
+    if (!before) throw new HttpError("Bank not found", 404);
+
+    const updated = await query<{ id: string }>(
+      `UPDATE banks
+       SET city = COALESCE($2, city),
+           website_url = CASE WHEN $3::text IS NULL THEN website_url WHEN $3 = '' THEN NULL ELSE $3 END,
+           description_ru = COALESCE($4, description_ru),
+           description_uz = COALESCE($5, description_uz),
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING id`,
+      [
+        id,
+        input.city ?? null,
+        input.websiteUrl !== undefined ? input.websiteUrl : null,
+        input.descriptionRu ?? null,
+        input.descriptionUz ?? null,
+      ]
+    );
+
+    await writeAuditLog({
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: "BANK_PROFILE_UPDATED",
+      entityType: "bank",
+      entityId: id,
+      before,
+      after: input,
+      ipAddress: getClientIp(request),
+    });
+
+    return NextResponse.json({ ok: true, id: updated.rows[0]!.id });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

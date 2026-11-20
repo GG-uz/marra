@@ -1,0 +1,212 @@
+import { z } from "zod";
+
+export const loginSchema = z.object({
+  email: z.string().trim().email().max(160),
+  password: z.string().min(8).max(128),
+});
+
+export const bankApplicationSchema = z.object({
+  bankName: z.string().trim().min(2).max(140),
+  shortName: z.string().trim().min(2).max(40),
+  licenseNumber: z.string().trim().max(60).optional().or(z.literal("")),
+  city: z.string().trim().min(2).max(80).default("Tashkent"),
+  websiteUrl: z
+    .string()
+    .trim()
+    .url()
+    .max(200)
+    .optional()
+    .or(z.literal("")),
+  description: z.string().trim().max(1000).optional().or(z.literal("")),
+  applicantName: z.string().trim().min(2).max(120),
+  applicantEmail: z.string().trim().email().max(160),
+  applicantPhone: z.string().trim().min(7).max(32),
+  applicantTitle: z.string().trim().min(2).max(100),
+  password: z.string().min(8).max(128),
+});
+
+export const reviewBankApplicationSchema = z.object({
+  decision: z.enum(["APPROVED", "REJECTED"]),
+  reviewNotes: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const updateBankProfileSchema = z.object({
+  descriptionRu: z.string().trim().max(1500).optional(),
+  descriptionUz: z.string().trim().max(1500).optional(),
+  city: z.string().trim().min(2).max(80).optional(),
+  websiteUrl: z.string().trim().url().max(200).optional().or(z.literal("")),
+});
+
+export const createTeamSchema = z.object({
+  sportSlug: z.string().trim().min(2).max(40).default("football"),
+  name: z.string().trim().min(2).max(100),
+  shortCode: z
+    .string()
+    .trim()
+    .min(2)
+    .max(6)
+    .regex(/^[A-Za-z0-9]+$/, "Short code must be alphanumeric"),
+  captainName: z.string().trim().max(120).optional().or(z.literal("")),
+  coachName: z.string().trim().max(120).optional().or(z.literal("")),
+  primaryColor: z
+    .string()
+    .trim()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional()
+    .or(z.literal("")),
+});
+
+export const createPlayerSchema = z.object({
+  teamId: z.string().uuid(),
+  fullName: z.string().trim().min(2).max(120),
+  position: z.enum([
+    "GOALKEEPER",
+    "DEFENDER",
+    "MIDFIELDER",
+    "FORWARD",
+    "UNIVERSAL",
+  ]),
+  jerseyNumber: z.coerce.number().int().min(1).max(99).nullable().optional(),
+  birthYear: z.coerce.number().int().min(1950).max(2012).nullable().optional(),
+  isCaptain: z.boolean().optional().default(false),
+});
+
+export const createTournamentSchema = z.object({
+  seasonId: z.string().uuid(),
+  sportSlug: z.string().trim().default("football"),
+  name: z.string().trim().min(3).max(160),
+  descriptionRu: z.string().trim().max(2000).optional().default(""),
+  descriptionUz: z.string().trim().max(2000).optional().default(""),
+  rulesRu: z.string().trim().max(3000).optional().default(""),
+  rulesUz: z.string().trim().max(3000).optional().default(""),
+  format: z
+    .enum(["GROUP_AND_KNOCKOUT", "LEAGUE", "KNOCKOUT"])
+    .default("GROUP_AND_KNOCKOUT"),
+  status: z
+    .enum([
+      "UPCOMING",
+      "REGISTRATION_OPEN",
+      "REGISTRATION_CLOSED",
+      "ACTIVE",
+      "COMPLETED",
+      "CANCELLED",
+    ])
+    .default("REGISTRATION_OPEN"),
+  maxTeams: z.coerce.number().int().min(2).max(64).default(16),
+  minRosterSize: z.coerce.number().int().min(1).max(30).default(5),
+  maxRosterSize: z.coerce.number().int().min(1).max(40).default(22),
+  startsAt: z.string().datetime().optional().nullable(),
+  endsAt: z.string().datetime().optional().nullable(),
+  organizerId: z.string().uuid().optional().nullable(),
+});
+
+export const applyTournamentSchema = z.object({
+  teamId: z.string().uuid(),
+  playerIds: z.array(z.string().uuid()).min(1).max(40),
+});
+
+export const reviewEntrySchema = z.object({
+  decision: z.enum(["APPROVED", "REJECTED"]),
+  reviewNotes: z.string().trim().max(400).optional().or(z.literal("")),
+});
+
+export const createGroupSchema = z.object({
+  code: z.string().trim().min(1).max(8),
+  name: z.string().trim().min(2).max(60),
+  advancingCount: z.coerce.number().int().min(1).max(8).default(2),
+});
+
+export const assignGroupTeamSchema = z.object({
+  groupId: z.string().uuid(),
+  teamId: z.string().uuid(),
+});
+
+export const createMatchSchema = z.object({
+  groupId: z.string().uuid().nullable().optional(),
+  stage: z.enum(["GROUP", "QUARTERFINAL", "SEMIFINAL", "THIRD_PLACE", "FINAL"]),
+  roundName: z.string().trim().min(1).max(80),
+  matchNumber: z.coerce.number().int().min(1).max(500).default(1),
+  bracketSlot: z.string().trim().max(40).nullable().optional(),
+  homeTeamId: z.string().uuid().nullable().optional(),
+  awayTeamId: z.string().uuid().nullable().optional(),
+  homePlaceholder: z.string().trim().max(80).nullable().optional(),
+  awayPlaceholder: z.string().trim().max(80).nullable().optional(),
+  venueId: z.string().uuid().nullable().optional(),
+  scheduledAt: z.string().datetime().nullable().optional(),
+  nextMatchId: z.string().uuid().nullable().optional(),
+  nextMatchSlot: z.enum(["HOME", "AWAY"]).nullable().optional(),
+  loserNextMatchId: z.string().uuid().nullable().optional(),
+  loserNextMatchSlot: z.enum(["HOME", "AWAY"]).nullable().optional(),
+});
+
+export const updateMatchStatusSchema = z.object({
+  status: z.enum(["SCHEDULED", "LIVE", "POSTPONED", "CANCELLED"]),
+  scheduledAt: z.string().datetime().nullable().optional(),
+  venueId: z.string().uuid().nullable().optional(),
+});
+
+export const confirmMatchResultSchema = z.object({
+  homeScore: z.coerce.number().int().min(0).max(50),
+  awayScore: z.coerce.number().int().min(0).max(50),
+  homePenalties: z.coerce.number().int().min(0).max(30).nullable().optional(),
+  awayPenalties: z.coerce.number().int().min(0).max(30).nullable().optional(),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const createMatchEventSchema = z.object({
+  teamId: z.string().uuid(),
+  playerId: z.string().uuid().nullable().optional(),
+  eventType: z.enum([
+    "GOAL",
+    "OWN_GOAL",
+    "PENALTY_GOAL",
+    "YELLOW_CARD",
+    "RED_CARD",
+    "ASSIST",
+    "PENALTY_SHOOTOUT_SCORED",
+    "PENALTY_SHOOTOUT_MISSED",
+  ]),
+  minute: z.coerce.number().int().min(0).max(150),
+  extraMinute: z.coerce.number().int().min(1).max(30).nullable().optional(),
+  note: z.string().trim().max(200).optional().or(z.literal("")),
+});
+
+export const updateTiebreakSchema = z.object({
+  groupId: z.string().uuid(),
+  orderedTeamIds: z.array(z.string().uuid()).min(2),
+});
+
+export const updateUserRoleSchema = z.object({
+  roleCode: z.enum(["SUPER_ADMIN", "ORGANIZER", "BANK_MANAGER", "GUEST"]),
+  bankId: z.string().uuid().nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const createInvitationSchema = z.object({
+  email: z.string().trim().email().max(160),
+  fullName: z.string().trim().min(2).max(120),
+  roleCode: z.enum(["ORGANIZER", "BANK_MANAGER", "SUPER_ADMIN"]),
+  bankId: z.string().uuid().nullable().optional(),
+});
+
+export const acceptInvitationSchema = z.object({
+  token: z.string().min(32).max(128),
+  password: z.string().min(8).max(128),
+  phone: z.string().trim().max(32).optional().or(z.literal("")),
+});
+
+export const createSeasonSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  year: z.coerce.number().int().min(2024).max(2100),
+  startsAt: z.string().datetime(),
+  endsAt: z.string().datetime(),
+  isActive: z.boolean().default(true),
+});
+
+export const createVenueSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  city: z.string().trim().min(2).max(80).default("Tashkent"),
+  address: z.string().trim().min(3).max(200),
+  surfaceType: z.string().trim().max(60).default("artificial_turf"),
+  capacity: z.coerce.number().int().min(0).max(100000).nullable().optional(),
+});

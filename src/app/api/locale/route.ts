@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { LOCALE_COOKIE_NAME } from "@/i18n/config";
+import { assertSameOrigin, handleApiError } from "@/lib/http";
+
+const schema = z.object({ locale: z.enum(["ru", "uz"]) });
+
+export async function POST(request: Request) {
+  try {
+    assertSameOrigin(request);
+    const body = schema.parse(await request.json());
+    const res = NextResponse.json({ ok: true, locale: body.locale });
+    res.cookies.set(LOCALE_COOKIE_NAME, body.locale, {
+      httpOnly: false,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+    return res;
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

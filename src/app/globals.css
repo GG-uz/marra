@@ -1,0 +1,186 @@
+/* Hallmark v2.0.0 · theme: custom · idea: "Uzbekistan interbank sports broadcast ledger on dark navy-obsidian with crimson competition signals" · posture: restrained · axes: dark/condensed-grotesk/crimson · paper: #10151F · surface: #1A2433 · accent: #E11D38 · display: Tektur · body: Golos Text · outlier: JetBrains Mono · hero: asymmetric-stage · nav: single-line-edge · footer: mast-columns · job: apply-and-follow */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut aurora glows, uppercase eyebrows, middle-dot meta strings, and nested cards so real Uzbekistan interbank schedules, standings, and rankings lead cleanly */
+
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  /* BSL Brand Palette in OKLCH (anchored to #10151F, #1A2433, #E11D38, #FFFFFF, #CBD5E1) */
+  --color-paper: oklch(19.6% 0.025 262);
+  --color-paper-2: oklch(25.8% 0.032 257);
+  --color-paper-3: oklch(30.5% 0.036 257);
+  --color-rule: oklch(35.0% 0.028 257);
+  --color-rule-strong: oklch(44.0% 0.030 257);
+
+  --color-accent: oklch(57.8% 0.228 19.5);
+  --color-accent-hover: oklch(52.5% 0.220 19.5);
+  --color-accent-subtle: oklch(26.5% 0.075 19.5);
+  --color-accent-ink: oklch(99.0% 0.002 257);
+  --color-focus: oklch(66.5% 0.215 19.5);
+
+  --color-ink: oklch(98.2% 0.004 257);
+  --color-muted: oklch(86.9% 0.018 253);
+  --color-subtle: oklch(71.5% 0.024 255);
+
+  /* Semantic Status Tokens */
+  --color-success: oklch(72.5% 0.165 162);
+  --color-success-bg: oklch(26.0% 0.055 162);
+  --color-warning: oklch(78.5% 0.175 74);
+  --color-warning-bg: oklch(27.5% 0.055 74);
+  --color-danger: oklch(70.5% 0.195 16);
+  --color-danger-bg: oklch(26.5% 0.072 16);
+  --color-info: oklch(76.5% 0.145 232);
+  --color-info-bg: oklch(26.5% 0.055 232);
+
+  /* Typography */
+  --font-display: var(--font-tektur), "Tektur", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-golos), "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+
+  /* Spacing Scale */
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+
+  /* Layout & Radii */
+  --container-max: 1360px;
+  --nav-height: 72px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Motion */
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-background: var(--color-paper);
+  --color-surface: var(--color-paper-2);
+  --color-surface-raised: var(--color-paper-3);
+  --color-border: var(--color-rule);
+  --color-border-strong: var(--color-rule-strong);
+  --color-primary: var(--color-accent);
+  --color-primary-hover: var(--color-accent-hover);
+  --color-primary-foreground: var(--color-accent-ink);
+  --color-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-muted);
+  --color-subtle-foreground: var(--color-subtle);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+html {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  overflow-x: clip;
+  scroll-padding-top: calc(var(--nav-height) + var(--space-lg));
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: clip;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.tabular-nums-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.bsl-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-md);
+}
+
+@media (min-width: 40rem) {
+  .bsl-container {
+    padding-inline: var(--space-lg);
+  }
+}
+
+@media (min-width: 60rem) {
+  .bsl-container {
+    padding-inline: var(--space-xl);
+  }
+}
+
+/* Instant accessible focus ring across all interactive elements (Hallmark Gates 15 & 26a) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: var(--space-xs);
+  z-index: 600;
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: var(--space-md);
+}
+
+/* Respect reduced motion (Hallmark Gate 27) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

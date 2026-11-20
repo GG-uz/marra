@@ -1,0 +1,82 @@
+import { NextResponse } from "next/server";
+import { withTransaction } from "@/lib/db/client";
+import { assertTournamentManager, requireRole } from "@/lib/auth/session";
+import { writeAuditLog } from "@/lib/security/audit";
+import { getClientIp } from "@/lib/security/rate-limit";
+import { reviewEntrySchema } from "@/lib/validation/schemas";
+import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string; entryId: string }> }
+) {
+  try {
+    assertSameOrigin(request);
+    const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
+    const { id: tournamentId, entryId } = await context.params;
+    const input = reviewEntrySchema.parse(await request.json());
+
+    const result = await withTransaction(async (tx) => {
+      const entryRes = await tx.query<{
+        id: string;
+        tournament_id: string;
+        team_id: string;
+        bank_id: string;
+        status: string;
+        organizer_id: string | null;
+        max_teams: number;
+      }>(
+        `SELECT te.*, t.organizer_id, t.max_teams
+         FROM tournament_entries te
+         JOIN tournaments t ON t.id = te.tournament_id
+         WHERE te.id = $1 AND te.tournament_id = $2
+         FOR UPDATE OF te`,
+        [entryId, tournamentId]
+      );
+      const entry = entryRes.rows[0];
+      if (!entry) throw new HttpError("Tournament entry not found", 404);
+
+      assertTournamentManager(actor, entry.organizer_id);
+
+      if (input.decision === "APPROVED") {
+        const approvedCountRes = await tx.query<{ cnt: string }>(
+          "SELECT COUNT(*)::text AS cnt FROM tournament_entries WHERE tournament_id = $1 AND status = 'APPROVED' AND id <> $2",
+          [tournamentId, entryId]
+        );
+        if (Number(approvedCountRes.rows[0]?.cnt ?? 0) >= entry.max_teams) {
+          throw new HttpError("Tournament has reached max approved teams", 409);
+        }
+      }
+
+      await tx.query(
+        `UPDATE tournament_entries
+         SET status = $2, review_notes = $3, reviewed_by = $4, reviewed_at = NOW(), updated_at = NOW()
+         WHERE id = $1`,
+        [entryId, input.decision, input.reviewNotes || null, actor.id]
+      );
+
+      await writeAuditLog(
+        {
+          actorUserId: actor.id,
+          actorRole: actor.role,
+          action:
+            input.decision === "APPROVED"
+              ? "TOURNAMENT_ENTRY_APPROVED"
+              : "TOURNAMENT_ENTRY_REJECTED",
+          entityType: "tournament_entry",
+          entityId: entryId,
+          before: { status: entry.status },
+          after: { status: input.decision, reviewNotes: input.reviewNotes },
+          ipAddress: getClientIp(request),
+        },
+        tx
+      );
+
+      return { id: entryId, status: input.decision };
+    });
+
+    return NextResponse.json({ entry: result });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

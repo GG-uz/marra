@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { verifySameOrigin } from "@/lib/security/csrf";
+import {
+  formatTashkentDate,
+  formatTashkentDateTime,
+  formatTashkentTime,
+  slugify,
+} from "@/lib/format";
+import {
+  bankApplicationSchema,
+  confirmMatchResultSchema,
+  createTeamSchema,
+  loginSchema,
+} from "@/lib/validation/schemas";
+
+describe("Security — CSRF Origin Verification", () => {
+  it("allows safe GET methods and same-origin POST requests", () => {
+    expect(verifySameOrigin(new Request("http://localhost:3000/api/banks"))).toBe(
+      true
+    );
+    const sameOriginPost = new Request("http://localhost:3000/api/teams", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin: "http://localhost:3000",
+      },
+    });
+    expect(verifySameOrigin(sameOriginPost)).toBe(true);
+  });
+
+  it("blocks cross-origin state-changing requests", () => {
+    const evilPost = new Request("http://localhost:3000/api/teams", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin: "https://attacker.example",
+      },
+    });
+    expect(verifySameOrigin(evilPost)).toBe(false);
+  });
+});
+
+describe("Formatting — Asia/Tashkent & Transliteration", () => {
+  it("formats UTC timestamps into Asia/Tashkent (UTC+5) for RU and UZ", () => {
+    const iso = "2026-05-15T14:00:00Z"; // 19:00 Tashkent
+    expect(formatTashkentTime(iso, "ru")).toContain("19:00");
+    expect(formatTashkentDate(iso, "uz")).toContain("2026");
+    expect(formatTashkentDateTime(iso, "ru")).toContain("19:00");
+    expect(formatTashkentDateTime(null, "ru")).toBe("Будет объявлено");
+    expect(formatTashkentDateTime(null, "uz")).toBe("E'lon qilinadi");
+  });
+
+  it("transliterates Cyrillic bank and tournament names cleanly", () => {
+    expect(slugify("Банк Ташкент 2026")).toBe("bank-tashkent-2026");
+  });
+});
+
+describe("Zod Validation Schemas", () => {
+  it("validates login, bank applications, teams, and match results", () => {
+    expect(
+      loginSchema.safeParse({ email: "a@b.uz", password: "password123" }).success
+    ).toBe(true);
+    expect(loginSchema.safeParse({ email: "invalid", password: "123" }).success).toBe(
+      false
+    );
+
+    expect(
+      createTeamSchema.safeParse({
+        sportSlug: "football",
+        name: "Capital United",
+        shortCode: "CAP",
+      }).success
+    ).toBe(true);
+    expect(
+      createTeamSchema.safeParse({
+        sportSlug: "football",
+        name: "Bad Code",
+        shortCode: "A!",
+      }).success
+    ).toBe(false);
+
+    expect(
+      confirmMatchResultSchema.safeParse({ homeScore: 2, awayScore: 1 }).success
+    ).toBe(true);
+    expect(
+      confirmMatchResultSchema.safeParse({ homeScore: -1, awayScore: 1 }).success
+    ).toBe(false);
+
+    expect(
+      bankApplicationSchema.safeParse({
+        bankName: "Tashkent Bank",
+        shortName: "TB",
+        city: "Tashkent",
+        applicantName: "Alisher",
+        applicantEmail: "rep@tb.uz",
+        applicantPhone: "+998901234567",
+        applicantTitle: "Lead",
+        password: "Password2026!",
+      }).success
+    ).toBe(true);
+  });
+});
