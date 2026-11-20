@@ -7,7 +7,7 @@ const destructiveClasses =
   "bg-[var(--color-danger-bg)] text-[var(--color-danger)] border border-[var(--color-danger)]/40 hover:bg-[var(--color-danger)]/20 hover:border-[var(--color-danger)]/65 hover:-translate-y-px active:translate-y-0 active:scale-[0.985]";
 
 export const buttonVariants = cva(
-  "group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] font-medium text-[15px] leading-none transition-[background-color,border-color,color,transform,box-shadow] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer select-none disabled:opacity-55 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none [&_svg]:transition-transform [&_svg]:duration-[180ms] [&_svg]:ease-[cubic-bezier(0.16,1,0.3,1)]",
+  "group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] font-medium text-[15px] leading-none transition-[background-color,border-color,color,transform,box-shadow] duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer select-none disabled:opacity-55 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none [&_svg]:transition-transform [&_svg]:duration-[230ms] [&_svg]:ease-[cubic-bezier(0.16,1,0.3,1)]",
   {
     variants: {
       variant: {

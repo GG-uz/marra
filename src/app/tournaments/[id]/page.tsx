@@ -179,7 +179,7 @@ export default async function TournamentDetailPage({
                       {entry.shortCode}
                     </span>
                     <ArrowUpRight
-                      className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                       aria-hidden="true"
                     />
                   </div>

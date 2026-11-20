@@ -141,7 +141,7 @@ export default async function TournamentsPage({
                   <div className="flex items-center gap-2">
                     <TournamentStatusBadge status={trn.status} t={t} />
                     <ArrowUpRight
-                      className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                       aria-hidden="true"
                     />
                   </div>

@@ -1,22 +1,23 @@
 # Bank Sports League (BSL) — Verification & Test Results
 
-> Updated after **Mission 9 — Authentication Repair + Premium Interactive UI + 21st.dev** on `2026-11-20`. See [`docs/MISSION_9_REPORT.md`](./MISSION_9_REPORT.md), [`docs/MISSION_8_REPORT.md`](./MISSION_8_REPORT.md), and [`docs/MISSION_7_REPORT.md`](./MISSION_7_REPORT.md) for detailed audit, login root-cause analysis, UI verification, and readiness separation.
+> Updated after **Mission 10 — 2D Articulated Football Hero Animation, Typography & Bidirectional Transitions** on `2026-11-20`. See [`docs/MISSION_10_REPORT.md`](./MISSION_10_REPORT.md), [`docs/MISSION_9_REPORT.md`](./MISSION_9_REPORT.md), [`docs/MISSION_8_REPORT.md`](./MISSION_8_REPORT.md), and [`docs/MISSION_7_REPORT.md`](./MISSION_7_REPORT.md).
 
 ## Summary Verification Report
 
 ```text
-VERIFICATION REPORT (MISSION 9)
-===============================
+VERIFICATION REPORT (MISSION 10)
+================================
 
 Build:       PASS  (next build --webpack, 56 App Router pages + API route handlers + global loading.tsx, 0 errors)
 Types:       PASS  (tsc --noEmit, 0 errors)
 Lint:        PASS  (eslint with next/core-web-vitals + next/typescript, 0 errors, 0 warnings)
-21st Review: PASS  (npx @21st-dev/cli review across 25 UI/layout/league/auth files: 0 errors, 0 warnings, 0 suggestions)
+21st Review: PASS  (npx @21st-dev/cli review across 26 UI/layout/league/auth files including HeroFootballScene: 0 errors, 0 warnings, 0 suggestions)
 Unit+Int:    PASS  (36/36 passed across 7 Vitest suites, including shouldUseSecureCookie HTTP/HTTPS/Proxy tests & 8/8 restricted-role RLS tests)
-E2E Suite:   PASS  (6/6 Playwright Chrome suites passed in 36.3s against live production build, including new Mission 9 interactive UI & multi-role login suite)
-Demo Auth:   PASS  (SUPER_ADMIN, ORGANIZER, BANK_MANAGER login -> reload persistence -> logout -> re-login verified with HttpOnly SameSite=Lax non-Secure cookie on plain HTTP)
-Security:    PASS  (0 secret/XSS/transition-all/console.log leaks; Secure cookie strictly enforced on HTTPS / X-Forwarded-Proto=https; restricted-role RLS & append-only audit_logs intact)
-Responsive:  PASS  (Desktop 1280px/1920px & Mobile 390px/768px verified with 0 horizontal overflows + 14 before/after screenshots inspected)
+E2E Suite:   PASS  (6/6 Playwright Chrome suites passed in 35.5s against live production build, including Mission 10 2D hero player/ball flight, 230ms bidirectional transition, and reduced-motion assertions)
+Hero 2D Anim:PASS  (3-frame browser capture verified: windup launch=(560,648) -> curved mid-flight=(814,279) -> settled=(1068,216) with slow 36s rotation & player fade to 0.16 opacity)
+Typography:  PASS  (Homepage H1 reduced ~10% to clamp(2.15rem,4.1vw,3.8rem), line-height 1.12, latin-ext Ş/Ç/Ö/Ğ verified in Tektur & Golos Text)
+Security:    PASS  (0 secret/XSS/transition-all/console.log leaks; restricted-role RLS & append-only audit_logs intact)
+Responsive:  PASS  (Desktop 1280px/1920px & Mobile 390px/768px verified with 0 horizontal overflows)
 
 Local Executive Demo:  READY (isolated `.data/bsl-demo-pg`, auto-verified accounts on `npm run demo:start`, instant reset via `npm run demo:reset`)
 Controlled Pilot:      CODE-READY (pending Uzbekistan VPS, PostgreSQL 16 provisioning, TLS, SMTP creds, backup drill & ZRU-547 legal sign-off)

@@ -127,12 +127,12 @@ export function HeaderClient({
             className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap"
           >
             <span
-              className="flex size-9 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-base font-bold text-primary-foreground transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-px"
+              className="flex size-9 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-base font-bold text-primary-foreground transition-transform duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-px"
               aria-hidden="true"
             >
               BSL
             </span>
-            <span className="font-display text-base font-bold tracking-tight text-foreground transition-colors duration-[150ms] xl:text-lg">
+            <span className="font-display text-base font-bold tracking-tight text-foreground transition-colors duration-[230ms] xl:text-lg">
               {t.brand.name}
             </span>
           </Link>
@@ -150,7 +150,7 @@ export function HeaderClient({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[180ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
+                    "bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
                     active
                       ? "bg-surface/80 text-foreground"
                       : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
@@ -169,7 +169,7 @@ export function HeaderClient({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "bsl-nav-link inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[180ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
+                    "bsl-nav-link inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
                     active
                       ? "bg-surface-raised/85 text-foreground"
                       : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
@@ -201,7 +201,7 @@ export function HeaderClient({
               disabled={isPending}
               aria-pressed={locale === "ru"}
               className={cn(
-                "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[180ms]",
+                "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[230ms]",
                 locale === "ru"
                   ? "bg-surface-raised text-foreground"
                   : "text-subtle-foreground hover:text-foreground"
@@ -215,7 +215,7 @@ export function HeaderClient({
               disabled={isPending}
               aria-pressed={locale === "uz"}
               className={cn(
-                "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[180ms]",
+                "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[230ms]",
                 locale === "uz"
                   ? "bg-surface-raised text-foreground"
                   : "text-subtle-foreground hover:text-foreground"
@@ -269,7 +269,7 @@ export function HeaderClient({
             type="button"
             onClick={() => switchLocale(locale === "ru" ? "uz" : "ru")}
             disabled={isPending}
-            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-sm font-medium text-foreground transition-colors duration-[150ms] hover:border-border-strong hover:bg-surface-raised"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-sm font-medium text-foreground transition-colors duration-[230ms] hover:border-border-strong hover:bg-surface-raised"
             aria-label={locale === "ru" ? "Switch to Uzbek" : "Переключить на русский"}
           >
             {locale === "ru" ? "UZ" : "RU"}
@@ -280,7 +280,7 @@ export function HeaderClient({
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             aria-label={menuOpen ? t.nav.menuClose : t.nav.menuOpen}
-            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground transition-colors duration-[150ms] hover:border-border-strong hover:bg-surface-raised"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground transition-colors duration-[230ms] hover:border-border-strong hover:bg-surface-raised"
           >
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -303,7 +303,7 @@ export function HeaderClient({
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                   className={cn(
-                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[150ms]",
+                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
                     active
                       ? "bg-surface-raised text-foreground"
                       : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
@@ -323,7 +323,7 @@ export function HeaderClient({
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                   className={cn(
-                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[150ms]",
+                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
                     active
                       ? "bg-surface-raised text-foreground"
                       : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"

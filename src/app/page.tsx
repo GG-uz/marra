@@ -16,6 +16,7 @@ import {
   TournamentStatusBadge,
 } from "@/components/league/status-badges";
 import { MatchRow } from "@/components/league/match-row";
+import { HeroFootballScene } from "@/components/league/hero-football-scene";
 
 export const dynamic = "force-dynamic";
 
@@ -33,11 +34,12 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col">
       {/* Asymmetric Broadcast Hero — fits cleanly above the fold at 1280x800 without second section peeking */}
-      <section className="flex border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
-        <div className="bsl-container bsl-enter py-12 lg:py-16">
+      <section className="relative flex overflow-hidden border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
+        <HeroFootballScene />
+        <div className="bsl-container bsl-enter relative z-10 py-12 lg:py-16">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="flex flex-col gap-6 lg:col-span-7">
-              <h1 className="font-display text-[clamp(2.4rem,4.6vw,4.25rem)] font-bold leading-[1.04] tracking-[-0.02em] text-foreground">
+              <h1 className="max-w-[18ch] font-display text-[clamp(2.15rem,4.1vw,3.8rem)] font-bold leading-[1.12] tracking-[-0.015em] text-foreground">
                 {t.home.heroTitle}
               </h1>
 
@@ -100,7 +102,7 @@ export default async function HomePage() {
                       <Link
                         key={m.id}
                         href={`/matches/${m.id}`}
-                        className={`flex flex-col gap-2.5 px-5 py-4 transition-colors duration-[120ms] hover:bg-surface-raised ${
+                        className={`flex flex-col gap-2.5 px-5 py-4 transition-colors duration-[230ms] hover:bg-surface-raised ${
                           m.status === "LIVE"
                             ? "border-l-2 border-l-primary bg-surface-raised/35"
                             : ""
@@ -177,12 +179,12 @@ export default async function HomePage() {
                     <div className="flex items-center gap-2">
                       <TournamentStatusBadge status={trn.status} t={t} />
                       <ArrowUpRight
-                        className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                        className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                         aria-hidden="true"
                       />
                     </div>
                   </div>
-                  <h3 className="font-display text-2xl font-bold text-foreground transition-colors duration-[150ms] group-hover:text-foreground">
+                  <h3 className="font-display text-2xl font-bold text-foreground transition-colors duration-[230ms] group-hover:text-foreground">
                     {trn.name}
                   </h3>
                   <p className="line-clamp-2 text-[15px] text-muted-foreground">
@@ -354,7 +356,7 @@ export default async function HomePage() {
                 href={`/banks/${bank.slug}`}
                 className="bsl-card-interactive group flex items-center gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-4 cursor-pointer"
               >
-                <div className="shrink-0 transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
+                <div className="shrink-0 transition-transform duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
                   <BankEmblem
                     name={bank.name}
                     shortName={bank.shortName}
@@ -367,7 +369,7 @@ export default async function HomePage() {
                       {bank.name}
                     </span>
                     <ArrowUpRight
-                      className="mt-0.5 size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      className="mt-0.5 size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                       aria-hidden="true"
                     />
                   </div>

@@ -79,11 +79,11 @@ export function Tooltip({
           e.stopPropagation();
           setOpen(true);
         }}
-        className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-inherit transition-colors duration-[150ms] hover:text-foreground cursor-pointer"
+        className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] text-inherit transition-colors duration-[220ms] hover:text-foreground cursor-pointer"
       >
         {children}
         <HelpCircle
-          className="size-3.5 shrink-0 text-subtle-foreground transition-colors duration-[150ms] hover:text-foreground"
+          className="size-3.5 shrink-0 text-subtle-foreground transition-colors duration-[220ms] hover:text-foreground"
           aria-hidden="true"
         />
       </button>

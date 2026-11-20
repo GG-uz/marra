@@ -8,21 +8,21 @@ import { DemoBanner } from "@/components/layout/demo-banner";
 import "./globals.css";
 
 const tektur = Tektur({
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin", "latin-ext", "cyrillic"],
   weight: ["600", "700"],
   variable: "--font-tektur",
   display: "swap",
 });
 
 const golos = Golos_Text({
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin", "latin-ext", "cyrillic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-golos",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin", "cyrillic"],
+  subsets: ["latin", "latin-ext", "cyrillic"],
   weight: ["500", "700"],
   variable: "--font-jetbrains",
   display: "swap",

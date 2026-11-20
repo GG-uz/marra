@@ -196,7 +196,7 @@ export function OrganizerConsole({
                   <Link
                     key={trn.id}
                     href={`/organizer?tournament=${trn.id}`}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4 transition-colors duration-[120ms] ${
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4 transition-colors duration-[230ms] ${
                       isSelected
                         ? "border-primary bg-surface-raised"
                         : "border-border bg-surface hover:border-border-strong"

@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const fieldControlClasses =
-  "flex min-h-11 w-full rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-2 text-base text-foreground placeholder:text-subtle-foreground transition-[border-color,background-color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-border-strong hover:bg-surface-raised/55 focus:border-primary/80 focus:bg-surface-raised/75 aria-[invalid=true]:border-[var(--color-danger)] disabled:cursor-not-allowed disabled:opacity-55";
+  "flex min-h-11 w-full rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-2 text-base text-foreground placeholder:text-subtle-foreground transition-[border-color,background-color,box-shadow] duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-border-strong hover:bg-surface-raised/55 focus:border-primary/80 focus:bg-surface-raised/75 aria-[invalid=true]:border-[var(--color-danger)] disabled:cursor-not-allowed disabled:opacity-55";
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 

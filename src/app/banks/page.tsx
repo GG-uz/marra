@@ -65,7 +65,7 @@ export default async function BanksDirectoryPage({
               className="bsl-card-interactive group flex cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6"
             >
               <div className="flex items-start gap-4">
-                <div className="shrink-0 transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
+                <div className="shrink-0 transition-transform duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-0.5">
                   <BankEmblem
                     name={bank.name}
                     shortName={bank.shortName}
@@ -79,7 +79,7 @@ export default async function BanksDirectoryPage({
                       {bank.name}
                     </h2>
                     <ArrowUpRight
-                      className="mt-1 size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                      className="mt-1 size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                       aria-hidden="true"
                     />
                   </div>

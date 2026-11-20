@@ -39,7 +39,7 @@ export function ToastBanner({
           type="button"
           onClick={onDismiss}
           aria-label="Close notification"
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] opacity-80 transition-opacity duration-[150ms] hover:opacity-100 cursor-pointer"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] opacity-80 transition-opacity duration-[220ms] hover:opacity-100 cursor-pointer"
         >
           <X className="size-4" aria-hidden="true" />
         </button>

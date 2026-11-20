@@ -106,7 +106,7 @@ export function DropdownMenu({
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-border bg-surface px-2.5 py-1.5 text-sm font-medium text-foreground transition-[background-color,border-color,color] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-border-strong hover:bg-surface-raised cursor-pointer",
+          "inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-md)] border border-border bg-surface px-2.5 py-1.5 text-sm font-medium text-foreground transition-[background-color,border-color,color] duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-border-strong hover:bg-surface-raised cursor-pointer",
           open ? "border-border-strong bg-surface-raised" : ""
         )}
       >
@@ -121,7 +121,7 @@ export function DropdownMenu({
         ) : null}
         <ChevronDown
           className={cn(
-            "size-4 shrink-0 text-subtle-foreground transition-transform duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
+            "size-4 shrink-0 text-subtle-foreground transition-transform duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
             open ? "rotate-180 text-foreground" : ""
           )}
           aria-hidden="true"
@@ -154,7 +154,7 @@ export function DropdownMenu({
           <div className="flex flex-col gap-0.5">
             {items.map((item) => {
               const itemClasses = cn(
-                "flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-sm font-medium transition-colors duration-[150ms] cursor-pointer",
+                "flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-left text-sm font-medium transition-colors duration-[220ms] cursor-pointer",
                 item.variant === "danger"
                   ? "text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
                   : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"

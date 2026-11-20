@@ -48,7 +48,7 @@ export function MatchRow({
         </span>
 
         <div className="flex flex-col items-center">
-          <span className="tabular-nums-mono inline-flex min-w-[74px] items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-base font-bold text-foreground transition-colors duration-[180ms] group-hover:border-border-strong group-hover:bg-background">
+          <span className="tabular-nums-mono inline-flex min-w-[74px] items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-base font-bold text-foreground transition-colors duration-[230ms] group-hover:border-border-strong group-hover:bg-background">
             {hasScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
           </span>
           {hasPenalties ? (

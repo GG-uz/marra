@@ -45,7 +45,7 @@ export function DashboardNav({
             href={item.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[var(--radius-md)] px-4 text-sm font-medium transition-[background-color,color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] sm:flex-none cursor-pointer",
+              "inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[var(--radius-md)] px-4 text-sm font-medium transition-[background-color,color,box-shadow] duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] sm:flex-none cursor-pointer",
               isActive
                 ? "bg-primary text-primary-foreground shadow-[0_6px_18px_-8px_var(--color-accent)]"
                 : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
