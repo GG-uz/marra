@@ -1,0 +1,57 @@
+# Bank Sports League (BSL) — Uzbekistan VPS PostgreSQL 16 Deployment Stack
+#
+# Security design:
+# - PostgreSQL binds strictly to 127.0.0.1:5432 (never exposed to public internet)
+# - Persistent named volume `bsl_pgdata` survives container recreations & upgrades
+# - Persistent host directory `/var/lib/bsl/uploads` for verified bank logos (when BSL_STORAGE_DRIVER=local)
+# - SCRAM-SHA-256 password authentication enforced
+#
+# Usage (on Tashkent / Uzbekistan VPS — NEVER commit .env.prod):
+#   docker compose -f deploy/docker-compose.postgres.yml --env-file .env.prod up -d
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bsl-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bsl_production}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set strong POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256 --encoding=UTF8 --locale=C.UTF-8"
+      TZ: "Asia/Tashkent"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - bsl_pgdata:/var/lib/postgresql/data
+      - ./postgres:/docker-entrypoint-initdb.d/manual:ro
+    command:
+      - "postgres"
+      - "-c"
+      - "password_encryption=scram-sha-256"
+      - "-c"
+      - "max_connections=100"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=768MB"
+      - "-c"
+      - "log_connections=on"
+      - "-c"
+      - "log_disconnections=on"
+      - "-c"
+      - "log_min_duration_statement=500"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-bsl_production}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  bsl_pgdata:
+    driver: local
