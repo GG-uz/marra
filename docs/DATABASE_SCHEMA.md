@@ -1,6 +1,6 @@
 # Bank Sports League (BSL) — Database Schema Specification
 
-All 19 required domain entities plus `user_sessions` are implemented in normalized PostgreSQL DDL in [`supabase/migrations/0001_initial_schema.sql`](../supabase/migrations/0001_initial_schema.sql) with Row-Level Security policies in [`supabase/migrations/0002_rls_policies.sql`](../supabase/migrations/0002_rls_policies.sql).
+All 19 required domain entities plus `user_sessions` and `password_reset_tokens` (21 tables total) are implemented in normalized PostgreSQL DDL in [`supabase/migrations/0001_initial_schema.sql`](../supabase/migrations/0001_initial_schema.sql), [`0002_rls_policies.sql`](../supabase/migrations/0002_rls_policies.sql), [`0003_runtime_rls_and_auth_tokens.sql`](../supabase/migrations/0003_runtime_rls_and_auth_tokens.sql), and [`0004_reapply_withdrawn_entries_rls.sql`](../supabase/migrations/0004_reapply_withdrawn_entries_rls.sql).
 
 ## 1. Conventions (Adopted from Supabase Postgres Best Practices)
 - **Primary Keys:** `uuid` generated via `gen_random_uuid()`.
@@ -33,8 +33,10 @@ All 19 required domain entities plus `user_sessions` are implemented in normaliz
 | 17 | `match_events` | Goals, own goals, yellow/red cards, penalty shootout events | `FK match_id`, `FK team_id`, `FK player_id`, `minute` check |
 | 18 | `ranking_awards` | Immutable season bank ranking awards generated on tournament completion | `UNIQUE (tournament_id, bank_id)` preventing duplicate awards & enforcing 1 counted team per bank; stores `placement`, `points_awarded`, `policy_snapshot_json` |
 | 19 | `invitations` | Admin/organizer invitation tokens for verified representatives & organizers | `UNIQUE (token_hash)`, `FK role_id`, `FK bank_id`, `expires_at` |
-| 20 | `audit_logs` | Immutable governance trail of approvals, role updates, match confirmations, and rankings | `FK actor_user_id`, `action`, `entity_type`, `entity_id`, `before_json`, `after_json`, `created_at` |
+| 20 | `audit_logs` | Strictly append-only governance trail (`SELECT, INSERT` only for `bsl_app_runtime`; `UPDATE`/`DELETE` revoked) | `FK actor_user_id`, `action`, `entity_type`, `entity_id`, `before_json`, `after_json`, `created_at` |
+| 21 | `password_reset_tokens` | Single-use, expiring, hash-only password reset tokens (`AUTH_SYSTEM` / `SUPER_ADMIN` RLS only) | `UNIQUE (token_hash)`, `FK user_id -> users(id)`, indexed on `user_id` & `expires_at` |
 
-## 3. Transactional Guarantees
+## 3. Restricted Runtime Role & Transactional Guarantees
+- **Least-Privilege Runtime Role (`bsl_app_runtime` / `bsl_app`):** Non-superuser, `NOBYPASSRLS`, no DDL privileges, strictly append-only `audit_logs`. Every tenant-, organizer-, and admin-sensitive query runs inside `withTenantTransaction(actor, fn)` (or `withAuthSystemTransaction(fn)` for controlled auth flows) setting transaction-local `app.current_user_id`, `app.current_role`, and `app.current_bank_id` (`is_local = true`).
 - **Match Result Confirmation:** Runs inside a single PostgreSQL transaction: validates organizer ownership -> updates `matches` score, penalty score, winner, status `FINISHED`, and confirmation metadata -> recalculates and updates all `group_memberships` standings for that group (if group stage) OR advances the confirmed winner into `next_match_id` (`home_team_id` or `away_team_id` slot) (if knockout stage) -> writes `audit_logs`.
 - **Tournament Completion & Ranking Awards:** Runs inside a single PostgreSQL transaction: checks all required matches are confirmed -> determines 1st, 2nd, 3rd, 4th, and participating placements -> inserts `ranking_awards` with `ON CONFLICT (tournament_id, bank_id) DO NOTHING` guard (or aborts if already completed) -> freezes `tournaments.status = 'COMPLETED'`, `champion_team_id`, `completed_at` -> writes `audit_logs`.

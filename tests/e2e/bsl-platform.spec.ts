@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // Minimal valid 1x1 PNG bytes for real upload verification
@@ -118,7 +120,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.fill("#login-email", bankYEmail);
     await page.fill("#login-password", "BankYPass2026!");
     await page.getByRole("button", { name: /Войти в кабинет/i }).click();
-    await expect(page.locator('[role="alert"]')).toBeVisible();
+    await expect(page.locator('main [role="alert"]')).toBeVisible();
 
     // B. SUPER_ADMIN creates & verifies Bank X directly AND approves Bank Y application
     await signIn(page, "admin@bsl-dev.example", "BslDemo2026!");
@@ -617,5 +619,292 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.goto("/rankings");
     await expect(page.getByText(lifecycleResult.winnerBankName).first()).toBeVisible();
     await expect(page.getByText(lifecycleResult.runnerUpBankName).first()).toBeVisible();
+  });
+
+  test("4. Complete account onboarding: admin invite -> /invite/[token] -> password reset -> session invalidation -> replay rejection", async ({
+    page,
+    browser,
+  }) => {
+    const suffix = Date.now().toString(36);
+    const invitedEmail = `invited.org.${suffix}@bsl-dev.example`;
+    const mailSinkDir =
+      process.env.BSL_MAIL_SINK_DIR ||
+      path.join(process.cwd(), ".data", "mail-sink");
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // A. Invalid invite link shows clean error state
+    await page.goto("/invite/invalid-nonexistent-token-1234567890123456");
+    await expect(page.locator('main [role="alert"]')).toContainText(
+      /недействительна/i
+    );
+
+    // B. SUPER_ADMIN issues an ORGANIZER invitation via /admin UI
+    await signIn(page, "admin@bsl-dev.example", "BslDemo2026!");
+    await expect(page).toHaveURL(/\/admin/);
+
+    await page.fill("#inv-name", `Invited Organizer ${suffix}`);
+    await page.fill("#inv-email", invitedEmail);
+    await page.selectOption("#inv-role", "ORGANIZER");
+    const inviteRespPromise = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/admin/invitations") &&
+        r.request().method() === "POST"
+    );
+    await page
+      .locator("form", { hasText: /Отправить приглашение/i })
+      .getByRole("button", { name: /Отправить/i })
+      .click();
+    const inviteResp = await inviteRespPromise;
+    expect(inviteResp.status()).toBe(201);
+    const invitePayload = await inviteResp.json();
+    expect(invitePayload.invitePath).toMatch(/^\/invite\/.+$/);
+    const invitePath: string = invitePayload.invitePath;
+    await signOut(page);
+
+    // C. Invited user visits /invite/[token], activates account, lands on /organizer
+    await page.goto(invitePath);
+    await expect(page.getByText(invitedEmail)).toBeVisible();
+    await page.fill("#invite-password", "InvitedPass2026!");
+    await page.fill("#invite-confirm-password", "InvitedPass2026!");
+    await page.fill("#invite-phone", "+998 90 777 88 99");
+    await page.getByRole("button", { name: /Активировать аккаунт/i }).click();
+    await page.waitForURL(/\/organizer/, { timeout: 15000 });
+
+    // Capture the active session cookie in a second browser context to verify full session invalidation on password reset
+    const activeCookies = await page.context().cookies();
+    const sessionCookie = activeCookies.find((c) => c.name === "bsl_session");
+    expect(sessionCookie?.value).toBeTruthy();
+
+    const otherDeviceCtx = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:3005",
+    });
+    await otherDeviceCtx.addCookies([sessionCookie!]);
+    const otherPage = await otherDeviceCtx.newPage();
+    await otherPage.goto("/");
+    const beforeResetMe = await otherPage.evaluate(async () => {
+      const r = await fetch("/api/auth/me");
+      return r.json();
+    });
+    expect(beforeResetMe.user?.email).toBe(invitedEmail);
+
+    // D. Revisiting already-accepted invite link shows "уже было активировано"
+    await page.goto(invitePath);
+    await expect(page.locator('main [role="alert"]')).toContainText(/активировано/i);
+
+    // E. Request password reset via /forgot-password (verify anti-enumeration on unknown email too)
+    await page.goto("/forgot-password");
+    await page.fill("#forgot-email", "unknown.nobody@bsl-dev.example");
+    await page.getByRole("button", { name: /Отправить ссылку/i }).click();
+    await expect(page.locator('[role="status"]')).toBeVisible();
+
+    await page.goto("/forgot-password");
+    await page.fill("#forgot-email", invitedEmail);
+    const resetReqPromise = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auth/forgot-password") &&
+        r.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: /Отправить ссылку/i }).click();
+    expect((await resetReqPromise).status()).toBe(200);
+    await expect(page.locator('[role="status"]')).toBeVisible();
+
+    // Read the delivered reset link from the local dev mail sink
+    const mailFiles = fs
+      .readdirSync(mailSinkDir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) =>
+        JSON.parse(fs.readFileSync(path.join(mailSinkDir, f), "utf8")) as {
+          to: string;
+          category: string;
+          sentAt: string;
+          meta?: { resetUrl?: string };
+        }
+      )
+      .filter((m) => m.to === invitedEmail && m.category === "password_reset")
+      .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+
+    expect(mailFiles.length).toBeGreaterThanOrEqual(1);
+    const resetUrl = mailFiles[0]!.meta?.resetUrl ?? "";
+    const resetPath = new URL(resetUrl).pathname;
+    expect(resetPath).toMatch(/^\/reset-password\/.+$/);
+
+    // F. Complete password reset on /reset-password/[token]
+    await page.goto(resetPath);
+    await page.fill("#reset-password", "ResetStrongPass2026!");
+    await page.fill("#reset-confirm-password", "ResetStrongPass2026!");
+    await page.getByRole("button", { name: /Сохранить новый пароль/i }).click();
+    await expect(page.locator('[role="status"]')).toContainText(/обновлён/i);
+
+    // G. Old session cookie on the second device MUST be immediately invalidated!
+    const afterResetMe = await otherPage.evaluate(async () => {
+      const r = await fetch("/api/auth/me");
+      return r.json();
+    });
+    expect(afterResetMe.user).toBeNull();
+    await otherDeviceCtx.close();
+
+    // H. Reusing the same reset link shows used error state
+    await page.goto(resetPath);
+    await expect(page.locator('main [role="alert"]')).toContainText(/использована/i);
+
+    // I. Login succeeds with the new password and fails with the old password
+    await page.goto("/login");
+    await page.fill("#login-email", invitedEmail);
+    await page.fill("#login-password", "InvitedPass2026!");
+    await page.getByRole("button", { name: /Войти в кабинет/i }).click();
+    await expect(page.locator('main [role="alert"]')).toBeVisible();
+
+    await signIn(page, invitedEmail, "ResetStrongPass2026!");
+    await expect(page).toHaveURL(/\/organizer/);
+  });
+
+  test("5. Bank Manager UX: edit player inline, archive via ConfirmDialog, withdraw pending application & re-apply safely", async ({
+    page,
+  }) => {
+    const suffix = Date.now().toString(36);
+    const bankEmail = `ux.mgr.${suffix}@bsl-dev.example`;
+    const bankName = `UX Flow Bank ${suffix}`;
+    const trnName = `UX Open Cup ${suffix}`;
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Setup bank & open tournament cleanly
+    await signIn(page, "admin@bsl-dev.example", "BslDemo2026!");
+    const setupBank = await page.evaluate(
+      async ({ bankName, bankEmail }) => {
+        const r = await fetch("/api/admin/banks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: bankName,
+            shortName: "UXF",
+            city: "Tashkent",
+            representative: {
+              fullName: "UX Bank Rep",
+              email: bankEmail,
+              password: "UxBankPass2026!",
+            },
+          }),
+        });
+        return r.status;
+      },
+      { bankName, bankEmail }
+    );
+    expect(setupBank).toBe(201);
+    await signOut(page);
+
+    await signIn(page, "organizer@bsl-dev.example", "BslDemo2026!");
+    await page.fill("#org-trn-name", trnName);
+    await page.fill("#org-min-roster", "1");
+    const trnCreatePromise = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/tournaments") && r.request().method() === "POST"
+    );
+    await page
+      .locator("form", { hasText: /Создать турнир/i })
+      .getByRole("button", { name: /Создать/i })
+      .click();
+    const trnData = await (await trnCreatePromise).json();
+    const trnId: string = trnData.tournament.id;
+    await signOut(page);
+
+    // Bank Manager creates team + 2 players
+    await signIn(page, bankEmail, "UxBankPass2026!");
+    await page.goto("/dashboard/teams");
+    await page.fill("#team-name", `UX FC ${suffix}`);
+    await page.fill("#team-code", "UXC");
+    await page.locator("form").first().getByRole("button", { name: /Создать/i }).click();
+    await expect(page.locator("#player-team")).toContainText(`UX FC ${suffix}`);
+
+    for (const [pName, pNum] of [
+      ["Keep Player", "10"],
+      ["Archive Player", "19"],
+    ] as const) {
+      await page.fill("#player-name", pName);
+      await page.fill("#player-num", pNum);
+      await page.locator("form").nth(1).getByRole("button", { name: /Создать/i }).click();
+      await expect(page.getByText(pName)).toBeVisible();
+    }
+
+    // 1. Inline Edit "Keep Player" -> "Edited Striker", #9, FORWARD
+    const keepRow = page.locator("tr", { hasText: "Keep Player" });
+    await keepRow.getByRole("button", { name: /Изменить/i }).click();
+    await page.getByLabel("Player full name").fill("Edited Striker");
+    await page.getByLabel("Jersey number").fill("9");
+    await page.getByLabel("Player position").selectOption("FORWARD");
+    await page.getByRole("button", { name: /Сохранить/i }).click();
+    await expect(page.locator('[role="status"]')).toContainText(/обновлены/i);
+    await expect(page.getByText("Edited Striker")).toBeVisible();
+
+    // 2. Soft-archive "Archive Player" via accessible ConfirmDialog
+    const archiveRow = page.locator("tr", { hasText: "Archive Player" });
+    await archiveRow.getByRole("button", { name: /В архив/i }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: /В архив/i }).click();
+    await expect(page.locator('[role="status"]')).toContainText(/архив/i);
+    await expect(page.getByText("Archive Player")).toHaveCount(0);
+
+    // 3. Submit tournament application -> Withdraw via ConfirmDialog -> Verify WITHDRAWN -> Re-apply -> Test concurrent double-withdraw
+    await page.goto("/dashboard/applications");
+    await page.selectOption("#app-tournament", trnId);
+    const applyRespPromise = page.waitForResponse(
+      (r) =>
+        r.url().includes(`/api/tournaments/${trnId}/entries`) &&
+        r.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: /Отправить/i }).click();
+    const applyData = await (await applyRespPromise).json();
+    const entryId: string = applyData.entry.id;
+
+    const entryRow = page.locator("tr", { hasText: trnName });
+    await expect(entryRow).toBeVisible();
+    await entryRow.getByRole("button", { name: /Отозвать заявку/i }).click();
+    const withdrawDialog = page.getByRole("dialog");
+    await expect(withdrawDialog).toBeVisible();
+    await withdrawDialog.getByRole("button", { name: /Отозвать заявку/i }).click();
+    await expect(page.locator('[role="status"]')).toContainText(/отозвана/i);
+    await expect(entryRow.getByText(/Отозвана/i)).toBeVisible();
+
+    // Re-apply cleanly while registration is still open
+    await page.selectOption("#app-tournament", trnId);
+    await page.getByRole("button", { name: /Отправить/i }).click();
+    await expect(entryRow.getByText(/На рассмотрении/i)).toBeVisible();
+
+    // Concurrent double-withdraw check: exactly one succeeds (200), the second returns 409 safely
+    const doubleWithdraw = await page.evaluate(
+      async ({ trnId, entryId }) => {
+        const [r1, r2] = await Promise.all([
+          fetch(`/api/tournaments/${trnId}/entries/${entryId}/withdraw`, {
+            method: "POST",
+          }),
+          fetch(`/api/tournaments/${trnId}/entries/${entryId}/withdraw`, {
+            method: "POST",
+          }),
+        ]);
+        return [r1.status, r2.status].sort((a, b) => a - b);
+      },
+      { trnId, entryId }
+    );
+    expect(doubleWithdraw).toEqual([200, 409]);
+
+    // Check 390px mobile zero horizontal overflow on onboarding & dashboard pages
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const mobileRoute of [
+      "/dashboard/teams",
+      "/dashboard/applications",
+      "/forgot-password",
+      "/invite/invalid-mobile-check-token-1234567890",
+      "/reset-password/invalid-mobile-check-token-1234567890",
+    ]) {
+      await page.goto(mobileRoute);
+      const noOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth
+      );
+      expect(noOverflow, `Mobile overflow on ${mobileRoute}`).toBe(true);
+    }
   });
 });

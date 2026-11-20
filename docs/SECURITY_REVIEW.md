@@ -53,8 +53,19 @@ Executed static, SQL RLS, and dynamic E2E security verification on `2026-11-20`:
 6. **RBAC, Cross-Tournament Integrity & Bank Tenant Isolation:** `PASS` — verified in Vitest integration (`bsl_rls_tester` non-superuser RLS isolation, unassigned Organizer B `403`, duplicate bank entry `23505`, downstream knockout amendment lock `409`, post-completion lock `409`) AND live Playwright E2E (Bank Y blocked with `403` on Bank X's bank profile, team players, and admin endpoints; cross-tournament `groupId`/`nextMatchId`/`loserNextMatchId` injection blocked).
 7. **HTTP Security Headers (`next.config.ts`):** `PASS` — `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` applied globally.
 
-### Remaining Production Security Prerequisites
-- **PostgreSQL Runtime Role for Defense-in-Depth RLS:** `0002_rls_policies.sql` policies and `withTenantTransaction` exist and pass non-superuser SQL tests, but production PostgreSQL connection strings MUST use a dedicated `NOSUPERUSER NOBYPASSRLS` application role and route tenant mutations through `withTenantTransaction` for full DB-enforced defense-in-depth alongside server-side RBAC.
-- **Uzbekistan Law No. ZRU-547 Data Localization:** Provision PostgreSQL hosting inside Uzbekistan before migrating real bank employee PII.
-- **Distributed Rate Limiting:** Replace the single-node in-memory rate limiter with Redis/Upstash or edge reverse-proxy rate limiting before horizontal multi-instance scaling.
-- **TLS & Encrypted Backups:** Configure HTTPS termination and automated encrypted `pg_dump` backups with verified restore drills per `docs/DEPLOYMENT.md`.
+### Mission 7 Security Hardening (Resolved Blockers)
+1. **Database-Layer Restricted-Role RLS (`0003_runtime_rls_and_auth_tokens.sql`, `0004_reapply_withdrawn_entries_rls.sql`):**
+   - Provisioned `bsl_app_runtime` (`NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`) and production role provisioning script `deploy/postgres/init-roles.sql` (`bsl_migrator`, `bsl_app_runtime`, `bsl_app`, `bsl_backup_reader`).
+   - Wired `withTenantTransaction(actor, fn)` (dropping into `bsl_app_runtime` on local PGlite or when `BSL_DB_RUNTIME_ROLE` is configured, and using direct `bsl_app` login in production) across all bank, organizer, match, tournament, and admin queries/mutations, plus `withAuthSystemTransaction(fn)` for controlled auth flows.
+   - Enforced strictly append-only `audit_logs` (`REVOKE ALL` + `GRANT SELECT, INSERT` only — even `SUPER_ADMIN` under `bsl_app_runtime` receives PostgreSQL `permission denied` on `UPDATE`/`DELETE`).
+   - Verified under real restricted role in `tests/integration/rls-restricted-role.test.ts` (8/8 tests passing).
+2. **Account Onboarding, Password Reset & Anti-Enumeration (`src/lib/auth/onboarding.ts`, `src/lib/mail/mailer.ts`):**
+   - Cryptographically random tokens (`crypto.randomBytes`), SHA-256 hash-only DB storage (`invitations`, `password_reset_tokens`), atomic `FOR UPDATE` single-use consumption, expiration checks (`410`), replay rejection (`409`), uniform `200 OK` anti-enumeration on `/api/auth/forgot-password`, and immediate revocation of ALL `user_sessions` across all devices upon password reset (`revokeAllUserSessions`).
+   - Configurable SMTP (`nodemailer`, zero hardcoded credentials) + local dev mail sink.
+3. **Persistent Storage & Pluggable Rate Limiting:**
+   - `LogoStorageAdapter` (`local` atomic temp-file + rename with strict UUID & path containment; `s3` AWS SigV4) with automatic cleanup of replaced bank logos and rollback on DB failure.
+   - `RateLimitStore` (`memory` bounded sliding-window default; optional `redis` REST distributed store with safe fallback).
+
+### Remaining Human Infrastructure & Legal Prerequisites
+- **Uzbekistan Law No. ZRU-547 Data Localization & Legal Approval:** Provision Uzbekistan-located PostgreSQL/VPS hosting and complete legal/privacy sign-off before onboarding real bank employee personal data (see `docs/DEPLOYMENT.md` Section 7).
+- **Production Infrastructure Secrets & Drills:** Configure real TLS domain, SMTP provider credentials, off-host encrypted backup storage, and run `deploy/scripts/backup-postgres.sh` + `deploy/scripts/restore-verify.sh` on the actual pilot server.

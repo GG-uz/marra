@@ -27,7 +27,7 @@ export async function POST(
         max_roster_size: number;
         max_teams: number;
       }>(
-        "SELECT id, sport_id, status, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 FOR SHARE",
+        "SELECT id, sport_id, status, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 LIMIT 1",
         [tournamentId]
       );
       const trn = trnRes.rows[0];

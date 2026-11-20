@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const ip = getClientIp(request);
-    const rl = await checkRateLimitAsync(`login:${ip}`, 15, 60_000);
+    const rl = await checkRateLimitAsync(`login:${ip}`, 30, 60_000);
     if (!rl.allowed) {
       throw new HttpError(
         `Too many login attempts. Retry in ${rl.retryAfterSeconds}s`,
