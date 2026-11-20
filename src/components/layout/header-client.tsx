@@ -93,6 +93,7 @@ export function HeaderClient({
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-[15px] font-medium transition-colors duration-[120ms] xl:px-3.5",
                     active
@@ -111,6 +112,7 @@ export function HeaderClient({
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-[15px] font-medium transition-colors duration-[120ms] xl:px-3.5",
                     active
@@ -230,26 +232,46 @@ export function HeaderClient({
           className="border-t border-border bg-surface lg:hidden"
         >
           <div className="bsl-container flex flex-col gap-2 py-4">
-            {publicLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium text-foreground hover:bg-surface-raised"
-              >
-                {item.label}
-              </Link>
-            ))}
-            {roleLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium text-foreground hover:bg-surface-raised"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {publicLinks.map((item) => {
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(
+                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[120ms]",
+                    active
+                      ? "bg-surface-raised text-foreground"
+                      : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            {roleLinks.map((item) => {
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(
+                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[120ms]",
+                    active
+                      ? "bg-surface-raised text-foreground"
+                      : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
             <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
               {user ? (
                 <>

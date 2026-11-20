@@ -5,6 +5,7 @@ import { getServerI18n } from "@/i18n/server";
 import { getMatchDetail } from "@/lib/db/queries";
 import { formatTashkentDateTime } from "@/lib/format";
 import { MatchStatusBadge } from "@/components/league/status-badges";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -107,10 +108,15 @@ export default async function MatchDetailPage({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-sm">
           {match.resultConfirmedAt ? (
-            <span className="inline-flex items-center gap-2 text-[var(--color-success)]">
-              <CheckCircle2 className="size-4" aria-hidden="true" />
-              {t.matchPage.officialResult} (
-              {formatTashkentDateTime(match.resultConfirmedAt, locale)})
+            <span className="inline-flex flex-wrap items-center gap-2 text-[var(--color-success)]">
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+              <span>
+                {t.matchPage.officialResult} (
+                {formatTashkentDateTime(match.resultConfirmedAt, locale)})
+                {match.confirmedByName
+                  ? ` — ${t.matchPage.confirmedBy}: ${match.confirmedByName}`
+                  : ""}
+              </span>
             </span>
           ) : (
             <span className="text-subtle-foreground">
@@ -129,7 +135,7 @@ export default async function MatchDetailPage({
           {t.matchPage.eventsTitle}
         </h2>
         {events.length === 0 ? (
-          <p className="text-muted-foreground">{t.matchPage.eventsEmpty}</p>
+          <EmptyState message={t.matchPage.eventsEmpty} />
         ) : (
           <ol className="divide-y divide-border border-y border-border">
             {events.map((ev) => (

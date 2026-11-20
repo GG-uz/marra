@@ -181,9 +181,9 @@ export function AdminConsole({
               <thead>
                 <tr>
                   <DataTh>{t.nav.banks}</DataTh>
-                  <DataTh>Представитель</DataTh>
-                  <DataTh>Статус</DataTh>
-                  <DataTh align="right">Решение</DataTh>
+                  <DataTh>{t.admin.representativeCol}</DataTh>
+                  <DataTh>{t.admin.statusCol}</DataTh>
+                  <DataTh align="right">{t.admin.decisionCol}</DataTh>
                 </tr>
               </thead>
               <tbody>
@@ -301,7 +301,7 @@ export function AdminConsole({
           className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6 lg:col-span-5"
         >
           <h2 className="font-display text-xl font-bold text-foreground">
-            Создать и верифицировать банк
+            {t.admin.createBankHeading}
           </h2>
           <Field label={t.auth.bankName} htmlFor="adm-bank-name" required>
             <Input
@@ -329,7 +329,7 @@ export function AdminConsole({
               />
             </Field>
           </div>
-          <Field label="ФИО представителя (необязательно)" htmlFor="adm-rep-name">
+          <Field label={t.admin.repNameOptional} htmlFor="adm-rep-name">
             <Input
               id="adm-rep-name"
               value={directRepName}
@@ -337,7 +337,7 @@ export function AdminConsole({
             />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Email представителя" htmlFor="adm-rep-email">
+            <Field label={t.admin.repEmailLabel} htmlFor="adm-rep-email">
               <Input
                 id="adm-rep-email"
                 type="email"
@@ -345,7 +345,7 @@ export function AdminConsole({
                 onChange={(e) => setDirectRepEmail(e.target.value)}
               />
             </Field>
-            <Field label="Пароль (8+ символов)" htmlFor="adm-rep-pass">
+            <Field label={t.admin.repPasswordLabel} htmlFor="adm-rep-pass">
               <Input
                 id="adm-rep-pass"
                 type="password"
@@ -373,7 +373,7 @@ export function AdminConsole({
                   <tr>
                     <DataTh>{t.nav.banks}</DataTh>
                     <DataTh>{t.tournamentsPage.statusFilter}</DataTh>
-                    <DataTh align="right">Управление</DataTh>
+                    <DataTh align="right">{t.admin.manageCol}</DataTh>
                   </tr>
                 </thead>
                 <tbody>
@@ -417,7 +417,7 @@ export function AdminConsole({
                               )
                             }
                           >
-                            Приостановить
+                            {t.admin.suspendBank}
                           </Button>
                         ) : (
                           <Button
@@ -455,9 +455,9 @@ export function AdminConsole({
           <DataTable>
             <thead>
               <tr>
-                <DataTh>Пользователь</DataTh>
+                <DataTh>{t.admin.userCol}</DataTh>
                 <DataTh>{t.nav.banks}</DataTh>
-                <DataTh>Роль</DataTh>
+                <DataTh>{t.admin.roleCol}</DataTh>
               </tr>
             </thead>
             <tbody>
@@ -638,9 +638,9 @@ export function AdminConsole({
               <DataTable>
                 <thead>
                   <tr>
-                    <DataTh>Пользователь</DataTh>
-                    <DataTh>Роль</DataTh>
-                    <DataTh>Статус</DataTh>
+                    <DataTh>{t.admin.userCol}</DataTh>
+                    <DataTh>{t.admin.roleCol}</DataTh>
+                    <DataTh>{t.admin.statusCol}</DataTh>
                   </tr>
                 </thead>
                 <tbody>
@@ -713,7 +713,7 @@ export function AdminConsole({
             {t.admin.seasonsSection} ({seasons.length})
           </h2>
           <div className="grid grid-cols-3 gap-3">
-            <Field label="Название" htmlFor="sea-name" className="col-span-2">
+            <Field label={t.admin.seasonNameLabel} htmlFor="sea-name" className="col-span-2">
               <Input
                 id="sea-name"
                 value={seasonName}
@@ -721,7 +721,7 @@ export function AdminConsole({
                 required
               />
             </Field>
-            <Field label="Год" htmlFor="sea-year">
+            <Field label={t.admin.seasonYearLabel} htmlFor="sea-year">
               <Input
                 id="sea-year"
                 type="number"
@@ -758,7 +758,7 @@ export function AdminConsole({
             {t.matchPage.venue} ({venues.length})
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Название площадки" htmlFor="ven-name">
+            <Field label={t.admin.venueNameLabel} htmlFor="ven-name">
               <Input
                 id="ven-name"
                 value={venueName}
@@ -775,7 +775,7 @@ export function AdminConsole({
               />
             </Field>
           </div>
-          <Field label="Адрес" htmlFor="ven-addr">
+          <Field label={t.admin.venueAddressLabel} htmlFor="ven-addr">
             <Input
               id="ven-addr"
               value={venueAddress}
@@ -798,10 +798,10 @@ export function AdminConsole({
           <DataTable>
             <thead>
               <tr>
-                <DataTh>Время (Ташкент)</DataTh>
-                <DataTh>Пользователь</DataTh>
-                <DataTh>Действие</DataTh>
-                <DataTh>Сущность</DataTh>
+                <DataTh>{t.admin.timeCol}</DataTh>
+                <DataTh>{t.admin.userCol}</DataTh>
+                <DataTh>{t.admin.actionCol}</DataTh>
+                <DataTh>{t.admin.entityCol}</DataTh>
               </tr>
             </thead>
             <tbody>

@@ -5,6 +5,7 @@ import { getPublicBankBySlug } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   DataTable,
   DataTableWrap,
@@ -89,7 +90,7 @@ export default async function BankDetailPage({
             {t.banksPage.profileTeams}
           </h2>
           {teams.length === 0 ? (
-            <p className="text-muted-foreground">{t.banksPage.profileNoTeams}</p>
+            <EmptyState message={t.banksPage.profileNoTeams} />
           ) : (
             <div className="flex flex-col gap-3">
               {teams.map((team) => (
@@ -119,7 +120,7 @@ export default async function BankDetailPage({
             {t.banksPage.profileHistory}
           </h2>
           {awards.length === 0 ? (
-            <p className="text-muted-foreground">{t.banksPage.profileNoAwards}</p>
+            <EmptyState message={t.banksPage.profileNoAwards} />
           ) : (
             <DataTableWrap>
               <DataTable>

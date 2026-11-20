@@ -4,6 +4,7 @@ import { listPublicBanks } from "@/lib/db/queries";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,11 @@ export default async function BanksDirectoryPage({
       </div>
 
       {banks.length === 0 ? (
-        <div className="py-16 text-muted-foreground">{t.banksPage.empty}</div>
+        <EmptyState
+          message={t.banksPage.empty}
+          actionHref={queryText ? "/banks" : undefined}
+          actionLabel={queryText ? t.common.resetFilters : undefined}
+        />
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {banks.map((bank) => (

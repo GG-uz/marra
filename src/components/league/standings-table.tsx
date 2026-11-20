@@ -29,7 +29,9 @@ export function StandingsTable({
           {groupName}
         </h3>
         <span className="text-sm text-subtle-foreground">
-          Top {advancingCount}
+          {t.tournamentsPage.advancingPrefix}
+          {advancingCount}
+          {t.tournamentsPage.advancingSuffix}
         </span>
       </div>
 

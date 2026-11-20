@@ -4,6 +4,7 @@ import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { DemoBanner } from "@/components/layout/demo-banner";
 import "./globals.css";
 
 const tektur = Tektur({
@@ -45,6 +46,7 @@ export default async function RootLayout({
     getServerI18n(),
     getCurrentUser(),
   ]);
+  const isDemoMode = process.env.BSL_DEMO_MODE === "true";
 
   return (
     <html
@@ -55,6 +57,7 @@ export default async function RootLayout({
         <a href="#main-content" className="skip-link">
           {locale === "uz" ? "Asosiy tarkibga o'tish" : "Перейти к основному содержимому"}
         </a>
+        {isDemoMode ? <DemoBanner t={t} /> : null}
         <SiteHeader locale={locale} t={t} user={user} />
         <main id="main-content" className="flex-1">
           {children}

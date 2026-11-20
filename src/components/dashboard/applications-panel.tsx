@@ -255,8 +255,8 @@ export function ApplicationsPanel({
                   <DataTh>{t.nav.tournaments}</DataTh>
                   <DataTh>{t.nav.teams}</DataTh>
                   <DataTh>{t.tournamentsPage.statusFilter}</DataTh>
-                  <DataTh>Примечание</DataTh>
-                  <DataTh align="right">Действия</DataTh>
+                  <DataTh>{t.common.notes}</DataTh>
+                  <DataTh align="right">{t.common.actions}</DataTh>
                 </tr>
               </thead>
               <tbody>

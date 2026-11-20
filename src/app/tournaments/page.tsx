@@ -4,6 +4,7 @@ import { listSeasons, listSports, listTournaments } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { TournamentStatusBadge } from "@/components/league/status-badges";
 import type { TournamentStatus } from "@/types/domain";
 
@@ -105,9 +106,23 @@ export default async function TournamentsPage({
       </div>
 
       {tournaments.length === 0 ? (
-        <div className="py-16 text-muted-foreground">
-          {t.tournamentsPage.empty}
-        </div>
+        <EmptyState
+          message={t.tournamentsPage.empty}
+          actionHref={
+            (sp.sport && sp.sport !== "all") ||
+            (sp.status && sp.status !== "all") ||
+            (sp.season && sp.season !== "all")
+              ? "/tournaments"
+              : undefined
+          }
+          actionLabel={
+            (sp.sport && sp.sport !== "all") ||
+            (sp.status && sp.status !== "all") ||
+            (sp.season && sp.season !== "all")
+              ? t.common.resetFilters
+              : undefined
+          }
+        />
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {tournaments.map((trn) => (

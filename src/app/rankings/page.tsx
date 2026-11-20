@@ -5,6 +5,7 @@ import { formatTashkentDate } from "@/lib/format";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   DataTable,
   DataTableWrap,
@@ -87,7 +88,21 @@ export default async function RankingsPage({
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12">
         <section className="flex flex-col gap-5 lg:col-span-8">
           {rankings.length === 0 ? (
-            <p className="text-muted-foreground">{t.rankingsPage.empty}</p>
+            <EmptyState
+              message={t.rankingsPage.empty}
+              actionHref={
+                (sp.season && sp.season !== "all") ||
+                (sp.sport && sp.sport !== "all")
+                  ? "/rankings"
+                  : undefined
+              }
+              actionLabel={
+                (sp.season && sp.season !== "all") ||
+                (sp.sport && sp.sport !== "all")
+                  ? t.common.resetFilters
+                  : undefined
+              }
+            />
           ) : (
             <DataTableWrap>
               <DataTable>

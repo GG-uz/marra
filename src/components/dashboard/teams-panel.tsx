@@ -233,7 +233,7 @@ export function TeamsPanel({
           <h2 className="font-display text-xl font-bold text-foreground">
             {t.dashboard.createTeamTitle}
           </h2>
-          <Field label="Название команды / Jamoa nomi" htmlFor="team-name" required>
+          <Field label={t.dashboard.teamNameLabel} htmlFor="team-name" required>
             <Input
               id="team-name"
               required
@@ -242,7 +242,7 @@ export function TeamsPanel({
             />
           </Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Код (2–6 символов)" htmlFor="team-code" required>
+            <Field label={t.dashboard.teamCodeLabel} htmlFor="team-code" required>
               <Input
                 id="team-code"
                 required
@@ -251,7 +251,7 @@ export function TeamsPanel({
                 onChange={(e) => setShortCode(e.target.value.toUpperCase())}
               />
             </Field>
-            <Field label="Капитан / Sardor" htmlFor="team-captain">
+            <Field label={t.dashboard.captainLabel} htmlFor="team-captain">
               <Input
                 id="team-captain"
                 value={captainName}
@@ -289,7 +289,7 @@ export function TeamsPanel({
               )}
             </Select>
           </Field>
-          <Field label="ФИО игрока / O'yinchi F.I.Sh." htmlFor="player-name" required>
+          <Field label={t.dashboard.playerFullNameLabel} htmlFor="player-name" required>
             <Input
               id="player-name"
               required
@@ -298,7 +298,7 @@ export function TeamsPanel({
             />
           </Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Field label="Позиция / Pozitsiya" htmlFor="player-pos">
+            <Field label={t.dashboard.positionLabel} htmlFor="player-pos">
               <Select
                 id="player-pos"
                 value={position}
@@ -311,7 +311,7 @@ export function TeamsPanel({
                 ))}
               </Select>
             </Field>
-            <Field label="Номер (1–99)" htmlFor="player-num">
+            <Field label={t.dashboard.jerseyLabel} htmlFor="player-num">
               <Input
                 id="player-num"
                 type="number"
@@ -321,7 +321,7 @@ export function TeamsPanel({
                 onChange={(e) => setJerseyNumber(e.target.value)}
               />
             </Field>
-            <Field label="Год рождения" htmlFor="player-birth-year">
+            <Field label={t.dashboard.birthYearLabel} htmlFor="player-birth-year">
               <Input
                 id="player-birth-year"
                 type="number"
@@ -351,10 +351,10 @@ export function TeamsPanel({
               <thead>
                 <tr>
                   <DataTh className="w-20">#</DataTh>
-                  <DataTh>ФИО / F.I.Sh.</DataTh>
+                  <DataTh>{t.dashboard.fullNameCol}</DataTh>
                   <DataTh>{t.nav.teams}</DataTh>
-                  <DataTh>Позиция</DataTh>
-                  <DataTh align="right">Действия</DataTh>
+                  <DataTh>{t.dashboard.positionLabel}</DataTh>
+                  <DataTh align="right">{t.common.actions}</DataTh>
                 </tr>
               </thead>
               <tbody>

@@ -69,7 +69,7 @@ export function MatchRow({
         </span>
       </div>
 
-      <div className="flex flex-col text-sm text-subtle-foreground sm:col-span-3 sm:items-end sm:text-right">
+      <div className="flex flex-row items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-sm text-subtle-foreground sm:col-span-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0 sm:text-right">
         <span className="tabular-nums-mono text-muted-foreground">
           {formatTashkentDateTime(match.scheduledAt, locale)}
         </span>

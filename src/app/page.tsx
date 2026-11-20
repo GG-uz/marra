@@ -44,19 +44,19 @@ export default async function HomePage() {
                 {t.home.heroLead}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link
                   href="/register"
-                  className={buttonVariants({ variant: "primary", size: "lg" })}
+                  className={`${buttonVariants({ variant: "primary", size: "lg" })} w-full sm:w-auto`}
                 >
                   {t.home.ctaPrimary}
                 </Link>
                 <Link
                   href="/tournaments"
-                  className={buttonVariants({
+                  className={`${buttonVariants({
                     variant: "secondary",
                     size: "lg",
-                  })}
+                  })} w-full sm:w-auto`}
                 >
                   {t.home.ctaSecondary}
                 </Link>
@@ -95,7 +95,11 @@ export default async function HomePage() {
                       <Link
                         key={m.id}
                         href={`/matches/${m.id}`}
-                        className="flex flex-col gap-2.5 px-5 py-4 transition-colors duration-[120ms] hover:bg-surface-raised"
+                        className={`flex flex-col gap-2.5 px-5 py-4 transition-colors duration-[120ms] hover:bg-surface-raised ${
+                          m.status === "LIVE"
+                            ? "border-l-2 border-l-primary bg-surface-raised/35"
+                            : ""
+                        }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="truncate text-xs text-subtle-foreground">
