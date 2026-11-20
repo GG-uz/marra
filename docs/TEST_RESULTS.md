@@ -1,23 +1,24 @@
 # Bank Sports League (BSL) — Verification & Test Results
 
-> Updated after **Mission 8 — Investor & Bank-Ready Demo** on `2026-11-20`. See [`docs/MISSION_8_REPORT.md`](./MISSION_8_REPORT.md) and [`docs/MISSION_7_REPORT.md`](./MISSION_7_REPORT.md) for detailed audit, demo verification, and readiness separation.
+> Updated after **Mission 9 — Authentication Repair + Premium Interactive UI + 21st.dev** on `2026-11-20`. See [`docs/MISSION_9_REPORT.md`](./MISSION_9_REPORT.md), [`docs/MISSION_8_REPORT.md`](./MISSION_8_REPORT.md), and [`docs/MISSION_7_REPORT.md`](./MISSION_7_REPORT.md) for detailed audit, login root-cause analysis, UI verification, and readiness separation.
 
 ## Summary Verification Report
 
 ```text
-VERIFICATION REPORT (MISSION 8)
+VERIFICATION REPORT (MISSION 9)
 ===============================
 
-Build:      PASS  (next build --webpack, 56 App Router pages + API route handlers, 0 errors)
-Types:      PASS  (tsc --noEmit, 0 errors)
-Lint:       PASS  (eslint with next/core-web-vitals + next/typescript, 0 errors, 0 warnings)
-Unit+Int:   PASS  (35/35 passed across 7 Vitest suites, including 8/8 restricted-role RLS tests)
-E2E Reg.:   PASS  (5/5 Playwright Chrome regression suites passed in 27.2s against live production build)
-Demo Flow:  PASS  (All 8 presentation stops + live Organizer approval + RU/UZ switch verified against isolated `npm run demo:start` with 0 console/page/HTTP errors)
-Security:   PASS  (0 secret/XSS/transition-all/console.log leaks; demo seeder refuses NODE_ENV=production and external DATABASE_URL; restricted-role RLS & append-only audit_logs intact)
-Responsive: PASS  (Desktop 1280px/1920px & Mobile 390px/768px verified with 0 horizontal overflows + 10 live demo screenshots inspected; 2 visual issues caught & fixed)
+Build:       PASS  (next build --webpack, 56 App Router pages + API route handlers + global loading.tsx, 0 errors)
+Types:       PASS  (tsc --noEmit, 0 errors)
+Lint:        PASS  (eslint with next/core-web-vitals + next/typescript, 0 errors, 0 warnings)
+21st Review: PASS  (npx @21st-dev/cli review across 25 UI/layout/league/auth files: 0 errors, 0 warnings, 0 suggestions)
+Unit+Int:    PASS  (36/36 passed across 7 Vitest suites, including shouldUseSecureCookie HTTP/HTTPS/Proxy tests & 8/8 restricted-role RLS tests)
+E2E Suite:   PASS  (6/6 Playwright Chrome suites passed in 36.3s against live production build, including new Mission 9 interactive UI & multi-role login suite)
+Demo Auth:   PASS  (SUPER_ADMIN, ORGANIZER, BANK_MANAGER login -> reload persistence -> logout -> re-login verified with HttpOnly SameSite=Lax non-Secure cookie on plain HTTP)
+Security:    PASS  (0 secret/XSS/transition-all/console.log leaks; Secure cookie strictly enforced on HTTPS / X-Forwarded-Proto=https; restricted-role RLS & append-only audit_logs intact)
+Responsive:  PASS  (Desktop 1280px/1920px & Mobile 390px/768px verified with 0 horizontal overflows + 14 before/after screenshots inspected)
 
-Local Executive Demo:  READY (isolated `.data/bsl-demo-pg`, instant reset via `npm run demo:reset`)
+Local Executive Demo:  READY (isolated `.data/bsl-demo-pg`, auto-verified accounts on `npm run demo:start`, instant reset via `npm run demo:reset`)
 Controlled Pilot:      CODE-READY (pending Uzbekistan VPS, PostgreSQL 16 provisioning, TLS, SMTP creds, backup drill & ZRU-547 legal sign-off)
 Production:            NOT READY (pending external Uzbekistan infrastructure, HA/PITR, S3/Redis config & legal approval)
 ```
