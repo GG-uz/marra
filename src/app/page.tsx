@@ -202,7 +202,7 @@ export default async function HomePage() {
                     <span className="text-subtle-foreground">
                       {trn.championTeamName
                         ? t.tournamentsPage.champion
-                        : t.matchPage.kickoff}
+                        : t.tournamentsPage.startDate}
                     </span>
                     <span className="truncate font-medium text-foreground">
                       {trn.championTeamName ??

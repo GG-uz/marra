@@ -180,6 +180,7 @@ export const ru = {
     champion: "Чемпион турнира",
     organizerLabel: "Организатор",
     formatLabel: "Формат",
+    startDate: "Старт турнира",
     rosterLimits: "Состав заявки",
     playersUnit: "игроков",
     tiebreakAlert:

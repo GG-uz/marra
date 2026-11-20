@@ -33,18 +33,17 @@ const env = {
   APP_URL: `http://${host}:${port}`,
 };
 
-const isWin = process.platform === "win32";
-const tsxBin = path.join(cwd, "node_modules", ".bin", isWin ? "tsx.cmd" : "tsx");
-const nextBin = path.join(cwd, "node_modules", ".bin", isWin ? "next.cmd" : "next");
+const tsxCli = path.join(cwd, "node_modules", "tsx", "dist", "cli.mjs");
+const nextCli = path.join(cwd, "node_modules", "next", "dist", "bin", "next");
 
 if (shouldReset || !fs.existsSync(demoPgDir)) {
   console.info("[BSL demo] Preparing isolated demo database (.data/bsl-demo-pg)...");
-  const seedArgs = ["scripts/seed-demo.ts", ...(shouldReset ? ["--reset"] : [])];
-  const res = spawnSync(tsxBin, seedArgs, {
+  const seedArgs = [tsxCli, "scripts/seed-demo.ts", ...(shouldReset ? ["--reset"] : [])];
+  const res = spawnSync(process.execPath, seedArgs, {
     cwd,
     env,
     stdio: "inherit",
-    shell: isWin,
+    shell: false,
   });
   if (res.status !== 0) {
     process.exit(res.status ?? 1);
@@ -71,14 +70,14 @@ console.info("==================================================================
 console.info("");
 
 const nextArgs = isDev
-  ? ["dev", "--webpack", "-p", port, "-H", host]
-  : ["start", "-p", port, "-H", host];
+  ? [nextCli, "dev", "--webpack", "-p", port, "-H", host]
+  : [nextCli, "start", "-p", port, "-H", host];
 
-const child = spawn(nextBin, nextArgs, {
+const child = spawn(process.execPath, nextArgs, {
   cwd,
   env,
   stdio: "inherit",
-  shell: isWin,
+  shell: false,
 });
 
 child.on("exit", (code) => {

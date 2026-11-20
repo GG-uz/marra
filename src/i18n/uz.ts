@@ -182,6 +182,7 @@ export const uz: Dictionary = {
     champion: "Turnir chempioni",
     organizerLabel: "Tashkilotchi",
     formatLabel: "Format",
+    startDate: "Turnir boshlanishi",
     rosterLimits: "Tarkib talabi",
     playersUnit: "o'yinchi",
     tiebreakAlert:

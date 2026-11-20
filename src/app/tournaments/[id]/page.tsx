@@ -73,7 +73,9 @@ export default async function TournamentDetailPage({
             </dd>
           </div>
           <div className="flex flex-col gap-1">
-            <dt className="text-subtle-foreground">{t.matchPage.kickoff}</dt>
+            <dt className="text-subtle-foreground">
+              {t.tournamentsPage.startDate}
+            </dt>
             <dd className="tabular-nums-mono font-semibold text-foreground">
               {formatTashkentDate(tournament.startsAt, locale)}
             </dd>

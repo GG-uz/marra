@@ -297,8 +297,12 @@ export function TeamsPanel({
               onChange={(e) => setPlayerName(e.target.value)}
             />
           </Field>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Field label={t.dashboard.positionLabel} htmlFor="player-pos">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+            <Field
+              label={t.dashboard.positionLabel}
+              htmlFor="player-pos"
+              className="sm:col-span-6"
+            >
               <Select
                 id="player-pos"
                 value={position}
@@ -311,7 +315,11 @@ export function TeamsPanel({
                 ))}
               </Select>
             </Field>
-            <Field label={t.dashboard.jerseyLabel} htmlFor="player-num">
+            <Field
+              label={t.dashboard.jerseyLabel}
+              htmlFor="player-num"
+              className="sm:col-span-3"
+            >
               <Input
                 id="player-num"
                 type="number"
@@ -321,7 +329,11 @@ export function TeamsPanel({
                 onChange={(e) => setJerseyNumber(e.target.value)}
               />
             </Field>
-            <Field label={t.dashboard.birthYearLabel} htmlFor="player-birth-year">
+            <Field
+              label={t.dashboard.birthYearLabel}
+              htmlFor="player-birth-year"
+              className="sm:col-span-3"
+            >
               <Input
                 id="player-birth-year"
                 type="number"
