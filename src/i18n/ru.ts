@@ -264,6 +264,8 @@ export const ru = {
     profileTab: "Профиль банка",
     teamsTab: "Команды и игроки",
     applicationsTab: "Заявки на турниры",
+    playersLabel: "Игроки",
+    suspendedBanner: "Профиль банка временно приостановлен. Обратитесь к администрации BSL.",
     createTeamTitle: "Создать команду",
     addPlayerTitle: "Добавить игрока",
     applyTournamentTitle: "Подать заявку на турнир",

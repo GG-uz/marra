@@ -24,9 +24,10 @@ export async function PATCH(
         bank_id: string;
         status: string;
         organizer_id: string | null;
+        tournament_status: string;
         max_teams: number;
       }>(
-        `SELECT te.*, t.organizer_id, t.max_teams
+        `SELECT te.*, t.organizer_id, t.status AS tournament_status, t.max_teams
          FROM tournament_entries te
          JOIN tournaments t ON t.id = te.tournament_id
          WHERE te.id = $1 AND te.tournament_id = $2
@@ -37,6 +38,13 @@ export async function PATCH(
       if (!entry) throw new HttpError("Tournament entry not found", 404);
 
       assertTournamentManager(actor, entry.organizer_id);
+
+      if (
+        entry.tournament_status === "COMPLETED" ||
+        entry.tournament_status === "CANCELLED"
+      ) {
+        throw new HttpError("Cannot modify entries of a closed tournament", 409);
+      }
 
       if (input.decision === "APPROVED") {
         const approvedCountRes = await tx.query<{ cnt: string }>(

@@ -219,6 +219,28 @@ export async function withTransaction<T>(
   throw new Error("Database driver is not initialized");
 }
 
+/**
+ * Executes a transaction with PostgreSQL session context variables configured
+ * for defense-in-depth Row-Level Security (RLS) policies in 0002_rls_policies.sql.
+ */
+export async function withTenantTransaction<T>(
+  actor: { id: string; role: string; bankId: string | null } | null,
+  fn: (tx: DbClient) => Promise<T>
+): Promise<T> {
+  return withTransaction(async (tx) => {
+    await tx.query("SELECT set_config('app.current_user_id', $1, true)", [
+      actor?.id ?? "",
+    ]);
+    await tx.query("SELECT set_config('app.current_role', $1, true)", [
+      actor?.role ?? "GUEST",
+    ]);
+    await tx.query("SELECT set_config('app.current_bank_id', $1, true)", [
+      actor?.bankId ?? "",
+    ]);
+    return fn(tx);
+  });
+}
+
 export async function closeDb(): Promise<void> {
   if (dbState.pgPool) {
     await dbState.pgPool.end();

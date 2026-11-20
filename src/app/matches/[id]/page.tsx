@@ -43,9 +43,12 @@ export default async function MatchDetailPage({
             <span className="text-sm font-medium text-muted-foreground">
               {t.matchStage[match.stage]}
             </span>
-            <span className="text-sm text-subtle-foreground">
-              {match.roundName}
-            </span>
+            {match.roundName.trim().toLowerCase() !==
+            t.matchStage[match.stage].trim().toLowerCase() ? (
+              <span className="text-sm text-subtle-foreground">
+                {match.roundName}
+              </span>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">

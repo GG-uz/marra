@@ -32,6 +32,53 @@ export async function POST(
       throw new HttpError("Home and away teams must be different", 400);
     }
 
+    // Verify group belongs to this tournament
+    if (input.groupId) {
+      const grpCheck = await query<{ id: string }>(
+        "SELECT id FROM tournament_groups WHERE id = $1 AND tournament_id = $2 LIMIT 1",
+        [input.groupId, tournamentId]
+      );
+      if (grpCheck.rows.length === 0) {
+        throw new HttpError("Group does not belong to this tournament", 400);
+      }
+    }
+
+    // Verify teams are approved participants of this tournament
+    const teamIdsToCheck = [input.homeTeamId, input.awayTeamId].filter(
+      (id): id is string => Boolean(id)
+    );
+    if (teamIdsToCheck.length > 0) {
+      const entriesCheck = await query<{ team_id: string }>(
+        `SELECT team_id FROM tournament_entries
+         WHERE tournament_id = $1 AND status = 'APPROVED' AND team_id = ANY($2::uuid[])`,
+        [tournamentId, teamIdsToCheck]
+      );
+      if (entriesCheck.rows.length !== teamIdsToCheck.length) {
+        throw new HttpError(
+          "Scheduled teams must be approved participants of this tournament",
+          400
+        );
+      }
+    }
+
+    // Verify downstream bracket links belong to the SAME tournament (prevent cross-tournament bracket injection)
+    const downstreamLinks = [input.nextMatchId, input.loserNextMatchId].filter(
+      (id): id is string => Boolean(id)
+    );
+    if (downstreamLinks.length > 0) {
+      const linkCheck = await query<{ id: string }>(
+        "SELECT id FROM matches WHERE tournament_id = $1 AND id = ANY($2::uuid[])",
+        [tournamentId, downstreamLinks]
+      );
+      const uniqueLinks = new Set(downstreamLinks);
+      if (linkCheck.rows.length !== uniqueLinks.size) {
+        throw new HttpError(
+          "Linked knockout matches must belong to the same tournament",
+          400
+        );
+      }
+    }
+
     const inserted = await query<{ id: string; stage: string; round_name: string }>(
       `INSERT INTO matches (
          tournament_id, group_id, stage, round_name, match_number, bracket_slot,

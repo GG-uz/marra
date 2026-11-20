@@ -65,7 +65,7 @@ export function HeaderClient({
   return (
     <header className="sticky top-0 z-300 border-b border-border bg-background/95 backdrop-blur-sm">
       <div className="bsl-container flex min-h-[72px] items-center justify-between gap-4">
-        <div className="flex items-center gap-8 min-w-0">
+        <div className="flex items-center gap-5 xl:gap-8 min-w-0">
           <Link
             href="/"
             aria-label={t.brand.name}
@@ -94,7 +94,7 @@ export function HeaderClient({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "whitespace-nowrap rounded-[var(--radius-sm)] px-3.5 py-2 text-[15px] font-medium transition-colors duration-[120ms]",
+                    "whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-[15px] font-medium transition-colors duration-[120ms] xl:px-3.5",
                     active
                       ? "bg-surface text-foreground"
                       : "text-muted-foreground hover:bg-surface/60 hover:text-foreground"
@@ -112,7 +112,7 @@ export function HeaderClient({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-3.5 py-2 text-[15px] font-medium transition-colors duration-[120ms]",
+                    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-[15px] font-medium transition-colors duration-[120ms] xl:px-3.5",
                     active
                       ? "bg-surface-raised text-foreground"
                       : "text-muted-foreground hover:bg-surface/60 hover:text-foreground"
@@ -170,7 +170,7 @@ export function HeaderClient({
 
           {user ? (
             <div className="flex items-center gap-3">
-              <span className="max-w-[180px] truncate text-sm text-muted-foreground">
+              <span className="hidden max-w-[160px] truncate text-sm text-muted-foreground 2xl:inline">
                 {user.fullName}
               </span>
               <Button

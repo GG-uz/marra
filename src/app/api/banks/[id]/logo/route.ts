@@ -4,9 +4,9 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db/client";
 import { assertBankScope, requireAuth } from "@/lib/auth/session";
-import { validateSafeImageBytes } from "@/lib/security/upload";
+import { getBankUploadDir, validateSafeImageBytes } from "@/lib/security/upload";
 import { writeAuditLog } from "@/lib/security/audit";
-import { getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
 
 export async function POST(
@@ -18,6 +18,15 @@ export async function POST(
     const actor = await requireAuth();
     const { id } = await context.params;
     assertBankScope(actor, id);
+
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`logo-upload:${actor.id}:${ip}`, 10, 10 * 60_000);
+    if (!rl.allowed) {
+      throw new HttpError(
+        `Too many upload attempts. Retry in ${rl.retryAfterSeconds}s`,
+        429
+      );
+    }
 
     const formData = await request.formData();
     const file = formData.get("file");
@@ -31,16 +40,15 @@ export async function POST(
       throw new HttpError(validated.error, 400);
     }
 
-    const uploadDir =
-      process.env.BSL_UPLOAD_DIR ||
-      path.join(process.cwd(), "public", "uploads", "banks");
+    const uploadDir = getBankUploadDir();
     fs.mkdirSync(uploadDir, { recursive: true });
 
     const safeFileName = `${crypto.randomUUID()}.${validated.data.extension}`;
     const fullPath = path.join(uploadDir, safeFileName);
     fs.writeFileSync(fullPath, validated.data.bytes);
 
-    const publicUrl = `/uploads/banks/${safeFileName}`;
+    // Served via hardened dynamic route handler so uploads work reliably in `next start`
+    const publicUrl = `/api/uploads/banks/${safeFileName}`;
     await query(
       "UPDATE banks SET logo_url = $2, updated_at = NOW() WHERE id = $1",
       [id, publicUrl]
@@ -53,7 +61,7 @@ export async function POST(
       entityType: "bank",
       entityId: id,
       after: { logoUrl: publicUrl, format: validated.data.format },
-      ipAddress: getClientIp(request),
+      ipAddress: ip,
     });
 
     return NextResponse.json({ logoUrl: publicUrl }, { status: 201 });

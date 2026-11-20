@@ -312,6 +312,7 @@ export async function confirmMatchResultTx(params: {
       home_penalties: number | null;
       away_penalties: number | null;
       winner_team_id: string | null;
+      result_confirmed_at: string | null;
       next_match_id: string | null;
       next_match_slot: "HOME" | "AWAY" | null;
       loser_next_match_id: string | null;
@@ -348,6 +349,16 @@ export async function confirmMatchResultTx(params: {
     const homePenalties = params.homePenalties ?? null;
     const awayPenalties = params.awayPenalties ?? null;
 
+    if (
+      match.stage === "GROUP" &&
+      (homePenalties !== null || awayPenalties !== null)
+    ) {
+      throw new HttpError(
+        "Penalty shootout scores are only permitted in knockout stage matches",
+        400
+      );
+    }
+
     let winnerTeamId: string | null = null;
     let knockoutAdvance: ReturnType<typeof resolveKnockoutMatch> | null = null;
 
@@ -380,8 +391,35 @@ export async function confirmMatchResultTx(params: {
         );
       }
       winnerTeamId = knockoutAdvance.winnerTeamId;
+
+      // Guard: amending a knockout winner/loser must NOT corrupt an already LIVE or FINISHED downstream match
+      const winnerChanged =
+        match.winner_team_id !== null && match.winner_team_id !== winnerTeamId;
+      if (winnerChanged) {
+        const downstreamIds = [
+          match.next_match_id,
+          match.loser_next_match_id,
+        ].filter((id): id is string => Boolean(id));
+
+        if (downstreamIds.length > 0) {
+          const dsRes = await tx.query<{ id: string; status: MatchStatus }>(
+            "SELECT id, status FROM matches WHERE id = ANY($1::uuid[]) FOR UPDATE",
+            [downstreamIds]
+          );
+          const lockedDownstream = dsRes.rows.find(
+            (r) => r.status === "LIVE" || r.status === "FINISHED"
+          );
+          if (lockedDownstream) {
+            throw new HttpError(
+              "Cannot change knockout winner because a downstream match has already started or finished",
+              409
+            );
+          }
+        }
+      }
     }
 
+    const isAmendment = match.result_confirmed_at !== null;
     const beforeSnapshot = {
       status: match.status,
       homeScore: match.home_score,
@@ -459,7 +497,9 @@ export async function confirmMatchResultTx(params: {
       {
         actorUserId: params.actor.id,
         actorRole: params.actor.role,
-        action: "MATCH_RESULT_CONFIRMED",
+        action: isAmendment
+          ? "MATCH_RESULT_AMENDED"
+          : "MATCH_RESULT_CONFIRMED",
         entityType: "match",
         entityId: match.id,
         before: beforeSnapshot,
@@ -638,8 +678,7 @@ export async function completeTournamentTx(params: {
           placedTeamIds.add(fourthId);
         }
       } else if (semifinalMatches.length > 0) {
-        // Assign semifinal losers 3rd/4th deterministically
-        let rankSlot = 3;
+        // Without a dedicated 3rd-place playoff match, semifinal losers tie fairly at 3rd place
         for (const sf of semifinalMatches) {
           const loserId =
             sf.home_team_id === sf.winner_team_id
@@ -649,10 +688,9 @@ export async function completeTournamentTx(params: {
             placements.push({
               teamId: loserId,
               bankId: teamToBank.get(loserId)!,
-              placement: rankSlot,
+              placement: 3,
             });
             placedTeamIds.add(loserId);
-            rankSlot += 1;
           }
         }
       }
@@ -774,21 +812,32 @@ export async function updateManualTiebreakTx(params: {
   ipAddress?: string | null;
 }) {
   return withTransaction(async (tx) => {
-    const trnRes = await tx.query<{ organizer_id: string | null }>(
-      "SELECT organizer_id FROM tournaments WHERE id = $1",
+    const trnRes = await tx.query<{ organizer_id: string | null; status: string }>(
+      "SELECT organizer_id, status FROM tournaments WHERE id = $1 FOR UPDATE",
       [params.tournamentId]
     );
     const trn = trnRes.rows[0];
     if (!trn) throw new HttpError("Tournament not found", 404);
 
     assertTournamentManager(params.actor, trn.organizer_id);
+    if (trn.status === "COMPLETED" || trn.status === "CANCELLED") {
+      throw new HttpError("Cannot update tie-breakers for a closed tournament", 409);
+    }
+
+    const groupRes = await tx.query<{ id: string }>(
+      "SELECT id FROM tournament_groups WHERE id = $1 AND tournament_id = $2 LIMIT 1",
+      [params.groupId, params.tournamentId]
+    );
+    if (groupRes.rows.length === 0) {
+      throw new HttpError("Group does not belong to this tournament", 400);
+    }
 
     for (let i = 0; i < params.orderedTeamIds.length; i += 1) {
       await tx.query(
         `UPDATE group_memberships
          SET manual_tiebreak_rank = $3, updated_at = NOW()
-         WHERE group_id = $1 AND team_id = $2`,
-        [params.groupId, params.orderedTeamIds[i], i + 1]
+         WHERE group_id = $1 AND team_id = $2 AND tournament_id = $4`,
+        [params.groupId, params.orderedTeamIds[i], i + 1, params.tournamentId]
       );
     }
 

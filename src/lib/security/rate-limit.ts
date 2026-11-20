@@ -1,7 +1,9 @@
 interface Bucket {
   timestamps: number[];
+  expiresAt: number;
 }
 
+const MAX_BUCKETS = 5000;
 const buckets = new Map<string, Bucket>();
 
 export interface RateLimitResult {
@@ -10,8 +12,27 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+function pruneExpiredBuckets(now: number): void {
+  if (buckets.size < MAX_BUCKETS) return;
+  for (const [k, b] of buckets.entries()) {
+    if (b.expiresAt <= now) {
+      buckets.delete(k);
+    }
+  }
+  // Hard cap safeguard against high-cardinality IP flood
+  if (buckets.size >= MAX_BUCKETS) {
+    const overflow = buckets.size - Math.floor(MAX_BUCKETS * 0.8);
+    let removed = 0;
+    for (const k of buckets.keys()) {
+      buckets.delete(k);
+      removed += 1;
+      if (removed >= overflow) break;
+    }
+  }
+}
+
 /**
- * Sliding-window in-memory rate limiter for authentication & sensitive mutations.
+ * Bounded sliding-window in-memory rate limiter for authentication & sensitive mutations.
  */
 export function checkRateLimit(
   key: string,
@@ -19,13 +40,19 @@ export function checkRateLimit(
   windowMs: number
 ): RateLimitResult {
   const now = Date.now();
+  pruneExpiredBuckets(now);
+
   const windowStart = now - windowMs;
-  const bucket = buckets.get(key) ?? { timestamps: [] };
+  const bucket = buckets.get(key) ?? { timestamps: [], expiresAt: now + windowMs };
   bucket.timestamps = bucket.timestamps.filter((ts) => ts > windowStart);
+  bucket.expiresAt = now + windowMs;
 
   if (bucket.timestamps.length >= maxRequests) {
     const oldest = bucket.timestamps[0] ?? now;
-    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldest + windowMs - now) / 1000)
+    );
     buckets.set(key, bucket);
     return { allowed: false, remaining: 0, retryAfterSeconds };
   }

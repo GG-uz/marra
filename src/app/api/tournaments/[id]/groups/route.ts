@@ -19,13 +19,16 @@ export async function POST(
     const { id: tournamentId } = await context.params;
     const input = createGroupSchema.parse(await request.json());
 
-    const trnRes = await query<{ organizer_id: string | null }>(
-      "SELECT organizer_id FROM tournaments WHERE id = $1 LIMIT 1",
+    const trnRes = await query<{ organizer_id: string | null; status: string }>(
+      "SELECT organizer_id, status FROM tournaments WHERE id = $1 LIMIT 1",
       [tournamentId]
     );
     const trn = trnRes.rows[0];
     if (!trn) throw new HttpError("Tournament not found", 404);
     assertTournamentManager(actor, trn.organizer_id);
+    if (trn.status === "COMPLETED" || trn.status === "CANCELLED") {
+      throw new HttpError("Cannot modify groups of a closed tournament", 409);
+    }
 
     const countRes = await query<{ cnt: string }>(
       "SELECT COUNT(*)::text AS cnt FROM tournament_groups WHERE tournament_id = $1",
@@ -66,13 +69,24 @@ export async function PUT(
     const { id: tournamentId } = await context.params;
     const input = assignGroupTeamSchema.parse(await request.json());
 
-    const trnRes = await query<{ organizer_id: string | null }>(
-      "SELECT organizer_id FROM tournaments WHERE id = $1 LIMIT 1",
+    const trnRes = await query<{ organizer_id: string | null; status: string }>(
+      "SELECT organizer_id, status FROM tournaments WHERE id = $1 LIMIT 1",
       [tournamentId]
     );
     const trn = trnRes.rows[0];
     if (!trn) throw new HttpError("Tournament not found", 404);
     assertTournamentManager(actor, trn.organizer_id);
+    if (trn.status === "COMPLETED" || trn.status === "CANCELLED") {
+      throw new HttpError("Cannot modify groups of a closed tournament", 409);
+    }
+
+    const groupCheck = await query<{ id: string }>(
+      "SELECT id FROM tournament_groups WHERE id = $1 AND tournament_id = $2 LIMIT 1",
+      [input.groupId, tournamentId]
+    );
+    if (groupCheck.rows.length === 0) {
+      throw new HttpError("Group does not belong to this tournament", 400);
+    }
 
     const approvedRes = await query<{ id: string }>(
       `SELECT id FROM tournament_entries

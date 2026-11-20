@@ -28,7 +28,7 @@ describe("Security — CSRF Origin Verification", () => {
     expect(verifySameOrigin(sameOriginPost)).toBe(true);
   });
 
-  it("blocks cross-origin state-changing requests", () => {
+  it("blocks cross-origin, null-origin, cross-site fetch metadata, and cross-origin referer requests", () => {
     const evilPost = new Request("http://localhost:3000/api/teams", {
       method: "POST",
       headers: {
@@ -37,6 +37,42 @@ describe("Security — CSRF Origin Verification", () => {
       },
     });
     expect(verifySameOrigin(evilPost)).toBe(false);
+
+    const nullOriginPost = new Request("http://localhost:3000/api/teams", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin: "null",
+      },
+    });
+    expect(verifySameOrigin(nullOriginPost)).toBe(false);
+
+    const crossSiteMetaPost = new Request("http://localhost:3000/api/teams", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        "sec-fetch-site": "cross-site",
+      },
+    });
+    expect(verifySameOrigin(crossSiteMetaPost)).toBe(false);
+
+    const crossOriginRefererPost = new Request("http://localhost:3000/api/teams", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        referer: "https://attacker.example/csrf.html",
+      },
+    });
+    expect(verifySameOrigin(crossOriginRefererPost)).toBe(false);
+
+    const sameOriginRefererPost = new Request("http://localhost:3000/api/teams", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        referer: "http://localhost:3000/dashboard",
+      },
+    });
+    expect(verifySameOrigin(sameOriginRefererPost)).toBe(true);
   });
 });
 

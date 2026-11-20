@@ -1,4 +1,13 @@
+import path from "node:path";
+
 const MAX_LOGO_BYTES = 1024 * 1024; // 1 MB
+
+export function getBankUploadDir(): string {
+  return (
+    process.env.BSL_UPLOAD_DIR ||
+    path.join(process.cwd(), ".data", "uploads", "banks")
+  );
+}
 
 export type AllowedImageFormat = "png" | "jpeg" | "webp";
 

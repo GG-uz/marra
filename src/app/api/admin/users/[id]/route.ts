@@ -57,6 +57,14 @@ export async function PATCH(
       ]
     );
 
+    // Immediately revoke active sessions if deactivated or role changed
+    if (input.isActive === false || before.role_code !== input.roleCode) {
+      await query(
+        "UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL",
+        [targetUserId]
+      );
+    }
+
     await writeAuditLog({
       actorUserId: actor.id,
       actorRole: actor.role,

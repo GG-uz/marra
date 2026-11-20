@@ -10,6 +10,7 @@ import {
   completeTournamentTx,
   confirmMatchResultTx,
   reviewBankApplicationTx,
+  updateManualTiebreakTx,
 } from "@/lib/db/tournament-ops";
 import { getBankRankings, getTournamentDetail } from "@/lib/db/queries";
 import type { SessionUser } from "@/types/domain";
@@ -315,14 +316,103 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
       await query<{ id: string }>(
         `INSERT INTO matches (
            tournament_id, stage, round_name, match_number, home_team_id, away_team_id, status
-         ) VALUES ($1, 'FINAL', 'Final', 2, $2, $3, 'SCHEDULED') RETURNING id`,
-        [trnId, teamAId, teamBId]
+         ) VALUES ($1, 'FINAL', 'Final', 2, NULL, $2, 'SCHEDULED') RETURNING id`,
+        [trnId, teamBId]
       )
     ).rows[0]!.id;
 
     // Confirm group match -> standings update automatically
     await confirmMatchResultTx({
       matchId: groupMatchId,
+      homeScore: 2,
+      awayScore: 1,
+      actor: organizerA,
+    });
+
+    // Reject penalty shootout on group stage match
+    await expect(
+      confirmMatchResultTx({
+        matchId: groupMatchId,
+        homeScore: 1,
+        awayScore: 1,
+        homePenalties: 4,
+        awayPenalties: 3,
+        actor: organizerA,
+      })
+    ).rejects.toThrow(/knockout stage/i);
+
+    // Amend group match result (2:1 -> 3:0): standings must recompute cleanly without double counting
+    await confirmMatchResultTx({
+      matchId: groupMatchId,
+      homeScore: 3,
+      awayScore: 0,
+      actor: organizerA,
+    });
+    const amendedGroupDetail = await getTournamentDetail(trnId);
+    const alphaStanding = amendedGroupDetail?.groups[0]?.standings.find(
+      (s) => s.teamId === teamAId
+    );
+    expect(alphaStanding?.played).toBe(1);
+    expect(alphaStanding?.goalsFor).toBe(3);
+    expect(alphaStanding?.goalsAgainst).toBe(0);
+    expect(alphaStanding?.goalDifference).toBe(3);
+    expect(alphaStanding?.points).toBe(3);
+
+    // Create a third team (Team C) for Semifinal -> Final HOME slot so amending SF winner cleanly swaps Final HOME before Final starts
+    const bankCId = (
+      await query<{ id: string }>(
+        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+         VALUES ('Bukhara Gamma Bank', 'BGB', 'bukhara-gamma-bank', 'Bukhara', 'VERIFIED', NOW(), $1)
+         RETURNING id`,
+        [adminActor.id]
+      )
+    ).rows[0]!.id;
+    const teamCId = (
+      await query<{ id: string }>(
+        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+         VALUES ($1, $2, 'Gamma FC', 'GAM', $3) RETURNING id`,
+        [bankCId, footballId, adminActor.id]
+      )
+    ).rows[0]!.id;
+    await query(
+      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+       VALUES ($1, $2, $3, $4, 'APPROVED')`,
+      [trnId, teamCId, bankCId, adminActor.id]
+    );
+
+    const sfMatchId = (
+      await query<{ id: string }>(
+        `INSERT INTO matches (
+           tournament_id, stage, round_name, match_number,
+           home_team_id, away_team_id, status, next_match_id, next_match_slot
+         ) VALUES ($1, 'SEMIFINAL', 'SF 1', 10, $2, $3, 'SCHEDULED', $4, 'HOME')
+         RETURNING id`,
+        [trnId, teamAId, teamCId, finalMatchId]
+      )
+    ).rows[0]!.id;
+
+    // Confirm SF (Team A wins -> placed in Final HOME), then safely amend SF winner BEFORE Final starts (Team C replaces Team A in Final HOME)
+    await confirmMatchResultTx({
+      matchId: sfMatchId,
+      homeScore: 2,
+      awayScore: 0,
+      actor: organizerA,
+    });
+    await confirmMatchResultTx({
+      matchId: sfMatchId,
+      homeScore: 1,
+      awayScore: 2,
+      actor: organizerA,
+    });
+    const finalSlotAfterAmend = await query<{ home_team_id: string | null }>(
+      "SELECT home_team_id FROM matches WHERE id = $1",
+      [finalMatchId]
+    );
+    expect(finalSlotAfterAmend.rows[0]?.home_team_id).toBe(teamCId);
+
+    // Restore Team A in Final HOME slot before confirming Final
+    await confirmMatchResultTx({
+      matchId: sfMatchId,
       homeScore: 2,
       awayScore: 1,
       actor: organizerA,
@@ -348,13 +438,41 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
       actor: organizerA,
     });
 
-    // Complete tournament -> immutable ranking awards (Beta 100 pts, Alpha 70 pts)
+    // CRITICAL: Amending SF winner AFTER Final is already FINISHED must be BLOCKED (409)
+    await expect(
+      confirmMatchResultTx({
+        matchId: sfMatchId,
+        homeScore: 0,
+        awayScore: 3,
+        actor: organizerA,
+      })
+    ).rejects.toThrow(/downstream match has already started or finished/i);
+
+    // Complete tournament -> immutable ranking awards (Beta 100 pts, Alpha 70 pts, Gamma 50 pts)
     const completed = await completeTournamentTx({
       tournamentId: trnId,
       actor: organizerA,
     });
     expect(completed.championTeamId).toBe(teamBId);
-    expect(completed.awards).toHaveLength(2);
+    expect(completed.awards).toHaveLength(3);
+
+    // Amending results OR tie-breakers AFTER tournament completion must be BLOCKED (409)
+    await expect(
+      confirmMatchResultTx({
+        matchId: finalMatchId,
+        homeScore: 5,
+        awayScore: 0,
+        actor: organizerA,
+      })
+    ).rejects.toThrow(/completed tournament/i);
+    await expect(
+      updateManualTiebreakTx({
+        tournamentId: trnId,
+        groupId,
+        orderedTeamIds: [teamBId, teamAId],
+        actor: organizerA,
+      })
+    ).rejects.toThrow(/closed tournament/i);
 
     // Repeated completion prevented (409)
     await expect(
@@ -380,6 +498,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     const actions = audits.rows.map((r) => r.action);
     expect(actions).toContain("BANK_APPLICATION_APPROVED");
     expect(actions).toContain("MATCH_RESULT_CONFIRMED");
+    expect(actions).toContain("MATCH_RESULT_AMENDED");
     expect(actions).toContain("TOURNAMENT_COMPLETED_AND_RANKED");
   });
 });

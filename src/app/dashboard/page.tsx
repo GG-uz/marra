@@ -23,6 +23,19 @@ export default async function DashboardPage() {
   const data = await getBankDashboardData(user.bankId);
   if (!data.bank) redirect("/");
 
+  if (user.role === "BANK_MANAGER" && data.bank.status !== "VERIFIED") {
+    return (
+      <div className="bsl-container py-14">
+        <div
+          role="alert"
+          className="max-w-xl rounded-[var(--radius-md)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] p-6 text-base text-[var(--color-danger)]"
+        >
+          {t.dashboard.suspendedBanner}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bsl-container flex flex-col gap-8 py-12">
       <div className="flex flex-col gap-2">
@@ -45,7 +58,7 @@ export default async function DashboardPage() {
         </div>
         <div className="rounded-[var(--radius-md)] border border-border bg-surface p-5">
           <span className="text-sm text-subtle-foreground">
-            {t.tournamentsPage.playersUnit}
+            {t.dashboard.playersLabel}
           </span>
           <p className="tabular-nums-mono mt-1 font-display text-3xl font-bold text-foreground">
             {data.players.length}

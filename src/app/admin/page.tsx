@@ -27,6 +27,7 @@ export default async function AdminPage() {
 
       <AdminConsole
         applications={data.applications}
+        banks={data.banks}
         users={data.users}
         seasons={data.seasons}
         venues={data.venues}

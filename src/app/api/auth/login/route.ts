@@ -25,6 +25,18 @@ export async function POST(request: Request) {
 
     const input = loginSchema.parse(await request.json());
 
+    const emailRl = checkRateLimit(
+      `login:email:${input.email.toLowerCase()}`,
+      10,
+      5 * 60_000
+    );
+    if (!emailRl.allowed) {
+      throw new HttpError(
+        `Too many login attempts for this account. Retry in ${emailRl.retryAfterSeconds}s`,
+        429
+      );
+    }
+
     const res = await query<{
       id: string;
       email: string;

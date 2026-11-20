@@ -12,7 +12,8 @@ export async function GET(request: Request) {
     const bankId = searchParams.get("bankId");
     const params: unknown[] = [];
     const whereClause = bankId
-      ? (params.push(bankId), "WHERE t.bank_id = $1 AND t.is_active = TRUE")
+      ? (params.push(bankId),
+        "WHERE t.bank_id = $1 AND t.is_active = TRUE AND b.status = 'VERIFIED'")
       : "WHERE t.is_active = TRUE AND b.status = 'VERIFIED'";
 
     const res = await query(

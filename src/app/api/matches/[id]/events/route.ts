@@ -21,8 +21,9 @@ export async function POST(
       home_team_id: string | null;
       away_team_id: string | null;
       organizer_id: string | null;
+      tournament_status: string;
     }>(
-      `SELECT m.id, m.home_team_id, m.away_team_id, t.organizer_id
+      `SELECT m.id, m.home_team_id, m.away_team_id, t.organizer_id, t.status AS tournament_status
        FROM matches m
        JOIN tournaments t ON t.id = m.tournament_id
        WHERE m.id = $1 LIMIT 1`,
@@ -33,10 +34,31 @@ export async function POST(
     assertTournamentManager(actor, match.organizer_id);
 
     if (
+      match.tournament_status === "COMPLETED" ||
+      match.tournament_status === "CANCELLED"
+    ) {
+      throw new HttpError("Cannot add match events to a closed tournament", 409);
+    }
+
+    if (
       input.teamId !== match.home_team_id &&
       input.teamId !== match.away_team_id
     ) {
       throw new HttpError("Event team must be one of the participating teams", 400);
+    }
+
+    if (input.playerId) {
+      const playerCheck = await query<{ id: string }>(
+        `SELECT p.id
+         FROM players p
+         JOIN teams t ON t.bank_id = p.bank_id
+         WHERE p.id = $1 AND t.id = $2
+         LIMIT 1`,
+        [input.playerId, input.teamId]
+      );
+      if (playerCheck.rows.length === 0) {
+        throw new HttpError("Player does not belong to the selected team's bank", 400);
+      }
     }
 
     const inserted = await query<{ id: string }>(

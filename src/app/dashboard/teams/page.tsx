@@ -14,6 +14,9 @@ export default async function DashboardTeamsPage() {
 
   const data = await getBankDashboardData(user.bankId);
   if (!data.bank) redirect("/");
+  if (user.role === "BANK_MANAGER" && data.bank.status !== "VERIFIED") {
+    redirect("/dashboard");
+  }
 
   return (
     <div className="bsl-container flex flex-col gap-8 py-12">

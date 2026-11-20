@@ -41,19 +41,20 @@
 
 ---
 
-## 4. Phase 6 Security Scan Findings
+## 4. Phase 6 & Independent Audit Security Findings
 
-Executed static & dynamic security checks on `2026-11-20`:
+Executed static, SQL RLS, and dynamic E2E security verification on `2026-11-20`:
 
-1. **Secret & Leak Grep (`sk-`, `api_key`, `console.log`, `dangerouslySetInnerHTML` across `src/`):** `PASS` — 0 occurrences found.
+1. **Secret & Leak Grep (`sk-`, `api_key`, `console.log`, `dangerouslySetInnerHTML`, `innerHTML` across `src/`):** `PASS` — 0 occurrences found.
 2. **Parameterized SQL Enforcement:** `PASS` — 100% of PostgreSQL queries use `$1, $2` parameter placeholders; zero string interpolation of user input.
-3. **Authentication & Session Integrity:** `PASS` — `scrypt` salted password hashing (`crypto.timingSafeEqual`), 256-bit SHA-256 hashed DB sessions, `HttpOnly`, `SameSite=Lax`, `Secure` (production), explicit session revocation on logout.
-4. **CSRF & Rate Limiting:** `PASS` — verified via `tests/unit/security-and-validation.test.ts` and `tests/unit/tournament-engine.test.ts` (cross-origin mutations return `403`; threshold breaches return `429`).
-5. **Upload Hardening:** `PASS` — verified via `tests/unit/tournament-engine.test.ts` (PNG/JPEG/WebP magic bytes accepted; `<svg onload=...>` XSS payloads rejected).
-6. **RBAC & Bank Tenant Isolation (App + PostgreSQL RLS):** `PASS` — verified via `tests/integration/full-lifecycle-and-security.test.ts` (non-superuser `bsl_rls_tester` role with Bank A context blocked at PostgreSQL RLS layer from mutating Bank B's teams; unassigned Organizer B blocked with `403`; duplicate second team from same bank blocked by unique partial index `23505`) and Playwright E2E (`BANK_MANAGER` redirected off `/admin` and receives `403` on `POST /api/admin/seasons`).
+3. **Authentication & Session Integrity:** `PASS` — `scrypt` salted password hashing (`crypto.timingSafeEqual`), 256-bit SHA-256 hashed DB sessions, `HttpOnly`, `SameSite=Lax`, `Secure` (production), immediate session revocation on logout, user deactivation, role modification, and bank suspension.
+4. **CSRF & Rate Limiting (Hardened in Independent Audit):** `PASS` — `verifySameOrigin` blocks `Sec-Fetch-Site: cross-site`, `Origin: null`, cross-origin `Origin`, and cross-origin `Referer` fallback; rate limiter enforces bounded memory (max 5,000 buckets with stale eviction) and dual IP + per-email login throttling + logo upload throttling.
+5. **Upload Hardening (Hardened in Independent Audit):** `PASS` — PNG/JPEG/WebP magic bytes verified; `<svg onload=...>` rejected with `400` in both unit and live browser E2E tests; uploaded logos stored outside `public/` and served via hardened `/api/uploads/banks/[filename]` with strict UUID regex, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy: default-src 'none'`.
+6. **RBAC, Cross-Tournament Integrity & Bank Tenant Isolation:** `PASS` — verified in Vitest integration (`bsl_rls_tester` non-superuser RLS isolation, unassigned Organizer B `403`, duplicate bank entry `23505`, downstream knockout amendment lock `409`, post-completion lock `409`) AND live Playwright E2E (Bank Y blocked with `403` on Bank X's bank profile, team players, and admin endpoints; cross-tournament `groupId`/`nextMatchId`/`loserNextMatchId` injection blocked).
 7. **HTTP Security Headers (`next.config.ts`):** `PASS` — `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` applied globally.
 
-### Remaining Security Recommendations Before Real Bank Employee Onboarding
-- Verify Uzbekistan Law No. ZRU-547 personal data localization requirements and provision PostgreSQL hosting inside Uzbekistan before migrating real employee PII.
-- Replace in-memory rate limiter with Redis/Upstash or Nginx/Caddy edge rate limiting when scaling horizontally past a single Node.js instance.
-- Configure HTTPS/TLS termination and automated encrypted `pg_dump` backups per `docs/DEPLOYMENT.md`.
+### Remaining Production Security Prerequisites
+- **PostgreSQL Runtime Role for Defense-in-Depth RLS:** `0002_rls_policies.sql` policies and `withTenantTransaction` exist and pass non-superuser SQL tests, but production PostgreSQL connection strings MUST use a dedicated `NOSUPERUSER NOBYPASSRLS` application role and route tenant mutations through `withTenantTransaction` for full DB-enforced defense-in-depth alongside server-side RBAC.
+- **Uzbekistan Law No. ZRU-547 Data Localization:** Provision PostgreSQL hosting inside Uzbekistan before migrating real bank employee PII.
+- **Distributed Rate Limiting:** Replace the single-node in-memory rate limiter with Redis/Upstash or edge reverse-proxy rate limiting before horizontal multi-instance scaling.
+- **TLS & Encrypted Backups:** Configure HTTPS termination and automated encrypted `pg_dump` backups with verified restore drills per `docs/DEPLOYMENT.md`.

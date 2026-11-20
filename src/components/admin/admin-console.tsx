@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
-import type { RoleCode } from "@/types/domain";
+import type { BankStatus, RoleCode } from "@/types/domain";
 import { formatTashkentDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,7 @@ import {
 
 export function AdminConsole({
   applications,
+  banks,
   users,
   seasons,
   venues,
@@ -38,6 +39,14 @@ export function AdminConsole({
     applicant_title: string;
     status: string;
     created_at: string;
+  }[];
+  banks: {
+    id: string;
+    name: string;
+    short_name: string;
+    slug: string;
+    status: BankStatus;
+    city: string;
   }[];
   users: {
     id: string;
@@ -67,12 +76,32 @@ export function AdminConsole({
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [directBankName, setDirectBankName] = useState("");
+  const [directShortName, setDirectShortName] = useState("");
+  const [directCity, setDirectCity] = useState("Tashkent");
+  const [directRepName, setDirectRepName] = useState("");
+  const [directRepEmail, setDirectRepEmail] = useState("");
+  const [directRepPass, setDirectRepPass] = useState("");
+
   const [seasonName, setSeasonName] = useState("Сезон 2027");
   const [seasonYear, setSeasonYear] = useState("2027");
 
   const [venueName, setVenueName] = useState("");
   const [venueCity, setVenueCity] = useState("Tashkent");
   const [venueAddress, setVenueAddress] = useState("");
+
+  function applicationStatusLabel(status: string): string {
+    if (status === "APPROVED") return t.entryStatus.APPROVED;
+    if (status === "REJECTED") return t.common.rejected;
+    return t.common.pending;
+  }
+
+  function bankStatusLabel(status: BankStatus): string {
+    if (status === "VERIFIED") return t.common.verified;
+    if (status === "SUSPENDED") return t.common.suspended;
+    if (status === "REJECTED") return t.common.rejected;
+    return t.common.pending;
+  }
 
   async function apiCall(
     url: string,
@@ -171,7 +200,7 @@ export function AdminConsole({
                               : "warning"
                         }
                       >
-                        {app.status}
+                        {applicationStatusLabel(app.status)}
                       </Badge>
                     </DataTd>
                     <DataTd align="right">
@@ -220,6 +249,183 @@ export function AdminConsole({
         )}
       </section>
 
+      {/* Direct Bank Creation & Bank Registry Management */}
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const payload: Record<string, unknown> = {
+              name: directBankName,
+              shortName: directShortName,
+              city: directCity,
+            };
+            if (directRepEmail.trim() && directRepName.trim() && directRepPass) {
+              payload.representative = {
+                fullName: directRepName,
+                email: directRepEmail,
+                password: directRepPass,
+              };
+            }
+            await apiCall(
+              "/api/admin/banks",
+              "POST",
+              payload,
+              "Банк создан и верифицирован"
+            );
+            setDirectBankName("");
+            setDirectShortName("");
+            setDirectRepName("");
+            setDirectRepEmail("");
+            setDirectRepPass("");
+          }}
+          className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6 lg:col-span-5"
+        >
+          <h2 className="font-display text-xl font-bold text-foreground">
+            Создать и верифицировать банк
+          </h2>
+          <Field label={t.auth.bankName} htmlFor="adm-bank-name" required>
+            <Input
+              id="adm-bank-name"
+              value={directBankName}
+              onChange={(e) => setDirectBankName(e.target.value)}
+              required
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t.auth.shortName} htmlFor="adm-bank-short" required>
+              <Input
+                id="adm-bank-short"
+                value={directShortName}
+                onChange={(e) => setDirectShortName(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label={t.auth.city} htmlFor="adm-bank-city" required>
+              <Input
+                id="adm-bank-city"
+                value={directCity}
+                onChange={(e) => setDirectCity(e.target.value)}
+                required
+              />
+            </Field>
+          </div>
+          <Field label="ФИО представителя (необязательно)" htmlFor="adm-rep-name">
+            <Input
+              id="adm-rep-name"
+              value={directRepName}
+              onChange={(e) => setDirectRepName(e.target.value)}
+            />
+          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Email представителя" htmlFor="adm-rep-email">
+              <Input
+                id="adm-rep-email"
+                type="email"
+                value={directRepEmail}
+                onChange={(e) => setDirectRepEmail(e.target.value)}
+              />
+            </Field>
+            <Field label="Пароль (8+ символов)" htmlFor="adm-rep-pass">
+              <Input
+                id="adm-rep-pass"
+                type="password"
+                minLength={8}
+                value={directRepPass}
+                onChange={(e) => setDirectRepPass(e.target.value)}
+              />
+            </Field>
+          </div>
+          <Button type="submit" disabled={busy}>
+            {t.common.create}
+          </Button>
+        </form>
+
+        <div className="flex flex-col gap-4 lg:col-span-7">
+          <h2 className="font-display text-2xl font-bold text-foreground">
+            {t.nav.banks} ({banks.length})
+          </h2>
+          {banks.length === 0 ? (
+            <p className="text-muted-foreground">{t.common.noData}</p>
+          ) : (
+            <DataTableWrap>
+              <DataTable>
+                <thead>
+                  <tr>
+                    <DataTh>{t.nav.banks}</DataTh>
+                    <DataTh>{t.tournamentsPage.statusFilter}</DataTh>
+                    <DataTh align="right">Управление</DataTh>
+                  </tr>
+                </thead>
+                <tbody>
+                  {banks.map((b) => (
+                    <tr key={b.id}>
+                      <DataTd>
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-foreground">
+                            {b.name}
+                          </span>
+                          <span className="text-xs text-subtle-foreground">
+                            {b.short_name} / {b.city}
+                          </span>
+                        </div>
+                      </DataTd>
+                      <DataTd>
+                        <Badge
+                          variant={
+                            b.status === "VERIFIED"
+                              ? "success"
+                              : b.status === "SUSPENDED"
+                                ? "danger"
+                                : "warning"
+                          }
+                        >
+                          {bankStatusLabel(b.status)}
+                        </Badge>
+                      </DataTd>
+                      <DataTd align="right">
+                        {b.status === "VERIFIED" ? (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            disabled={busy}
+                            onClick={() =>
+                              apiCall(
+                                `/api/admin/banks/${b.id}`,
+                                "PATCH",
+                                { status: "SUSPENDED" },
+                                "Банк приостановлен"
+                              )
+                            }
+                          >
+                            Приостановить
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              apiCall(
+                                `/api/admin/banks/${b.id}`,
+                                "PATCH",
+                                { status: "VERIFIED" },
+                                "Банк верифицирован"
+                              )
+                            }
+                          >
+                            {t.common.approve}
+                          </Button>
+                        )}
+                      </DataTd>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            </DataTableWrap>
+          )}
+        </div>
+      </section>
+
       {/* Users & Roles Management */}
       <section className="flex flex-col gap-4">
         <h2 className="font-display text-2xl font-bold text-foreground">
@@ -266,7 +472,7 @@ export function AdminConsole({
                           "Роль пользователя обновлена"
                         )
                       }
-                      className="max-w-[220px]"
+                      className="min-w-[185px] max-w-[240px]"
                     >
                       {(
                         [

@@ -50,6 +50,7 @@ export default async function OrganizerPage({
       </div>
 
       <OrganizerConsole
+        key={selectedDetail?.tournament.id ?? "none"}
         tournaments={managedTournaments}
         selectedDetail={selectedDetail}
         seasons={seasons}

@@ -93,10 +93,17 @@ export function OrganizerConsole({
   const [scheduledLocal, setScheduledLocal] = useState("");
   const [nextMatchId, setNextMatchId] = useState("");
   const [nextMatchSlot, setNextMatchSlot] = useState<"HOME" | "AWAY">("HOME");
+  const [loserNextMatchId, setLoserNextMatchId] = useState("");
+  const [loserNextMatchSlot, setLoserNextMatchSlot] = useState<"HOME" | "AWAY">(
+    "HOME"
+  );
 
-  // Per-match inline score inputs
+  // Per-match inline score & event inputs
   const [scores, setScores] = useState<
     Record<string, { home: string; away: string; penH: string; penA: string }>
+  >({});
+  const [eventDrafts, setEventDrafts] = useState<
+    Record<string, { teamId: string; eventType: string; minute: string; note: string }>
   >({});
 
   async function apiCall(
@@ -561,6 +568,8 @@ export function OrganizerConsole({
                     : null,
                   nextMatchId: nextMatchId || null,
                   nextMatchSlot: nextMatchId ? nextMatchSlot : null,
+                  loserNextMatchId: loserNextMatchId || null,
+                  loserNextMatchSlot: loserNextMatchId ? loserNextMatchSlot : null,
                 },
                 "Матч добавлен в расписание"
               );
@@ -687,20 +696,52 @@ export function OrganizerConsole({
               </Field>
             </div>
 
-            {nextMatchId ? (
-              <div className="max-w-xs">
-                <Field label="Слот в следующем матче" htmlFor="m-next-slot">
+            {matchStage !== "GROUP" ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {nextMatchId ? (
+                  <Field label="Слот победителя" htmlFor="m-next-slot">
+                    <Select
+                      id="m-next-slot"
+                      value={nextMatchSlot}
+                      onChange={(e) =>
+                        setNextMatchSlot(e.target.value as "HOME" | "AWAY")
+                      }
+                    >
+                      <option value="HOME">HOME</option>
+                      <option value="AWAY">AWAY</option>
+                    </Select>
+                  </Field>
+                ) : null}
+                <Field label="Матч для проигравшего (3-е место)" htmlFor="m-loser-next">
                   <Select
-                    id="m-next-slot"
-                    value={nextMatchSlot}
-                    onChange={(e) =>
-                      setNextMatchSlot(e.target.value as "HOME" | "AWAY")
-                    }
+                    id="m-loser-next"
+                    value={loserNextMatchId}
+                    onChange={(e) => setLoserNextMatchId(e.target.value)}
                   >
-                    <option value="HOME">HOME</option>
-                    <option value="AWAY">AWAY</option>
+                    <option value="">Нет</option>
+                    {selectedDetail.matches
+                      .filter((m) => m.stage === "THIRD_PLACE")
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          #{m.matchNumber} {m.roundName}
+                        </option>
+                      ))}
                   </Select>
                 </Field>
+                {loserNextMatchId ? (
+                  <Field label="Слот проигравшего" htmlFor="m-loser-slot">
+                    <Select
+                      id="m-loser-slot"
+                      value={loserNextMatchSlot}
+                      onChange={(e) =>
+                        setLoserNextMatchSlot(e.target.value as "HOME" | "AWAY")
+                      }
+                    >
+                      <option value="HOME">HOME</option>
+                      <option value="AWAY">AWAY</option>
+                    </Select>
+                  </Field>
+                ) : null}
               </div>
             ) : null}
 
@@ -710,6 +751,72 @@ export function OrganizerConsole({
               </Button>
             </div>
           </form>
+
+          {/* Unresolved Group Tie-Breaker Controls */}
+          {selectedDetail.tournament.status !== "COMPLETED" &&
+          selectedDetail.groups.some((g) => g.hasUnresolvedTie) ? (
+            <section className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] p-6">
+              <h3 className="font-display text-xl font-bold text-[var(--color-warning)]">
+                {t.organizer.tiebreakTitle}
+              </h3>
+              {selectedDetail.groups
+                .filter((g) => g.hasUnresolvedTie)
+                .map((g) => {
+                  const tied = g.standings.filter((s) => s.needsOrganizerTiebreak);
+                  const reversed = [...tied].reverse();
+                  return (
+                    <div
+                      key={g.id}
+                      className="flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-3"
+                    >
+                      <span className="text-sm text-foreground">
+                        {g.name}: {tied.map((s) => s.teamName).join(" / ")}
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() =>
+                            apiCall(
+                              `/api/tournaments/${selectedDetail.tournament.id}/tiebreak`,
+                              "POST",
+                              {
+                                groupId: g.id,
+                                orderedTeamIds: tied.map((s) => s.teamId),
+                              },
+                              "Порядок при равенстве утверждён"
+                            )
+                          }
+                        >
+                          Выше: {tied[0]?.teamName}
+                        </Button>
+                        {reversed[0] && reversed[0].teamId !== tied[0]?.teamId ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              apiCall(
+                                `/api/tournaments/${selectedDetail.tournament.id}/tiebreak`,
+                                "POST",
+                                {
+                                  groupId: g.id,
+                                  orderedTeamIds: reversed.map((s) => s.teamId),
+                                },
+                                "Порядок при равенстве утверждён"
+                              )
+                            }
+                          >
+                            Выше: {reversed[0].teamName}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+            </section>
+          ) : null}
 
           {/* 4. Matches Result & Status Management */}
           <section className="flex flex-col gap-4">
@@ -733,9 +840,10 @@ export function OrganizerConsole({
                   return (
                     <div
                       key={m.id}
-                      className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-4 lg:flex-row lg:items-center lg:justify-between"
+                      className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-4"
                     >
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-2">
                           <MatchStatusBadge status={m.status} t={t} />
                           <span className="text-xs text-subtle-foreground">
@@ -851,9 +959,13 @@ export function OrganizerConsole({
                                   homeScore: Number(sc.home),
                                   awayScore: Number(sc.away),
                                   homePenalties:
-                                    sc.penH !== "" ? Number(sc.penH) : null,
+                                    isKnockout && sc.penH !== ""
+                                      ? Number(sc.penH)
+                                      : null,
                                   awayPenalties:
-                                    sc.penA !== "" ? Number(sc.penA) : null,
+                                    isKnockout && sc.penA !== ""
+                                      ? Number(sc.penA)
+                                      : null,
                                 },
                                 "Результат подтверждён, таблицы обновлены"
                               )
@@ -862,6 +974,116 @@ export function OrganizerConsole({
                             {t.organizer.confirmResult}
                           </Button>
                         </div>
+                      ) : null}
+                      </div>
+                      {selectedDetail.tournament.status !== "COMPLETED" &&
+                      m.homeTeamId &&
+                      m.awayTeamId ? (
+                        <details className="w-full border-t border-border/60 pt-3">
+                          <summary className="cursor-pointer text-xs font-medium text-subtle-foreground hover:text-foreground">
+                            + Добавить событие матча (гол / карточка)
+                          </summary>
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <Select
+                              aria-label="Event team"
+                              value={eventDrafts[m.id]?.teamId ?? m.homeTeamId}
+                              onChange={(e) =>
+                                setEventDrafts((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    teamId: e.target.value,
+                                    eventType: prev[m.id]?.eventType ?? "GOAL",
+                                    minute: prev[m.id]?.minute ?? "45",
+                                    note: prev[m.id]?.note ?? "",
+                                  },
+                                }))
+                              }
+                              className="w-auto min-w-[140px]"
+                            >
+                              <option value={m.homeTeamId}>
+                                {m.homeTeamName ?? "Home"}
+                              </option>
+                              <option value={m.awayTeamId}>
+                                {m.awayTeamName ?? "Away"}
+                              </option>
+                            </Select>
+                            <Select
+                              aria-label="Event type"
+                              value={eventDrafts[m.id]?.eventType ?? "GOAL"}
+                              onChange={(e) =>
+                                setEventDrafts((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    teamId: prev[m.id]?.teamId ?? m.homeTeamId!,
+                                    eventType: e.target.value,
+                                    minute: prev[m.id]?.minute ?? "45",
+                                    note: prev[m.id]?.note ?? "",
+                                  },
+                                }))
+                              }
+                              className="w-auto min-w-[150px]"
+                            >
+                              <option value="GOAL">{t.eventType.GOAL}</option>
+                              <option value="PENALTY_GOAL">
+                                {t.eventType.PENALTY_GOAL}
+                              </option>
+                              <option value="OWN_GOAL">
+                                {t.eventType.OWN_GOAL}
+                              </option>
+                              <option value="YELLOW_CARD">
+                                {t.eventType.YELLOW_CARD}
+                              </option>
+                              <option value="RED_CARD">
+                                {t.eventType.RED_CARD}
+                              </option>
+                            </Select>
+                            <Input
+                              type="number"
+                              min={0}
+                              max={150}
+                              aria-label="Minute"
+                              value={eventDrafts[m.id]?.minute ?? "45"}
+                              onChange={(e) =>
+                                setEventDrafts((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    teamId: prev[m.id]?.teamId ?? m.homeTeamId!,
+                                    eventType: prev[m.id]?.eventType ?? "GOAL",
+                                    minute: e.target.value,
+                                    note: prev[m.id]?.note ?? "",
+                                  },
+                                }))
+                              }
+                              className="w-20 text-center tabular-nums-mono"
+                            />
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => {
+                                const draft = eventDrafts[m.id] ?? {
+                                  teamId: m.homeTeamId!,
+                                  eventType: "GOAL",
+                                  minute: "45",
+                                  note: "",
+                                };
+                                apiCall(
+                                  `/api/matches/${m.id}/events`,
+                                  "POST",
+                                  {
+                                    teamId: draft.teamId,
+                                    eventType: draft.eventType,
+                                    minute: Number(draft.minute),
+                                    note: draft.note,
+                                  },
+                                  "Событие матча добавлено"
+                                );
+                              }}
+                            >
+                              {t.common.save}
+                            </Button>
+                          </div>
+                        </details>
                       ) : null}
                     </div>
                   );

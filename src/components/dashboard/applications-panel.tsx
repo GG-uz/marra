@@ -48,13 +48,25 @@ export function ApplicationsPanel({
   const router = useRouter();
   const [tournamentId, setTournamentId] = useState(openTournaments[0]?.id ?? "");
   const [teamId, setTeamId] = useState(teams[0]?.id ?? "");
+  const teamFilteredPlayers = players.filter(
+    (p) => !teamId || !p.primary_team_id || p.primary_team_id === teamId
+  );
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>(() =>
-    players.map((p) => p.id)
+    teamFilteredPlayers.map((p) => p.id)
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const selectedTournament = openTournaments.find((tr) => tr.id === tournamentId);
+
+  function handleTeamChange(nextTeamId: string) {
+    setTeamId(nextTeamId);
+    setSelectedPlayers(
+      players
+        .filter((p) => !nextTeamId || !p.primary_team_id || p.primary_team_id === nextTeamId)
+        .map((p) => p.id)
+    );
+  }
 
   function togglePlayer(id: string) {
     setSelectedPlayers((prev) =>
@@ -132,7 +144,7 @@ export function ApplicationsPanel({
             <Select
               id="app-team"
               value={teamId}
-              onChange={(e) => setTeamId(e.target.value)}
+              onChange={(e) => handleTeamChange(e.target.value)}
             >
               {teams.length === 0 ? (
                 <option value="">{t.common.noData}</option>

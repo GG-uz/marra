@@ -266,6 +266,8 @@ export const uz: Dictionary = {
     profileTab: "Bank profili",
     teamsTab: "Jamoalar va futbolchilar",
     applicationsTab: "Turnir arizalari",
+    playersLabel: "O'yinchilar",
+    suspendedBanner: "Bank profili vaqtincha to'xtatilgan. BSL ma'muriyatiga murojaat qiling.",
     createTeamTitle: "Jamoa yaratish",
     addPlayerTitle: "O'yinchi qo'shish",
     applyTournamentTitle: "Turnirga ariza berish",
