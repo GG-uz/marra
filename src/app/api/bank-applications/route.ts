@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
 import { hashPassword } from "@/lib/auth/password";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { writeAuditLog } from "@/lib/security/audit";
 import { bankApplicationSchema } from "@/lib/validation/schemas";
 import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const ip = getClientIp(request);
-    const rl = checkRateLimit(`bank-app:${ip}`, 10, 10 * 60_000);
+    const rl = await checkRateLimitAsync(`bank-app:${ip}`, 10, 10 * 60_000);
     if (!rl.allowed) {
       throw new HttpError(
         `Too many submissions. Retry in ${rl.retryAfterSeconds}s`,

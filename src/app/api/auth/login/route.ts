@@ -5,7 +5,7 @@ import {
   buildSessionCookieOptions,
   createSession,
 } from "@/lib/auth/session";
-import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { writeAuditLog } from "@/lib/security/audit";
 import { loginSchema } from "@/lib/validation/schemas";
 import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const ip = getClientIp(request);
-    const rl = checkRateLimit(`login:${ip}`, 15, 60_000);
+    const rl = await checkRateLimitAsync(`login:${ip}`, 15, 60_000);
     if (!rl.allowed) {
       throw new HttpError(
         `Too many login attempts. Retry in ${rl.retryAfterSeconds}s`,
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
     const input = loginSchema.parse(await request.json());
 
-    const emailRl = checkRateLimit(
+    const emailRl = await checkRateLimitAsync(
       `login:email:${input.email.toLowerCase()}`,
       10,
       5 * 60_000
