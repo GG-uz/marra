@@ -14,7 +14,11 @@
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed-dev.ts",
-    "db:bootstrap-admin": "tsx scripts/bootstrap-admin.ts"
+    "db:bootstrap-admin": "tsx scripts/bootstrap-admin.ts",
+    "demo:seed": "tsx scripts/seed-demo.ts",
+    "demo:reset": "tsx scripts/seed-demo.ts --reset",
+    "demo:start": "node scripts/start-demo.mjs",
+    "demo:dev": "node scripts/start-demo.mjs --dev"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.17",
