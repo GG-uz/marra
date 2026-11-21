@@ -94,7 +94,7 @@ export function handleApiError(error: unknown): NextResponse {
       {
         error: "Validation failed",
         details: error.issues.map((issue) => ({
-          path: issue.path.join("."),
+          path: issue.path.map(String).join("."),
           message: issue.message,
         })),
       },

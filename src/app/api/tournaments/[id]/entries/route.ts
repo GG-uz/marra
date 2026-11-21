@@ -4,7 +4,12 @@ import { assertBankScope, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { applyTournamentSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(
   request: Request,
@@ -14,7 +19,7 @@ export async function POST(
     assertSameOrigin(request);
     const actor = await requireRole(["BANK_MANAGER", "SUPER_ADMIN"]);
     const { id: tournamentId } = await context.params;
-    const input = applyTournamentSchema.parse(await request.json());
+    const input = applyTournamentSchema.parse(await readBoundedJson(request));
 
     const uniquePlayerIds = Array.from(new Set(input.playerIds));
 

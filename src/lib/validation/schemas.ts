@@ -256,7 +256,7 @@ export const createMatchEventSchema = z.object({
 
 export const updateTiebreakSchema = z.object({
   groupId: z.string().uuid(),
-  orderedTeamIds: z.array(z.string().uuid()).min(2),
+  orderedTeamIds: z.array(z.string().uuid()).min(2).max(64),
 });
 
 export const updateUserRoleSchema = z.object({

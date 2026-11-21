@@ -11,13 +11,23 @@ import {
   slugify,
 } from "@/lib/format";
 import {
+  acceptInvitationSchema,
+  applyTournamentSchema,
   bankApplicationSchema,
   confirmMatchResultSchema,
+  createInvitationSchema,
+  createMatchEventSchema,
+  createMatchSchema,
+  createPlayerSchema,
+  createSeasonSchema,
   createTeamSchema,
   createTournamentSchema,
+  createVenueSchema,
   isSafeHttpUrl,
   loginSchema,
+  resetPasswordSchema,
   updateBankProfileSchema,
+  updateTiebreakSchema,
   updateTournamentSchema,
 } from "@/lib/validation/schemas";
 import { verifyPassword } from "@/lib/auth/password";
@@ -342,5 +352,221 @@ describe("Mission 13 Security Hardening — XSS URLs, Host Header Injection, Bou
     expect(outageRes.status).toBe(503);
     const outageBody = await outageRes.json();
     expect(outageBody.error).not.toContain("5432");
+  });
+});
+
+describe("Mission 13.1 — Zod 4.6.7 Compatibility, Contracts & GHSA-mrhx-c7xc-m3w5 Regression Tests", () => {
+  const validUuidA = "11111111-1111-4111-8111-111111111111";
+  const validUuidB = "22222222-2222-4222-8222-222222222222";
+
+  it("rejects oversized constrained collections quickly without O(N) element issue amplification (GHSA-mrhx-c7xc-m3w5)", () => {
+    const hugeInvalidArray = Array.from({ length: 100_000 }, () => "not-a-uuid");
+
+    const t0 = performance.now();
+    const entryRes = applyTournamentSchema.safeParse({
+      teamId: validUuidA,
+      playerIds: hugeInvalidArray,
+    });
+    const entryElapsedMs = performance.now() - t0;
+
+    expect(entryRes.success).toBe(false);
+    expect(entryElapsedMs).toBeLessThan(500);
+    if (!entryRes.success) {
+      // Patched Zod 4.6.7 stops on collection size constraint rather than allocating 100k per-item issues
+      expect(entryRes.error.issues.length).toBeLessThanOrEqual(5);
+    }
+
+    const t1 = performance.now();
+    const tiebreakRes = updateTiebreakSchema.safeParse({
+      groupId: validUuidA,
+      orderedTeamIds: hugeInvalidArray,
+    });
+    const tiebreakElapsedMs = performance.now() - t1;
+
+    expect(tiebreakRes.success).toBe(false);
+    expect(tiebreakElapsedMs).toBeLessThan(500);
+    if (!tiebreakRes.success) {
+      expect(tiebreakRes.error.issues.length).toBeLessThanOrEqual(5);
+    }
+
+    // Valid bounded collections still succeed
+    expect(
+      applyTournamentSchema.safeParse({
+        teamId: validUuidA,
+        playerIds: [validUuidA, validUuidB],
+      }).success
+    ).toBe(true);
+    expect(
+      updateTiebreakSchema.safeParse({
+        groupId: validUuidA,
+        orderedTeamIds: [validUuidA, validUuidB],
+      }).success
+    ).toBe(true);
+  });
+
+  it("preserves trimming, coercion, nullable/optional handling, defaults, and tournament refinements in Zod 4", () => {
+    // Email trimming before format validation
+    const trimmedLogin = loginSchema.parse({
+      email: "  manager.tcb@bsl.uz  ",
+      password: "Password2026!",
+    });
+    expect(trimmedLogin.email).toBe("manager.tcb@bsl.uz");
+
+    // Coerced nullable/optional player numeric fields & boolean defaults
+    const playerNulls = createPlayerSchema.parse({
+      teamId: validUuidA,
+      fullName: "  Jasur Karimov  ",
+      position: "FORWARD",
+      jerseyNumber: null,
+      birthYear: null,
+    });
+    expect(playerNulls.fullName).toBe("Jasur Karimov");
+    expect(playerNulls.jerseyNumber).toBeNull();
+    expect(playerNulls.birthYear).toBeNull();
+    expect(playerNulls.isCaptain).toBe(false);
+
+    const playerCoerced = createPlayerSchema.parse({
+      teamId: validUuidA,
+      fullName: "Azizbek Alimov",
+      position: "GOALKEEPER",
+      jerseyNumber: "1",
+      birthYear: "1994",
+    });
+    expect(playerCoerced.jerseyNumber).toBe(1);
+    expect(playerCoerced.birthYear).toBe(1994);
+
+    // Optional literal empty strings preserved
+    expect(
+      createTeamSchema.safeParse({
+        name: "Capital FC",
+        shortCode: "CFC",
+        primaryColor: "",
+        captainName: "",
+      }).success
+    ).toBe(true);
+    expect(
+      createTeamSchema.safeParse({
+        name: "Capital FC",
+        shortCode: "CFC",
+        primaryColor: "not-a-hex",
+      }).success
+    ).toBe(false);
+
+    // Tournament defaults, ISO datetime parsing & exact custom refinement paths/messages
+    const tournamentDefaults = createTournamentSchema.parse({
+      seasonId: validUuidA,
+      name: "Interbank Cup 2026",
+      startsAt: "2026-06-01T10:00:00Z",
+      endsAt: "2026-06-30T18:00:00.000Z",
+    });
+    expect(tournamentDefaults.sportSlug).toBe("football");
+    expect(tournamentDefaults.format).toBe("GROUP_AND_KNOCKOUT");
+    expect(tournamentDefaults.status).toBe("REGISTRATION_OPEN");
+    expect(tournamentDefaults.maxTeams).toBe(16);
+    expect(tournamentDefaults.minRosterSize).toBe(5);
+    expect(tournamentDefaults.maxRosterSize).toBe(22);
+
+    const badRoster = createTournamentSchema.safeParse({
+      seasonId: validUuidA,
+      name: "Bad Roster Cup",
+      minRosterSize: 20,
+      maxRosterSize: 10,
+    });
+    expect(badRoster.success).toBe(false);
+    if (!badRoster.success) {
+      expect(badRoster.error.issues[0]?.path).toEqual(["minRosterSize"]);
+      expect(badRoster.error.issues[0]?.message).toBe(
+        "Minimum roster size cannot exceed maximum roster size"
+      );
+    }
+
+    const badDates = updateTournamentSchema.safeParse({
+      startsAt: "2026-07-10T10:00:00Z",
+      endsAt: "2026-07-01T10:00:00Z",
+    });
+    expect(badDates.success).toBe(false);
+    if (!badDates.success) {
+      expect(badDates.error.issues[0]?.path).toEqual(["endsAt"]);
+      expect(badDates.error.issues[0]?.message).toBe(
+        "Tournament end date cannot be earlier than start date"
+      );
+    }
+
+    // Match, event, onboarding, season & venue schemas remain intact
+    expect(
+      createMatchSchema.safeParse({
+        stage: "GROUP",
+        roundName: "Matchday 1",
+        homeTeamId: validUuidA,
+        awayTeamId: validUuidB,
+        scheduledAt: "2026-06-05T14:00:00Z",
+      }).success
+    ).toBe(true);
+    expect(
+      createMatchEventSchema.safeParse({
+        teamId: validUuidA,
+        playerId: null,
+        eventType: "GOAL",
+        minute: "45",
+        extraMinute: "2",
+      }).success
+    ).toBe(true);
+    expect(
+      createInvitationSchema.safeParse({
+        email: "  org@bsl.uz ",
+        fullName: "Organizer Test",
+        roleCode: "ORGANIZER",
+        bankId: null,
+      }).success
+    ).toBe(true);
+    expect(
+      acceptInvitationSchema.safeParse({
+        token: "a".repeat(48),
+        password: "StrongPassword2026!",
+        phone: "",
+      }).success
+    ).toBe(true);
+    expect(
+      resetPasswordSchema.safeParse({
+        token: "b".repeat(48),
+        password: "StrongPassword2026!",
+      }).success
+    ).toBe(true);
+    expect(
+      createSeasonSchema.safeParse({
+        name: "Season 2027",
+        year: "2027",
+        startsAt: "2027-03-01T00:00:00Z",
+        endsAt: "2027-12-20T23:59:59Z",
+      }).success
+    ).toBe(true);
+    expect(
+      createVenueSchema.safeParse({
+        name: "Tashkent Arena",
+        address: "Chilonzor 12",
+        capacity: null,
+      }).success
+    ).toBe(true);
+  });
+
+  it("preserves exact HTTP 400 API response contract from handleApiError(ZodError)", async () => {
+    const parsed = applyTournamentSchema.safeParse({
+      teamId: "bad-uuid",
+      playerIds: ["bad-player-uuid"],
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      const res = handleApiError(parsed.error);
+      expect(res.status).toBe(400);
+      const body = (await res.json()) as {
+        error: string;
+        details: Array<{ path: string; message: string }>;
+      };
+      expect(body.error).toBe("Validation failed");
+      expect(Array.isArray(body.details)).toBe(true);
+      expect(body.details.map((d) => d.path)).toContain("teamId");
+      expect(body.details.map((d) => d.path)).toContain("playerIds.0");
+      expect(body.details.every((d) => typeof d.message === "string" && d.message.length > 0)).toBe(true);
+    }
   });
 });
