@@ -142,7 +142,7 @@ unset MIG_PW APP_PW BKP_PW
 
 ---
 
-## Step 5 — Run Migrations (`0001`–`0005`) & Bootstrap Initial Super Admin
+## Step 5 — Run Migrations (`0001`–`0006`) & Bootstrap Initial Super Admin
 
 ```bash
 cd /opt/bsl

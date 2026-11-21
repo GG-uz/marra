@@ -29,10 +29,10 @@ Use this checklist as the formal gate before opening Bank Sports League to publi
 ## 3. PostgreSQL 16 Database & Least-Privilege Roles — **P0**
 
 - [ ] **Dedicated Database Roles (`deploy/postgres/init-roles.sql`):**
-  - [ ] `bsl_migrator` login role created with strong unique password (used exclusively via `MIGRATION_DATABASE_URL` in the `ops` Compose profile for migrations `0001`–`0005`).
+  - [ ] `bsl_migrator` login role created with strong unique password (used exclusively via `MIGRATION_DATABASE_URL` in the `ops` Compose profile for migrations `0001`–`0006`).
   - [ ] `bsl_app` login role created (inheriting `bsl_app_runtime`) with strong unique password and strictly **`NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE`**.
   - [ ] `bsl_backup_reader` read-only role created exclusively for `pg_dump` backups.
-- [ ] **Migrations Applied:** Run `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod --profile ops run --rm ops npm run db:migrate` and confirm `schema_migrations` contains `0001` through `0005`.
+- [ ] **Migrations Applied:** Run `docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod --profile ops run --rm ops npm run db:migrate` and confirm `schema_migrations` contains `0001` through `0006`.
 - [ ] **RLS Verification Query:** Confirm `SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname IN ('bsl_app', 'bsl_app_runtime');` returns `f | f` for both.
 - [ ] **Initial Super Admin Bootstrap:** Run `npm run db:bootstrap-admin` once inside the `ops` container with a unique high-entropy passphrase stored in the organization's password manager (never reuse dev/demo credentials).
 - [ ] **Runtime Connection:** Application `DATABASE_URL` points to `bsl_app`, never `postgres` or `bsl_migrator`; `BSL_AUTO_MIGRATE=false`; `BSL_PGLITE_DIR` is unset.
