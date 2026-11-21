@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ToastBanner } from "@/components/ui/toast";
 
 export function LoginForm({ t }: { t: Dictionary }) {
@@ -115,14 +116,15 @@ export function LoginForm({ t }: { t: Dictionary }) {
       </Field>
 
       <Field label={t.auth.password} htmlFor="login-password" required>
-        <Input
+        <PasswordInput
           id="login-password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          showPasswordLabel={t.auth.showPassword}
+          hidePasswordLabel={t.auth.hidePassword}
         />
       </Field>
 

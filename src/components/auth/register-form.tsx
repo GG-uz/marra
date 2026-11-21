@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ToastBanner } from "@/components/ui/toast";
 
 export function RegisterForm({ t }: { t: Dictionary }) {
@@ -200,13 +201,16 @@ export function RegisterForm({ t }: { t: Dictionary }) {
           required
           hint={t.auth.passwordHint}
         >
-          <Input
+          <PasswordInput
             id="reg-password"
-            type="password"
+            name="password"
+            autoComplete="new-password"
             minLength={8}
             required
             value={form.password}
             onChange={(e) => updateField("password", e.target.value)}
+            showPasswordLabel={t.auth.showPassword}
+            hidePasswordLabel={t.auth.hidePassword}
           />
         </Field>
       </fieldset>

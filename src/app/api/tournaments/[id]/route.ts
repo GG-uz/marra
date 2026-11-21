@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
 import { getTournamentDetail } from "@/lib/db/queries";
+import { deleteDraftTournamentTx } from "@/lib/db/tournament-ops";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { updateTournamentSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function GET(
   _request: Request,
@@ -29,7 +35,7 @@ export async function PATCH(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id } = await context.params;
-    const input = updateTournamentSchema.parse(await request.json());
+    const input = updateTournamentSchema.parse(await readBoundedJson(request));
 
     await withTenantTransaction(actor, async (tx) => {
       const scopeRes = await tx.query<{ id: string; organizer_id: string | null }>(
@@ -45,13 +51,14 @@ export async function PATCH(
         name: string;
         organizer_id: string | null;
         status: string;
+        archived_at: string | null;
         max_teams: number;
         min_roster_size: number;
         max_roster_size: number;
         starts_at: string | null;
         ends_at: string | null;
       }>(
-        `SELECT id, name, organizer_id, status, max_teams, min_roster_size, max_roster_size, starts_at, ends_at
+        `SELECT id, name, organizer_id, status, archived_at, max_teams, min_roster_size, max_roster_size, starts_at, ends_at
          FROM tournaments WHERE id = $1 FOR UPDATE`,
         [id]
       );
@@ -60,6 +67,12 @@ export async function PATCH(
 
       if (trn.status === "COMPLETED") {
         throw new HttpError("Completed tournaments cannot be altered", 409);
+      }
+      if (trn.archived_at !== null) {
+        throw new HttpError(
+          "Archived tournaments cannot be edited until restored",
+          409
+        );
       }
 
       const nextMinRoster = input.minRosterSize ?? trn.min_roster_size;
@@ -158,6 +171,30 @@ export async function PATCH(
     });
 
     return NextResponse.json({ ok: true });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    assertSameOrigin(request);
+    const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
+    const { id } = await context.params;
+
+    const result = await deleteDraftTournamentTx({
+      tournamentId: id,
+      actor,
+      ipAddress: getClientIp(request),
+    });
+
+    return NextResponse.json(
+      { ok: true, ...result },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     return handleApiError(error);
   }

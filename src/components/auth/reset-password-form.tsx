@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export function ResetPasswordForm({
   token,
@@ -94,15 +94,16 @@ export function ResetPasswordForm({
       ) : (
         <>
           <Field label={t.auth.newPassword} htmlFor="reset-password" required>
-            <Input
+            <PasswordInput
               id="reset-password"
               name="password"
-              type="password"
               autoComplete="new-password"
               minLength={8}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              showPasswordLabel={t.auth.showPassword}
+              hidePasswordLabel={t.auth.hidePassword}
             />
           </Field>
 
@@ -111,15 +112,16 @@ export function ResetPasswordForm({
             htmlFor="reset-confirm-password"
             required
           >
-            <Input
+            <PasswordInput
               id="reset-confirm-password"
               name="confirmPassword"
-              type="password"
               autoComplete="new-password"
               minLength={8}
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+              showPasswordLabel={t.auth.showPassword}
+              hidePasswordLabel={t.auth.hidePassword}
             />
           </Field>
 

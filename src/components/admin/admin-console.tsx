@@ -1,17 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type { BankStatus, RoleCode } from "@/types/domain";
+import type { TournamentListItem } from "@/lib/db/queries";
 import { formatTashkentDateTime } from "@/lib/format";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ToastBanner } from "@/components/ui/toast";
+import { TournamentStatusBadge } from "@/components/league/status-badges";
 import {
   DataTable,
   DataTableWrap,
@@ -19,9 +23,16 @@ import {
   DataTh,
 } from "@/components/ui/table";
 
+type AdminTournamentAction = {
+  type: "DELETE_DRAFT" | "CANCEL" | "ARCHIVE" | "RESTORE";
+  tournamentId: string;
+  tournamentName: string;
+};
+
 export function AdminConsole({
   applications,
   banks,
+  tournaments,
   users,
   invitations,
   seasons,
@@ -52,6 +63,7 @@ export function AdminConsole({
     status: BankStatus;
     city: string;
   }[];
+  tournaments: TournamentListItem[];
   users: {
     id: string;
     email: string;
@@ -132,6 +144,8 @@ export function AdminConsole({
     roleCode: RoleCode;
     bankId: string | null;
   } | null>(null);
+  const [tournamentActionTarget, setTournamentActionTarget] =
+    useState<AdminTournamentAction | null>(null);
 
   // Per-user bank selection draft when assigning BANK_MANAGER role
   const [userBankDrafts, setUserBankDrafts] = useState<Record<string, string>>(
@@ -155,7 +169,7 @@ export function AdminConsole({
 
   async function apiCall(
     url: string,
-    method: "POST" | "PATCH",
+    method: "POST" | "PATCH" | "DELETE",
     body: unknown,
     successMsg: string
   ): Promise<boolean> {
@@ -165,8 +179,11 @@ export function AdminConsole({
     try {
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        headers:
+          body !== undefined
+            ? { "Content-Type": "application/json" }
+            : undefined,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -401,12 +418,15 @@ export function AdminConsole({
               />
             </Field>
             <Field label={t.admin.repPasswordLabel} htmlFor="adm-rep-pass">
-              <Input
+              <PasswordInput
                 id="adm-rep-pass"
-                type="password"
+                name="representativePassword"
+                autoComplete="new-password"
                 minLength={8}
                 value={directRepPass}
                 onChange={(e) => setDirectRepPass(e.target.value)}
+                showPasswordLabel={t.auth.showPassword}
+                hidePasswordLabel={t.auth.hidePassword}
               />
             </Field>
           </div>
@@ -494,6 +514,147 @@ export function AdminConsole({
             </DataTableWrap>
           )}
         </div>
+      </section>
+
+      {/* Super Admin Tournament Management */}
+      <section className="flex flex-col gap-4">
+        <h2 className="font-display text-2xl font-bold text-foreground">
+          {t.admin.tournamentsSection} ({tournaments.length})
+        </h2>
+        {tournaments.length === 0 ? (
+          <p className="text-muted-foreground">{t.common.noData}</p>
+        ) : (
+          <DataTableWrap>
+            <DataTable>
+              <thead>
+                <tr>
+                  <DataTh>{t.rankingsPage.tournamentCol}</DataTh>
+                  <DataTh>{t.admin.organizerCol}</DataTh>
+                  <DataTh>{t.admin.statusCol}</DataTh>
+                  <DataTh align="right">{t.admin.entriesMatchesCol}</DataTh>
+                  <DataTh align="right">{t.admin.manageCol}</DataTh>
+                </tr>
+              </thead>
+              <tbody>
+                {tournaments.map((trn) => {
+                  const trnArchived = Boolean(trn.archivedAt);
+                  return (
+                    <tr key={trn.id} className="bsl-row-interactive">
+                      <DataTd>
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-foreground">
+                            {trn.name}
+                          </span>
+                          <span className="text-xs text-subtle-foreground">
+                            {trn.seasonName} / {t.tournamentFormat[trn.format]}
+                          </span>
+                        </div>
+                      </DataTd>
+                      <DataTd className="text-sm text-muted-foreground">
+                        {trn.organizerName ?? "—"}
+                      </DataTd>
+                      <DataTd>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <TournamentStatusBadge status={trn.status} t={t} />
+                          {trnArchived ? (
+                            <Badge variant="neutral">
+                              {t.organizer.archivedBadge}
+                            </Badge>
+                          ) : null}
+                        </div>
+                      </DataTd>
+                      <DataTd align="right" className="tabular-nums-mono text-xs">
+                        {trn.entriesCount} / {trn.matchesCount}
+                      </DataTd>
+                      <DataTd align="right">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Link
+                            href={`/organizer?tournament=${trn.id}`}
+                            className={buttonVariants({
+                              variant: "ghost",
+                              size: "sm",
+                            })}
+                          >
+                            {t.admin.openConsole}
+                          </Link>
+
+                          {trnArchived ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() =>
+                                setTournamentActionTarget({
+                                  type: "RESTORE",
+                                  tournamentId: trn.id,
+                                  tournamentName: trn.name,
+                                })
+                              }
+                            >
+                              {t.organizer.restoreTournament}
+                            </Button>
+                          ) : (
+                            <>
+                              {trn.status !== "COMPLETED" &&
+                              trn.status !== "CANCELLED" ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    setTournamentActionTarget({
+                                      type: "CANCEL",
+                                      tournamentId: trn.id,
+                                      tournamentName: trn.name,
+                                    })
+                                  }
+                                >
+                                  {t.organizer.cancelTournament}
+                                </Button>
+                              ) : null}
+
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  setTournamentActionTarget({
+                                    type: "ARCHIVE",
+                                    tournamentId: trn.id,
+                                    tournamentName: trn.name,
+                                  })
+                                }
+                              >
+                                {t.organizer.archiveTournament}
+                              </Button>
+
+                              {trn.canDeleteDraft ? (
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    setTournamentActionTarget({
+                                      type: "DELETE_DRAFT",
+                                      tournamentId: trn.id,
+                                      tournamentName: trn.name,
+                                    })
+                                  }
+                                >
+                                  {t.organizer.deleteDraft}
+                                </Button>
+                              ) : null}
+                            </>
+                          )}
+                        </div>
+                      </DataTd>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+          </DataTableWrap>
+        )}
       </section>
 
       {/* Users & Roles Management */}
@@ -1056,6 +1217,73 @@ export function AdminConsole({
           if (ok) setDeactivateUserTarget(null);
         }}
         onCancel={() => setDeactivateUserTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={tournamentActionTarget !== null}
+        title={
+          tournamentActionTarget?.type === "DELETE_DRAFT"
+            ? t.organizer.deleteDraftConfirmTitle
+            : tournamentActionTarget?.type === "CANCEL"
+              ? t.organizer.cancelTournamentConfirmTitle
+              : tournamentActionTarget?.type === "ARCHIVE"
+                ? t.organizer.archiveTournamentConfirmTitle
+                : t.organizer.restoreTournamentConfirmTitle
+        }
+        description={
+          tournamentActionTarget?.type === "DELETE_DRAFT"
+            ? `${tournamentActionTarget.tournamentName} — ${t.organizer.deleteDraftConfirmDesc}`
+            : tournamentActionTarget?.type === "CANCEL"
+              ? `${tournamentActionTarget.tournamentName} — ${t.organizer.cancelTournamentConfirmDesc}`
+              : tournamentActionTarget?.type === "ARCHIVE"
+                ? `${tournamentActionTarget.tournamentName} — ${t.organizer.archiveTournamentConfirmDesc}`
+                : tournamentActionTarget?.type === "RESTORE"
+                  ? `${tournamentActionTarget.tournamentName} — ${t.organizer.restoreTournamentConfirmDesc}`
+                  : ""
+        }
+        confirmLabel={
+          tournamentActionTarget?.type === "DELETE_DRAFT"
+            ? t.organizer.deleteDraft
+            : tournamentActionTarget?.type === "CANCEL"
+              ? t.organizer.cancelTournament
+              : tournamentActionTarget?.type === "ARCHIVE"
+                ? t.organizer.archiveTournament
+                : t.organizer.restoreTournament
+        }
+        cancelLabel={t.common.cancel}
+        variant={
+          tournamentActionTarget?.type === "RESTORE" ||
+          tournamentActionTarget?.type === "ARCHIVE"
+            ? "primary"
+            : "danger"
+        }
+        busy={busy}
+        onConfirm={async () => {
+          if (!tournamentActionTarget) return;
+          let ok = false;
+          if (tournamentActionTarget.type === "DELETE_DRAFT") {
+            ok = await apiCall(
+              `/api/tournaments/${tournamentActionTarget.tournamentId}`,
+              "DELETE",
+              undefined,
+              t.organizer.tournamentDeleted
+            );
+          } else {
+            const noticeMap = {
+              CANCEL: t.organizer.tournamentCancelled,
+              ARCHIVE: t.organizer.tournamentArchived,
+              RESTORE: t.organizer.tournamentRestored,
+            } as const;
+            ok = await apiCall(
+              `/api/tournaments/${tournamentActionTarget.tournamentId}/lifecycle`,
+              "POST",
+              { action: tournamentActionTarget.type },
+              noticeMap[tournamentActionTarget.type]
+            );
+          }
+          if (ok) setTournamentActionTarget(null);
+        }}
+        onCancel={() => setTournamentActionTarget(null)}
       />
     </div>
   );

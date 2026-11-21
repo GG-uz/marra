@@ -7,6 +7,7 @@ import type { Dictionary } from "@/i18n/ru";
 import type {
   MatchStage,
   MatchSummary,
+  PlayerPosition,
   TournamentFormat,
   TournamentStatus,
 } from "@/types/domain";
@@ -16,6 +17,7 @@ import type {
   TournamentListItem,
   VenueRecord,
 } from "@/lib/db/queries";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
@@ -48,9 +50,23 @@ interface SelectedTournamentPayload {
   matches: MatchSummary[];
   teamPlayers?: Record<
     string,
-    { id: string; fullName: string; jerseyNumber: number | null }[]
+    { id: string; fullName: string; jerseyNumber: number | null; position: string }[]
   >;
 }
+
+type OrganizerConfirmAction =
+  | { type: "DELETE_DRAFT" }
+  | { type: "CANCEL_TOURNAMENT" }
+  | { type: "ARCHIVE_TOURNAMENT" }
+  | { type: "RESTORE_TOURNAMENT" }
+  | { type: "REMOVE_TEAM"; entryId: string; teamName: string }
+  | {
+      type: "REMOVE_PARTICIPANT";
+      entryId: string;
+      playerId: string;
+      playerName: string;
+      teamName: string;
+    };
 
 function toLocalDateTimeInput(iso: string | null): string {
   return formatTashkentDateTimeInput(iso);
@@ -116,8 +132,10 @@ export function OrganizerConsole({
     selectedDetail?.tournament.rulesUz ?? ""
   );
 
-  // Confirmation dialog for irreversible tournament completion
+  // Confirmation dialogs for irreversible / lifecycle / removal actions
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
+  const [confirmAction, setConfirmAction] =
+    useState<OrganizerConfirmAction | null>(null);
 
   // Per-entry review note drafts
   const [entryNotes, setEntryNotes] = useState<Record<string, string>>({});
@@ -169,7 +187,7 @@ export function OrganizerConsole({
 
   async function apiCall(
     url: string,
-    method: "POST" | "PATCH" | "PUT",
+    method: "POST" | "PATCH" | "PUT" | "DELETE",
     payload?: unknown,
     successText?: string
   ) {
@@ -179,7 +197,10 @@ export function OrganizerConsole({
     try {
       const res = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers:
+          payload !== undefined
+            ? { "Content-Type": "application/json" }
+            : undefined,
         body: payload !== undefined ? JSON.stringify(payload) : undefined,
       });
       const data = await res.json().catch(() => ({}));
@@ -264,9 +285,84 @@ export function OrganizerConsole({
     }
   }
 
+  async function handleConfirmLifecycleOrRemoval() {
+    if (!selectedDetail || !confirmAction) return;
+    const trnId = selectedDetail.tournament.id;
+
+    if (confirmAction.type === "DELETE_DRAFT") {
+      const res = await apiCall(
+        `/api/tournaments/${trnId}`,
+        "DELETE",
+        undefined,
+        t.organizer.tournamentDeleted
+      );
+      setConfirmAction(null);
+      if (res) {
+        router.push("/organizer");
+      }
+      return;
+    }
+
+    if (confirmAction.type === "CANCEL_TOURNAMENT") {
+      await apiCall(
+        `/api/tournaments/${trnId}/lifecycle`,
+        "POST",
+        { action: "CANCEL" },
+        t.organizer.tournamentCancelled
+      );
+      setConfirmAction(null);
+      return;
+    }
+
+    if (confirmAction.type === "ARCHIVE_TOURNAMENT") {
+      await apiCall(
+        `/api/tournaments/${trnId}/lifecycle`,
+        "POST",
+        { action: "ARCHIVE" },
+        t.organizer.tournamentArchived
+      );
+      setConfirmAction(null);
+      return;
+    }
+
+    if (confirmAction.type === "RESTORE_TOURNAMENT") {
+      await apiCall(
+        `/api/tournaments/${trnId}/lifecycle`,
+        "POST",
+        { action: "RESTORE" },
+        t.organizer.tournamentRestored
+      );
+      setConfirmAction(null);
+      return;
+    }
+
+    if (confirmAction.type === "REMOVE_TEAM") {
+      await apiCall(
+        `/api/tournaments/${trnId}/entries/${confirmAction.entryId}`,
+        "DELETE",
+        undefined,
+        t.organizer.teamRemovedFromTournament
+      );
+      setConfirmAction(null);
+      return;
+    }
+
+    if (confirmAction.type === "REMOVE_PARTICIPANT") {
+      await apiCall(
+        `/api/tournaments/${trnId}/entries/${confirmAction.entryId}/players/${confirmAction.playerId}`,
+        "DELETE",
+        undefined,
+        t.organizer.participantRemovedFromRoster
+      );
+      setConfirmAction(null);
+    }
+  }
+
   const approvedEntries =
     selectedDetail?.entries.filter((e) => e.status === "APPROVED") ?? [];
+  const isArchived = Boolean(selectedDetail?.tournament.archivedAt);
   const isTournamentClosed =
+    isArchived ||
     selectedDetail?.tournament.status === "COMPLETED" ||
     selectedDetail?.tournament.status === "CANCELLED";
 
@@ -317,7 +413,12 @@ export function OrganizerConsole({
                         {trn.seasonName} / {t.tournamentFormat[trn.format]}
                       </span>
                     </div>
-                    <TournamentStatusBadge status={trn.status} t={t} />
+                    <div className="flex items-center gap-2">
+                      <TournamentStatusBadge status={trn.status} t={t} />
+                      {trn.archivedAt ? (
+                        <Badge variant="neutral">{t.organizer.archivedBadge}</Badge>
+                      ) : null}
+                    </div>
                   </Link>
                 );
               })}
@@ -455,55 +556,124 @@ export function OrganizerConsole({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              {selectedDetail.tournament.status !== "COMPLETED" ? (
+              {isArchived ? (
                 <>
-                  <Select
-                    aria-label={t.tournamentsPage.statusFilter}
-                    value={selectedDetail.tournament.status}
+                  <TournamentStatusBadge
+                    status={selectedDetail.tournament.status}
+                    t={t}
+                  />
+                  <Badge variant="neutral">{t.organizer.archivedBadge}</Badge>
+                  <Button
+                    variant="secondary"
                     disabled={busy}
-                    onChange={(e) =>
-                      apiCall(
-                        `/api/tournaments/${selectedDetail.tournament.id}`,
-                        "PATCH",
-                        { status: e.target.value as TournamentStatus },
-                        t.organizer.statusUpdated
-                      )
+                    onClick={() =>
+                      setConfirmAction({ type: "RESTORE_TOURNAMENT" })
                     }
-                    className="w-auto"
                   >
-                    {(
-                      [
-                        "UPCOMING",
-                        "REGISTRATION_OPEN",
-                        "REGISTRATION_CLOSED",
-                        "ACTIVE",
-                        "CANCELLED",
-                      ] as const
-                    ).map((st) => (
-                      <option key={st} value={st}>
-                        {t.tournamentStatus[st]}
-                      </option>
-                    ))}
-                  </Select>
+                    {t.organizer.restoreTournament}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  {selectedDetail.tournament.status !== "COMPLETED" ? (
+                    <>
+                      <Select
+                        aria-label={t.tournamentsPage.statusFilter}
+                        value={selectedDetail.tournament.status}
+                        disabled={busy}
+                        onChange={(e) => {
+                          const nextStatus = e.target.value as TournamentStatus;
+                          if (nextStatus === "CANCELLED") {
+                            setConfirmAction({ type: "CANCEL_TOURNAMENT" });
+                            return;
+                          }
+                          apiCall(
+                            `/api/tournaments/${selectedDetail.tournament.id}`,
+                            "PATCH",
+                            { status: nextStatus },
+                            t.organizer.statusUpdated
+                          );
+                        }}
+                        className="w-auto"
+                      >
+                        {(
+                          [
+                            "UPCOMING",
+                            "REGISTRATION_OPEN",
+                            "REGISTRATION_CLOSED",
+                            "ACTIVE",
+                            "CANCELLED",
+                          ] as const
+                        ).map((st) => (
+                          <option key={st} value={st}>
+                            {t.tournamentStatus[st]}
+                          </option>
+                        ))}
+                      </Select>
 
-                  {selectedDetail.tournament.status !== "CANCELLED" ? (
+                      {selectedDetail.tournament.status !== "CANCELLED" ? (
+                        <Button
+                          variant="primary"
+                          disabled={busy}
+                          onClick={() => setConfirmCompleteOpen(true)}
+                        >
+                          {t.organizer.completeTournament}
+                        </Button>
+                      ) : null}
+
+                      {selectedDetail.tournament.status !== "CANCELLED" ? (
+                        <Button
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() =>
+                            setConfirmAction({ type: "CANCEL_TOURNAMENT" })
+                          }
+                        >
+                          {t.organizer.cancelTournament}
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : (
+                    <TournamentStatusBadge status="COMPLETED" t={t} />
+                  )}
+
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      setConfirmAction({ type: "ARCHIVE_TOURNAMENT" })
+                    }
+                  >
+                    {t.organizer.archiveTournament}
+                  </Button>
+
+                  {selectedDetail.tournament.canDeleteDraft ? (
                     <Button
-                      variant="primary"
+                      variant="danger"
                       disabled={busy}
-                      onClick={() => setConfirmCompleteOpen(true)}
+                      onClick={() =>
+                        setConfirmAction({ type: "DELETE_DRAFT" })
+                      }
                     >
-                      {t.organizer.completeTournament}
+                      {t.organizer.deleteDraft}
                     </Button>
                   ) : null}
                 </>
-              ) : (
-                <TournamentStatusBadge status="COMPLETED" t={t} />
               )}
             </div>
           </div>
 
+          {isArchived ? (
+            <div
+              role="status"
+              className="rounded-[var(--radius-md)] border border-border-strong bg-surface-raised px-5 py-4 text-sm text-muted-foreground"
+            >
+              {t.organizer.archivedReadOnlyNotice}
+            </div>
+          ) : null}
+
           {/* Edit Tournament Parameters & Rules */}
-          {selectedDetail.tournament.status !== "COMPLETED" ? (
+          {!isArchived && selectedDetail.tournament.status !== "COMPLETED" ? (
             <details className="rounded-[var(--radius-md)] border border-border bg-surface p-5">
               <summary className="cursor-pointer font-display text-lg font-bold text-foreground hover:text-primary">
                 {t.organizer.editTournamentTitle}
@@ -714,6 +884,20 @@ export function OrganizerConsole({
                                   {t.common.reject}
                                 </Button>
                               ) : null}
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy}
+                                onClick={() =>
+                                  setConfirmAction({
+                                    type: "REMOVE_TEAM",
+                                    entryId: entry.id,
+                                    teamName: entry.teamName,
+                                  })
+                                }
+                              >
+                                {t.organizer.removeFromTournament}
+                              </Button>
                             </div>
                           ) : (
                             <span className="text-xs text-subtle-foreground">—</span>
@@ -725,6 +909,82 @@ export function OrganizerConsole({
                 </DataTable>
               </DataTableWrap>
             )}
+
+            {/* Tournament Roster Participants per Entry */}
+            {selectedDetail.entries.filter(
+              (entry) =>
+                entry.status === "APPROVED" || entry.status === "PENDING"
+            ).length > 0 ? (
+              <div className="flex flex-col gap-2">
+                {selectedDetail.entries
+                  .filter(
+                    (entry) =>
+                      entry.status === "APPROVED" || entry.status === "PENDING"
+                  )
+                  .map((entry) => {
+                    const roster =
+                      selectedDetail.teamPlayers?.[entry.teamId] ?? [];
+                    return (
+                      <details
+                        key={`roster-${entry.id}`}
+                        className="rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3"
+                      >
+                        <summary className="cursor-pointer text-sm font-semibold text-foreground hover:text-primary">
+                          {t.organizer.rosterToggle}: {entry.teamName} ({roster.length})
+                        </summary>
+                        {roster.length === 0 ? (
+                          <p className="mt-3 text-sm text-subtle-foreground">
+                            {t.organizer.noRosterPlayers}
+                          </p>
+                        ) : (
+                          <ul className="mt-3 flex flex-col divide-y divide-border/60 border-t border-border pt-2">
+                            {roster.map((player) => (
+                              <li
+                                key={player.id}
+                                className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                              >
+                                <span className="text-foreground">
+                                  <span className="tabular-nums-mono mr-2 text-subtle-foreground">
+                                    {player.jerseyNumber != null
+                                      ? `#${player.jerseyNumber}`
+                                      : "—"}
+                                  </span>
+                                  <span className="font-medium">
+                                    {player.fullName}
+                                  </span>
+                                  <span className="ml-2 text-xs text-subtle-foreground">
+                                    {t.positions[
+                                      player.position as PlayerPosition
+                                    ] ?? player.position}
+                                  </span>
+                                </span>
+                                {!isTournamentClosed ? (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      setConfirmAction({
+                                        type: "REMOVE_PARTICIPANT",
+                                        entryId: entry.id,
+                                        playerId: player.id,
+                                        playerName: player.fullName,
+                                        teamName: entry.teamName,
+                                      })
+                                    }
+                                  >
+                                    {t.organizer.removeFromRoster}
+                                  </Button>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </details>
+                    );
+                  })}
+              </div>
+            ) : null}
           </section>
 
           {/* 2. Groups & Team Assignment */}
@@ -1587,6 +1847,61 @@ export function OrganizerConsole({
         busy={busy}
         onConfirm={handleConfirmComplete}
         onCancel={() => setConfirmCompleteOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={
+          confirmAction?.type === "DELETE_DRAFT"
+            ? t.organizer.deleteDraftConfirmTitle
+            : confirmAction?.type === "CANCEL_TOURNAMENT"
+              ? t.organizer.cancelTournamentConfirmTitle
+              : confirmAction?.type === "ARCHIVE_TOURNAMENT"
+                ? t.organizer.archiveTournamentConfirmTitle
+                : confirmAction?.type === "RESTORE_TOURNAMENT"
+                  ? t.organizer.restoreTournamentConfirmTitle
+                  : confirmAction?.type === "REMOVE_TEAM"
+                    ? t.organizer.removeTeamConfirmTitle
+                    : t.organizer.removeParticipantConfirmTitle
+        }
+        description={
+          confirmAction?.type === "DELETE_DRAFT"
+            ? `${selectedDetail?.tournament.name ?? ""} — ${t.organizer.deleteDraftConfirmDesc}`
+            : confirmAction?.type === "CANCEL_TOURNAMENT"
+              ? `${selectedDetail?.tournament.name ?? ""} — ${t.organizer.cancelTournamentConfirmDesc}`
+              : confirmAction?.type === "ARCHIVE_TOURNAMENT"
+                ? `${selectedDetail?.tournament.name ?? ""} — ${t.organizer.archiveTournamentConfirmDesc}`
+                : confirmAction?.type === "RESTORE_TOURNAMENT"
+                  ? `${selectedDetail?.tournament.name ?? ""} — ${t.organizer.restoreTournamentConfirmDesc}`
+                  : confirmAction?.type === "REMOVE_TEAM"
+                    ? `${confirmAction.teamName} — ${t.organizer.removeTeamConfirmDesc}`
+                    : confirmAction?.type === "REMOVE_PARTICIPANT"
+                      ? `${confirmAction.playerName} (${confirmAction.teamName}) — ${t.organizer.removeParticipantConfirmDesc}`
+                      : ""
+        }
+        confirmLabel={
+          confirmAction?.type === "DELETE_DRAFT"
+            ? t.organizer.deleteDraft
+            : confirmAction?.type === "CANCEL_TOURNAMENT"
+              ? t.organizer.cancelTournament
+              : confirmAction?.type === "ARCHIVE_TOURNAMENT"
+                ? t.organizer.archiveTournament
+                : confirmAction?.type === "RESTORE_TOURNAMENT"
+                  ? t.organizer.restoreTournament
+                  : confirmAction?.type === "REMOVE_TEAM"
+                    ? t.organizer.removeFromTournament
+                    : t.organizer.removeFromRoster
+        }
+        cancelLabel={t.common.cancel}
+        variant={
+          confirmAction?.type === "RESTORE_TOURNAMENT" ||
+          confirmAction?.type === "ARCHIVE_TOURNAMENT"
+            ? "primary"
+            : "danger"
+        }
+        busy={busy}
+        onConfirm={handleConfirmLifecycleOrRemoval}
+        onCancel={() => setConfirmAction(null)}
       />
     </div>
   );

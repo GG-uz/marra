@@ -1078,4 +1078,179 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     });
     expect(reducedAudit.ctaDurationSec).toBeLessThanOrEqual(0.001);
   });
+
+  test("7. Mission 14.1: password visibility toggle (RU/UZ + keyboard + autofill) & tournament/team/participant safe removal and archival", async ({
+    page,
+  }) => {
+    // A. Password visibility toggle on /login (RU + keyboard + autofill preserved)
+    await page.goto("/login");
+    const loginPw = page.locator("#login-password");
+    await expect(loginPw).toHaveAttribute("type", "password");
+    await expect(loginPw).toHaveAttribute("autocomplete", "current-password");
+
+    const showLoginPwBtn = page.getByRole("button", { name: "Показать пароль" });
+    await expect(showLoginPwBtn).toHaveAttribute("aria-pressed", "false");
+    await showLoginPwBtn.click();
+    await expect(loginPw).toHaveAttribute("type", "text");
+    const hideLoginPwBtn = page.getByRole("button", { name: "Скрыть пароль" });
+    await expect(hideLoginPwBtn).toHaveAttribute("aria-pressed", "true");
+
+    // Keyboard activation toggles back without submitting the form
+    await hideLoginPwBtn.focus();
+    await page.keyboard.press("Enter");
+    await expect(loginPw).toHaveAttribute("type", "password");
+    await expect(page).toHaveURL(/\/login/);
+
+    // B. Switch to UZ (Law O'RQ-1184) and verify accessible Uzbek toggle labels on /register
+    await page.getByRole("button", { name: "UZ", exact: true }).click();
+    await page.waitForTimeout(300);
+    await page.goto("/register");
+    const regPw = page.locator("#reg-password");
+    await expect(regPw).toHaveAttribute("type", "password");
+    await expect(regPw).toHaveAttribute("autocomplete", "new-password");
+    const uzShowBtn = page.getByRole("button", { name: "Parolni körsatiş" });
+    await uzShowBtn.click();
+    await expect(regPw).toHaveAttribute("type", "text");
+    await expect(
+      page.getByRole("button", { name: "Parolni yaşiriş" })
+    ).toBeVisible();
+
+    // Switch back to RU for Russian console assertions
+    await page.getByRole("button", { name: "RU", exact: true }).click();
+    await page.waitForTimeout(300);
+
+    // C. Organizer: delete clean draft tournament via explicit ConfirmDialog
+    await signIn(page, "organizer@bsl-dev.example", "BslDemo2026!");
+    await page.goto("/organizer");
+
+    // Organizer cannot deactivate users on admin endpoint (403)
+    const orgDeactStatus = await page.evaluate(async () => {
+      const res = await fetch("/api/admin/users/11111111-1111-4111-8111-111111111111", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roleCode: "GUEST", isActive: false }),
+      });
+      return res.status;
+    });
+    expect(orgDeactStatus).toBe(403);
+
+    const draftName = `M14.1 Draft Cup ${Date.now().toString(36)}`;
+    await page.fill("#org-trn-name", draftName);
+    await page.locator("form").first().getByRole("button", { name: "Создать" }).click();
+    await expect(page.getByRole("heading", { name: draftName })).toBeVisible({
+      timeout: 10000,
+    });
+
+    await page.getByRole("button", { name: "Удалить черновик" }).click();
+    const deleteDialog = page.getByRole("dialog");
+    await expect(deleteDialog).toContainText(
+      "Вы действительно хотите удалить этот турнир? Это действие нельзя отменить."
+    );
+    await deleteDialog.getByRole("button", { name: "Удалить черновик" }).click();
+    await expect(page.getByRole("heading", { name: draftName })).toHaveCount(0, {
+      timeout: 10000,
+    });
+
+    // D. Organizer: create a tournament with a team entry (6 players), remove 1 player from roster, remove team, archive & restore
+    const managedName = `M14.1 Managed Cup ${Date.now().toString(36)}`;
+    await page.fill("#org-trn-name", managedName);
+    await page.fill("#org-min-roster", "5");
+    await page.locator("form").first().getByRole("button", { name: "Создать" }).click();
+    await expect(page.getByRole("heading", { name: managedName })).toBeVisible({
+      timeout: 10000,
+    });
+    const managedUrl = page.url();
+    const managedId = new URL(managedUrl).searchParams.get("tournament")!;
+    expect(managedId).toBeTruthy();
+
+    // Sign in as TCB Bank Manager and submit 6 players to this tournament
+    await signOut(page);
+    await signIn(page, "manager.tcb@bsl-dev.example", "BslDemo2026!");
+    const submitResult = await page.evaluate(async (tournamentId) => {
+      const me = await (await fetch("/api/auth/me")).json();
+      const teamsData = await (await fetch(`/api/teams?bankId=${me.user.bankId}`)).json();
+      const teamId = teamsData.teams[0].id;
+      const playersData = await (await fetch(`/api/players?teamId=${teamId}`)).json();
+      const playerIds = playersData.players
+        .slice(0, 6)
+        .map((p: { id: string }) => p.id);
+      const res = await fetch(`/api/tournaments/${tournamentId}/entries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teamId, playerIds }),
+      });
+      return { status: res.status, count: playerIds.length };
+    }, managedId);
+    expect(submitResult.status).toBe(201);
+    expect(submitResult.count).toBe(6);
+
+    // Organizer approves entry, opens roster, removes 1 participant (6 -> 5), then removes team from tournament, then archives & restores
+    await signOut(page);
+    await signIn(page, "organizer@bsl-dev.example", "BslDemo2026!");
+    await page.goto(`/organizer?tournament=${managedId}`);
+
+    await page.getByRole("button", { name: "Одобрить" }).first().click();
+    await expect(page.getByText("Команда допущена к турниру.")).toBeVisible({
+      timeout: 10000,
+    });
+
+    // Draft delete button must NOT appear while tournament has entries
+    await expect(page.getByRole("button", { name: "Удалить черновик" })).toHaveCount(0);
+
+    // Open roster details and remove 1 participant (6 -> 5)
+    const rosterSummary = page.locator("details summary", {
+      hasText: "Состав заявки:",
+    }).first();
+    await rosterSummary.click();
+    await page.getByRole("button", { name: "Убрать из состава" }).first().click();
+    const removePlayerDialog = page.getByRole("dialog");
+    await expect(removePlayerDialog).toBeVisible();
+    await removePlayerDialog.getByRole("button", { name: "Убрать из состава" }).click();
+    await expect(
+      page.getByText("Игрок исключён из турнирного состава.")
+    ).toBeVisible({ timeout: 10000 });
+    await expect(rosterSummary).toContainText("(5)");
+
+    // Remove team from tournament via ConfirmDialog
+    await page.getByRole("button", { name: "Убрать из турнира" }).first().click();
+    const removeTeamDialog = page.getByRole("dialog");
+    await expect(removeTeamDialog).toContainText("Профиль банка");
+    await removeTeamDialog.getByRole("button", { name: "Убрать из турнира" }).click();
+    await expect(page.getByText("Команда снята с турнира.")).toBeVisible({
+      timeout: 10000,
+    });
+
+    // Archive tournament via accurate non-destructive ConfirmDialog
+    await page.getByRole("button", { name: "В архив" }).click();
+    const archiveDialog = page.getByRole("dialog");
+    await expect(archiveDialog).toContainText("НЕ удалён");
+    await archiveDialog.getByRole("button", { name: "В архив" }).click();
+    await expect(page.getByText("Турнир перенесён в архив.", { exact: false })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByRole("button", { name: "Восстановить" })).toBeVisible();
+
+    // E. Super Admin sees tournament management section + password visibility on /admin, restores archived tournament & checks invite password toggle
+    await signOut(page);
+    await signIn(page, "admin@bsl-dev.example", "BslDemo2026!");
+    await page.goto("/admin");
+
+    await expect(page.getByRole("heading", { name: /Управление турнирами/i })).toBeVisible();
+
+    // Verify adm-rep-pass password visibility toggle on /admin
+    const adminRepPw = page.locator("#adm-rep-pass");
+    await expect(adminRepPw).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Показать пароль" }).first().click();
+    await expect(adminRepPw).toHaveAttribute("type", "text");
+
+    // Restore the archived tournament right from /admin
+    const adminTrnRow = page.locator("tr", { hasText: managedName });
+    await expect(adminTrnRow).toBeVisible();
+    await adminTrnRow.getByRole("button", { name: "Восстановить" }).click();
+    const restoreDialog = page.getByRole("dialog");
+    await restoreDialog.getByRole("button", { name: "Восстановить" }).click();
+    await expect(page.getByText("Турнир восстановлен из архива.")).toBeVisible({
+      timeout: 10000,
+    });
+  });
 });

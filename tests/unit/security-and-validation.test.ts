@@ -26,6 +26,7 @@ import {
   isSafeHttpUrl,
   loginSchema,
   resetPasswordSchema,
+  tournamentLifecycleSchema,
   updateBankProfileSchema,
   updateTiebreakSchema,
   updateTournamentSchema,
@@ -568,5 +569,19 @@ describe("Mission 13.1 — Zod 4.6.7 Compatibility, Contracts & GHSA-mrhx-c7xc-m
       expect(body.details.map((d) => d.path)).toContain("playerIds.0");
       expect(body.details.every((d) => typeof d.message === "string" && d.message.length > 0)).toBe(true);
     }
+
+    // Mission 14.1 tournamentLifecycleSchema validation
+    expect(
+      tournamentLifecycleSchema.safeParse({ action: "ARCHIVE", reason: "Season ended" }).success
+    ).toBe(true);
+    expect(
+      tournamentLifecycleSchema.safeParse({ action: "CANCEL" }).success
+    ).toBe(true);
+    expect(
+      tournamentLifecycleSchema.safeParse({ action: "RESTORE" }).success
+    ).toBe(true);
+    expect(
+      tournamentLifecycleSchema.safeParse({ action: "DROP_ALL" }).success
+    ).toBe(false);
   });
 });

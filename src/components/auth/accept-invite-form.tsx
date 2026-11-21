@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export function AcceptInviteForm({
   token,
@@ -112,15 +113,16 @@ export function AcceptInviteForm({
       ) : null}
 
       <Field label={t.auth.newPassword} htmlFor="invite-password" required>
-        <Input
+        <PasswordInput
           id="invite-password"
           name="password"
-          type="password"
           autoComplete="new-password"
           minLength={8}
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          showPasswordLabel={t.auth.showPassword}
+          hidePasswordLabel={t.auth.hidePassword}
         />
       </Field>
 
@@ -129,15 +131,16 @@ export function AcceptInviteForm({
         htmlFor="invite-confirm-password"
         required
       >
-        <Input
+        <PasswordInput
           id="invite-confirm-password"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           minLength={8}
           required
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
+          showPasswordLabel={t.auth.showPassword}
+          hidePasswordLabel={t.auth.hidePassword}
         />
       </Field>
 

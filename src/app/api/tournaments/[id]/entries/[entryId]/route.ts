@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
+import { removeTeamFromTournamentTx } from "@/lib/db/tournament-ops";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { reviewEntrySchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function PATCH(
   request: Request,
@@ -14,7 +20,7 @@ export async function PATCH(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id: tournamentId, entryId } = await context.params;
-    const input = reviewEntrySchema.parse(await request.json());
+    const input = reviewEntrySchema.parse(await readBoundedJson(request));
 
     const result = await withTenantTransaction(actor, async (tx) => {
       const trnScopeRes = await tx.query<{ organizer_id: string | null }>(
@@ -33,9 +39,11 @@ export async function PATCH(
         status: string;
         organizer_id: string | null;
         tournament_status: string;
+        tournament_archived_at: string | null;
         max_teams: number;
       }>(
-        `SELECT te.*, t.organizer_id, t.status AS tournament_status, t.max_teams
+        `SELECT te.*, t.organizer_id, t.status AS tournament_status,
+                t.archived_at AS tournament_archived_at, t.max_teams
          FROM tournament_entries te
          JOIN tournaments t ON t.id = te.tournament_id
          WHERE te.id = $1 AND te.tournament_id = $2
@@ -49,7 +57,16 @@ export async function PATCH(
         entry.tournament_status === "COMPLETED" ||
         entry.tournament_status === "CANCELLED"
       ) {
-        throw new HttpError("Cannot modify entries of a closed tournament", 409);
+        throw new HttpError(
+          "Cannot modify entries of a closed tournament",
+          409
+        );
+      }
+      if (entry.tournament_archived_at !== null) {
+        throw new HttpError(
+          "Cannot modify entries of an archived tournament until restored",
+          409
+        );
       }
 
       if (input.decision === "APPROVED") {
@@ -90,6 +107,31 @@ export async function PATCH(
     });
 
     return NextResponse.json({ entry: result });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string; entryId: string }> }
+) {
+  try {
+    assertSameOrigin(request);
+    const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
+    const { id: tournamentId, entryId } = await context.params;
+
+    const result = await removeTeamFromTournamentTx({
+      tournamentId,
+      entryId,
+      actor,
+      ipAddress: getClientIp(request),
+    });
+
+    return NextResponse.json(
+      { ok: true, ...result },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     return handleApiError(error);
   }

@@ -5,6 +5,7 @@ import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTournamentDetail } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { TournamentStatusBadge } from "@/components/league/status-badges";
 import { StandingsTable } from "@/components/league/standings-table";
@@ -33,6 +34,7 @@ export default async function TournamentDetailPage({
   const canApplyFromBank =
     user?.role === "BANK_MANAGER" &&
     Boolean(user.bankId) &&
+    !tournament.archivedAt &&
     tournament.status === "REGISTRATION_OPEN";
 
   return (
@@ -41,6 +43,9 @@ export default async function TournamentDetailPage({
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex items-center gap-1.5">
             <TournamentStatusBadge status={tournament.status} t={t} />
+            {tournament.archivedAt ? (
+              <Badge variant="neutral">{t.organizer.archivedBadge}</Badge>
+            ) : null}
             <Tooltip
               content={t.tooltips.tournamentStatus}
               label={t.tournamentsPage.statusFilter}

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getAdminOverviewData } from "@/lib/db/queries";
+import { getAdminOverviewData, listTournaments } from "@/lib/db/queries";
 import { AdminConsole } from "@/components/admin/admin-console";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,10 @@ export default async function AdminPage() {
   if (!user) redirect("/login");
   if (user.role !== "SUPER_ADMIN") redirect("/dashboard");
 
-  const data = await getAdminOverviewData(user);
+  const [data, tournaments] = await Promise.all([
+    getAdminOverviewData(user),
+    listTournaments({ includeArchived: true }),
+  ]);
 
   return (
     <div className="bsl-container flex flex-col gap-8 py-12">
@@ -28,6 +31,7 @@ export default async function AdminPage() {
       <AdminConsole
         applications={data.applications}
         banks={data.banks}
+        tournaments={tournaments}
         users={data.users}
         invitations={data.invitations}
         seasons={data.seasons}

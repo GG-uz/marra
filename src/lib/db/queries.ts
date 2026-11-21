@@ -61,11 +61,17 @@ export interface TournamentListItem {
   startsAt: string | null;
   endsAt: string | null;
   approvedTeamsCount: number;
+  entriesCount: number;
+  matchesCount: number;
+  awardsCount: number;
+  canDeleteDraft: boolean;
   championTeamId: string | null;
   championTeamName: string | null;
   championBankName: string | null;
   rankingPolicy: RankingPolicy;
   completedAt: string | null;
+  archivedAt: string | null;
+  archiveReason: string | null;
 }
 
 export interface GroupWithStandings {
@@ -370,10 +376,14 @@ export async function listTournaments(filters?: {
   sportSlug?: string;
   status?: string;
   seasonSlug?: string;
+  includeArchived?: boolean;
 }): Promise<TournamentListItem[]> {
   const conditions: string[] = [];
   const params: unknown[] = [];
 
+  if (!filters?.includeArchived) {
+    conditions.push(`t.archived_at IS NULL`);
+  }
   if (filters?.sportSlug && filters.sportSlug !== "all") {
     params.push(filters.sportSlug);
     conditions.push(`sp.slug = $${params.length}`);
@@ -415,11 +425,16 @@ export async function listTournaments(filters?: {
     starts_at: string | null;
     ends_at: string | null;
     approved_teams_count: string;
+    entries_count: string;
+    matches_count: string;
+    awards_count: string;
     champion_team_id: string | null;
     champion_team_name: string | null;
     champion_bank_name: string | null;
     ranking_policy_json: Partial<RankingPolicy> | null;
     completed_at: string | null;
+    archived_at: string | null;
+    archive_reason: string | null;
   }>(
     `SELECT
        t.id, t.season_id, sea.name AS season_name, sea.slug AS season_slug,
@@ -428,8 +443,12 @@ export async function listTournaments(filters?: {
        t.name, t.slug, t.description_ru, t.description_uz, t.rules_ru, t.rules_uz,
        t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
        t.starts_at, t.ends_at, t.ranking_policy_json, t.completed_at,
+       t.archived_at, t.archive_reason,
        t.champion_team_id, ct.name AS champion_team_name, cb.name AS champion_bank_name,
-       (SELECT COUNT(*)::text FROM tournament_entries te WHERE te.tournament_id = t.id AND te.status = 'APPROVED') AS approved_teams_count
+       (SELECT COUNT(*)::text FROM tournament_entries te WHERE te.tournament_id = t.id AND te.status = 'APPROVED') AS approved_teams_count,
+       (SELECT COUNT(*)::text FROM tournament_entries te WHERE te.tournament_id = t.id) AS entries_count,
+       (SELECT COUNT(*)::text FROM matches m WHERE m.tournament_id = t.id) AS matches_count,
+       (SELECT COUNT(*)::text FROM ranking_awards ra WHERE ra.tournament_id = t.id) AS awards_count
      FROM tournaments t
      JOIN seasons sea ON sea.id = t.season_id
      JOIN sports sp ON sp.id = t.sport_id
@@ -438,6 +457,7 @@ export async function listTournaments(filters?: {
      LEFT JOIN banks cb ON cb.id = ct.bank_id
      ${whereSql}
      ORDER BY
+       CASE WHEN t.archived_at IS NOT NULL THEN 1 ELSE 0 END ASC,
        CASE t.status
          WHEN 'ACTIVE' THEN 1
          WHEN 'REGISTRATION_OPEN' THEN 2
@@ -451,37 +471,56 @@ export async function listTournaments(filters?: {
     params
   );
 
-  return res.rows.map((r) => ({
-    id: r.id,
-    seasonId: r.season_id,
-    seasonName: r.season_name,
-    seasonSlug: r.season_slug,
-    sportId: r.sport_id,
-    sportSlug: r.sport_slug,
-    sportNameRu: r.sport_name_ru,
-    sportNameUz: r.sport_name_uz,
-    organizerId: r.organizer_id,
-    organizerName: r.organizer_name,
-    name: r.name,
-    slug: r.slug,
-    descriptionRu: r.description_ru,
-    descriptionUz: r.description_uz,
-    rulesRu: r.rules_ru,
-    rulesUz: r.rules_uz,
-    format: r.format,
-    status: r.status,
-    maxTeams: r.max_teams,
-    minRosterSize: r.min_roster_size,
-    maxRosterSize: r.max_roster_size,
-    startsAt: r.starts_at ? new Date(r.starts_at).toISOString() : null,
-    endsAt: r.ends_at ? new Date(r.ends_at).toISOString() : null,
-    approvedTeamsCount: Number(r.approved_teams_count),
-    championTeamId: r.champion_team_id,
-    championTeamName: r.champion_team_name,
-    championBankName: r.champion_bank_name,
-    rankingPolicy: normalizeRankingPolicy(r.ranking_policy_json),
-    completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : null,
-  }));
+  return res.rows.map((r) => {
+    const entriesCount = Number(r.entries_count);
+    const matchesCount = Number(r.matches_count);
+    const awardsCount = Number(r.awards_count);
+    const archivedAt = r.archived_at ? new Date(r.archived_at).toISOString() : null;
+    const canDeleteDraft =
+      archivedAt === null &&
+      (r.status === "UPCOMING" || r.status === "REGISTRATION_OPEN") &&
+      entriesCount === 0 &&
+      matchesCount === 0 &&
+      awardsCount === 0;
+
+    return {
+      id: r.id,
+      seasonId: r.season_id,
+      seasonName: r.season_name,
+      seasonSlug: r.season_slug,
+      sportId: r.sport_id,
+      sportSlug: r.sport_slug,
+      sportNameRu: r.sport_name_ru,
+      sportNameUz: r.sport_name_uz,
+      organizerId: r.organizer_id,
+      organizerName: r.organizer_name,
+      name: r.name,
+      slug: r.slug,
+      descriptionRu: r.description_ru,
+      descriptionUz: r.description_uz,
+      rulesRu: r.rules_ru,
+      rulesUz: r.rules_uz,
+      format: r.format,
+      status: r.status,
+      maxTeams: r.max_teams,
+      minRosterSize: r.min_roster_size,
+      maxRosterSize: r.max_roster_size,
+      startsAt: r.starts_at ? new Date(r.starts_at).toISOString() : null,
+      endsAt: r.ends_at ? new Date(r.ends_at).toISOString() : null,
+      approvedTeamsCount: Number(r.approved_teams_count),
+      entriesCount,
+      matchesCount,
+      awardsCount,
+      canDeleteDraft,
+      championTeamId: r.champion_team_id,
+      championTeamName: r.champion_team_name,
+      championBankName: r.champion_bank_name,
+      rankingPolicy: normalizeRankingPolicy(r.ranking_policy_json),
+      completedAt: r.completed_at ? new Date(r.completed_at).toISOString() : null,
+      archivedAt,
+      archiveReason: r.archive_reason,
+    };
+  });
 }
 
 export async function getTournamentDetail(
@@ -524,6 +563,8 @@ export async function getTournamentDetail(
       champion_bank_name: string | null;
       champion_bank_slug: string | null;
       completed_at: string | null;
+      archived_at: string | null;
+      archive_reason: string | null;
     }>(
       `SELECT
          t.id, t.season_id, sea.name AS season_name, sea.slug AS season_slug,
@@ -532,6 +573,7 @@ export async function getTournamentDetail(
          t.name, t.slug, t.description_ru, t.description_uz, t.rules_ru, t.rules_uz,
          t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
          t.starts_at, t.ends_at, t.ranking_policy_json, t.completed_at,
+         t.archived_at, t.archive_reason,
          t.champion_team_id, ct.name AS champion_team_name,
          cb.name AS champion_bank_name, cb.slug AS champion_bank_slug
        FROM tournaments t
@@ -691,7 +733,12 @@ export async function getTournamentDetail(
 
     const teamPlayers: Record<
       string,
-      { id: string; fullName: string; jerseyNumber: number | null }[]
+      {
+        id: string;
+        fullName: string;
+        jerseyNumber: number | null;
+        position: string;
+      }[]
     > = {};
     if (actor?.role === "ORGANIZER" || actor?.role === "SUPER_ADMIN") {
       const rosterRes = await tx.query<{
@@ -699,9 +746,11 @@ export async function getTournamentDetail(
         player_id: string;
         full_name: string;
         jersey_number: number | null;
+        position: string;
       }>(
         `SELECT tr.team_id, p.id AS player_id, p.full_name,
-                COALESCE(tr.jersey_number, p.jersey_number) AS jersey_number
+                COALESCE(tr.jersey_number, p.jersey_number) AS jersey_number,
+                COALESCE(tr.position, p.position) AS position
          FROM team_rosters tr
          JOIN players p ON p.id = tr.player_id
          WHERE tr.tournament_id = $1 AND tr.status = 'ACTIVE'
@@ -714,6 +763,7 @@ export async function getTournamentDetail(
           id: r.player_id,
           fullName: r.full_name,
           jerseyNumber: r.jersey_number,
+          position: r.position,
         });
       }
     }
@@ -824,6 +874,15 @@ export async function getTournamentDetail(
         endsAt: row.ends_at ? new Date(row.ends_at).toISOString() : null,
         approvedTeamsCount: entriesRes.rows.filter((e) => e.status === "APPROVED")
           .length,
+        entriesCount: entriesRes.rows.length,
+        matchesCount: matches.length,
+        awardsCount: awardsRes.rows.length,
+        canDeleteDraft:
+          !row.archived_at &&
+          (row.status === "UPCOMING" || row.status === "REGISTRATION_OPEN") &&
+          entriesRes.rows.length === 0 &&
+          matches.length === 0 &&
+          awardsRes.rows.length === 0,
         championTeamId: row.champion_team_id,
         championTeamName: row.champion_team_name,
         championBankName: row.champion_bank_name,
@@ -832,6 +891,10 @@ export async function getTournamentDetail(
         completedAt: row.completed_at
           ? new Date(row.completed_at).toISOString()
           : null,
+        archivedAt: row.archived_at
+          ? new Date(row.archived_at).toISOString()
+          : null,
+        archiveReason: row.archive_reason,
       },
       entries: entriesRes.rows.map((e) => ({
         id: e.id,
@@ -1361,7 +1424,7 @@ export async function getBankDashboardData(
       `SELECT t.id, t.name, sp.slug AS sport_slug, t.min_roster_size, t.max_roster_size, t.status
        FROM tournaments t
        JOIN sports sp ON sp.id = t.sport_id
-       WHERE t.status = 'REGISTRATION_OPEN'
+       WHERE t.status = 'REGISTRATION_OPEN' AND t.archived_at IS NULL
        ORDER BY t.starts_at ASC NULLS LAST`
     );
 

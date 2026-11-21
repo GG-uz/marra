@@ -27,7 +27,7 @@ export default async function OrganizerPage({
   }
 
   const [allTournaments, seasons, venues] = await Promise.all([
-    listTournaments(),
+    listTournaments({ includeArchived: true }),
     listSeasons(),
     listVenues(),
   ]);

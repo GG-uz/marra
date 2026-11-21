@@ -302,3 +302,8 @@ export const createVenueSchema = z.object({
   surfaceType: z.string().trim().max(60).default("artificial_turf"),
   capacity: z.coerce.number().int().min(0).max(100000).nullable().optional(),
 });
+
+export const tournamentLifecycleSchema = z.object({
+  action: z.enum(["CANCEL", "ARCHIVE", "RESTORE"]),
+  reason: z.string().trim().max(300).optional().or(z.literal("")),
+});

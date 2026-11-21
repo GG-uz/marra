@@ -28,16 +28,17 @@ export async function POST(
         id: string;
         sport_id: string;
         status: string;
+        archived_at: string | null;
         min_roster_size: number;
         max_roster_size: number;
         max_teams: number;
       }>(
-        "SELECT id, sport_id, status, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 LIMIT 1",
+        "SELECT id, sport_id, status, archived_at, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 LIMIT 1",
         [tournamentId]
       );
       const trn = trnRes.rows[0];
       if (!trn) throw new HttpError("Tournament not found", 404);
-      if (trn.status !== "REGISTRATION_OPEN") {
+      if (trn.archived_at !== null || trn.status !== "REGISTRATION_OPEN") {
         throw new HttpError("Registration is not open for this tournament", 409);
       }
 
