@@ -85,9 +85,11 @@ Use this checklist as the formal gate before opening Bank Sports League to publi
   - `Permissions-Policy`
 - [ ] **P0 — Cookie Audit:** Confirm `Set-Cookie: bsl_session=...` on HTTPS login includes `HttpOnly; Secure; SameSite=Lax` and `Cache-Control: no-store`.
 - [ ] **P0 — Negative Smoke Probes:** Verify cross-origin `POST /api/auth/login` returns `403`, >64 KB JSON body returns `413`, `javascript:` URL in bank application returns `400`, and unauthenticated `GET /api/players` returns `401`.
-- [ ] **P1 — Scheduled Dependency Upgrades (Post-Pilot):**
-  - Upgrade `zod` from `3.25.x` to `>=4.6.7` (`GHSA-mrhx-c7xc-m3w5`, currently mitigated via `64 KB` bounded JSON enforcement) once `eslint-config-next` / `eslint-plugin-react-hooks` peer alignment is completed.
-  - Upgrade dev-only `vitest` / `@vitest/coverage-v8` to `5.x` (not deployed to production).
+- [x] **P0 — Dependency Security Remediation (Completed in Mission 13.1 — commit `2248708`):**
+  - Upgraded `zod` from `^3.25.0` (`3.25.76`) to `^4.6.7`, resolving `GHSA-mrhx-c7xc-m3w5` cleanly with zero peer dependency conflicts (`eslint-plugin-react-hooks@7.1.1` & `zod-validation-error@4.0.2` deduplicated onto `zod@4.6.7`).
+  - Upgraded `vitest` and `@vitest/coverage-v8` from `^3.1.4` (`3.2.7`) to `^5.1.1`, resolving all dev-only `vitest`, `@vitest/mocker`, `tinypool`, `glob`, `minimatch`, and `test-exclude` advisories.
+  - Verified `npm audit --omit=dev` = **0 vulnerabilities** and `npm audit` = **0 vulnerabilities** (without `--force`, `--legacy-peer-deps`, or overrides).
+- [ ] **P1 — CI Audit Gate & Node Runtime Pin:** Enforce `npm audit --omit=dev` in CI and pin target production runtime to Node.js 22.12+ / 24 LTS (matches `vitest@5.1.1` engine requirements).
 - [ ] **P1 — Optional Nonce-Based CSP:** Evaluate migrating `script-src 'unsafe-inline'` to per-request CSP nonces in `proxy.ts`.
 
 ---
