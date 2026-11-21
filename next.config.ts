@@ -18,6 +18,8 @@ const cspDirectives = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  output:
+    process.env.NEXT_OUTPUT_STANDALONE === "true" ? "standalone" : undefined,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   images: {
     unoptimized: true,

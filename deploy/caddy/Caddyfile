@@ -1,0 +1,46 @@
+{
+	email {$ACME_EMAIL}
+	admin off
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+www.{$BSL_DOMAIN} {
+	redir https://{$BSL_DOMAIN}{uri} 308
+}
+
+{$BSL_DOMAIN} {
+	encode zstd gzip
+
+	# Edge upload cap (allows 2 MB bank logo + multipart overhead; blocks oversized floods)
+	request_body {
+		max_size 3MB
+	}
+
+	header {
+		# HSTS enabled at HTTPS termination layer (1 year; enable preload only after verifying all subdomains)
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy web:3000 {
+		# Overwrite client-supplied forwarding headers so rate limiting & Secure cookies cannot be spoofed
+		header_up Host {upstream_hostport}
+		header_up X-Forwarded-Host {host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+
+		health_uri /api/health
+		health_interval 30s
+		health_timeout 5s
+	}
+
+	log {
+		output stdout
+		format json
+		level INFO
+	}
+}

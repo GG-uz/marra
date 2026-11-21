@@ -1,0 +1,200 @@
+# Bank Sports League (BSL) — Single-Server Production Pilot Stack (Uzbekistan VPS)
+#
+# Services:
+#   postgres : PostgreSQL 16 (SCRAM-SHA-256, 127.0.0.1 host-only port, persistent volume)
+#   web      : Non-root Next.js standalone runtime (least-privilege `bsl_app` role, zero DDL)
+#   caddy    : Automatic Let's Encrypt HTTPS reverse proxy + HSTS + edge body limit
+#   ops      : On-demand `profiles: ["ops"]` runner for migrations & initial Super Admin bootstrap
+#
+# Security guarantees:
+#   - Zero hardcoded secrets (all sensitive values sourced from root-owned 0600 `.env.prod`)
+#   - Zero demo users or demo seed scripts inside production containers
+#   - PostgreSQL never exposed to public interfaces
+#   - `web` container runs read-only rootfs, non-root UID 1001, dropped Linux capabilities
+#
+# Usage on target VPS:
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod build
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod up -d postgres
+#   # Provision roles ONCE with deploy/postgres/init-roles.sql
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod --profile ops run --rm ops npm run db:migrate
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.prod up -d web caddy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bsl-postgres
+    restart: unless-stopped
+    networks:
+      - bsl_internal
+    ports:
+      # Bound strictly to VPS loopback for host-level backup-postgres.sh & restore-verify.sh
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bsl_production}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set strong POSTGRES_PASSWORD in .env.prod}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256 --encoding=UTF8 --locale=C.UTF-8"
+      TZ: "Asia/Tashkent"
+    volumes:
+      - bsl_pgdata:/var/lib/postgresql/data
+      - ./postgres/init-roles.sql:/opt/bsl/init-roles.sql:ro
+    command:
+      - "postgres"
+      - "-c"
+      - "password_encryption=scram-sha-256"
+      - "-c"
+      - "max_connections=80"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=768MB"
+      - "-c"
+      - "work_mem=8MB"
+      - "-c"
+      - "maintenance_work_mem=64MB"
+      - "-c"
+      - "log_connections=on"
+      - "-c"
+      - "log_disconnections=on"
+      - "-c"
+      - "log_min_duration_statement=500"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-bsl_production}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 1024m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: runner
+    image: bsl-web:${BSL_IMAGE_TAG:-mvp-v1.0.0}
+    container_name: bsl-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bsl_internal
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      TZ: "Asia/Tashkent"
+      APP_URL: ${APP_URL:?Set canonical https:// APP_URL in .env.prod}
+      DATABASE_URL: ${DATABASE_URL:?Set least-privilege bsl_app DATABASE_URL in .env.prod}
+      BSL_AUTO_MIGRATE: "false"
+      SESSION_SECRET: ${SESSION_SECRET:?Set 32-byte random SESSION_SECRET in .env.prod}
+      BSL_STORAGE_DRIVER: ${BSL_STORAGE_DRIVER:-local}
+      BSL_UPLOAD_DIR: /var/lib/bsl/uploads/banks
+      BSL_RATE_LIMIT_BACKEND: ${BSL_RATE_LIMIT_BACKEND:-memory}
+      REDIS_REST_URL: ${REDIS_REST_URL:-}
+      REDIS_REST_TOKEN: ${REDIS_REST_TOKEN:-}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env.prod}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:?Set SMTP_USER in .env.prod}
+      SMTP_PASS: ${SMTP_PASS:?Set SMTP_PASS in .env.prod}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM in .env.prod}
+    volumes:
+      - ${BSL_HOST_UPLOADS_DIR:-/var/lib/bsl/uploads}:/var/lib/bsl/uploads
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+      - /app/.next/cache:size=128m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 1536m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: bsl-caddy
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    networks:
+      - bsl_internal
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      BSL_DOMAIN: ${BSL_DOMAIN:?Set BSL_DOMAIN in .env.prod (e.g. banksportsleague.uz)}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL for Let's Encrypt expiry alerts}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  ops:
+    profiles: ["ops"]
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: ops
+    image: bsl-ops:${BSL_IMAGE_TAG:-mvp-v1.0.0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bsl_internal
+    environment:
+      NODE_ENV: production
+      TZ: "Asia/Tashkent"
+      DATABASE_URL: ${DATABASE_URL:?Set least-privilege bsl_app DATABASE_URL in .env.prod}
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?Set bsl_migrator MIGRATION_DATABASE_URL in .env.prod}
+      BSL_AUTO_MIGRATE: "false"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+
+networks:
+  bsl_internal:
+    driver: bridge
+
+volumes:
+  bsl_pgdata:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
+    driver: local

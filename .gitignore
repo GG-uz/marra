@@ -20,6 +20,10 @@
 .env
 .env.local
 .env.*.local
+.env.prod
+.env.staging
+deploy/.env.prod
+deploy/.env.staging
 
 # misc
 .DS_Store
