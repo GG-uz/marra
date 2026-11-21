@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
@@ -10,6 +11,10 @@ import { TournamentStatusBadge } from "@/components/league/status-badges";
 import type { TournamentStatus } from "@/types/domain";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Турниры",
+};
 
 const ALL_STATUSES: TournamentStatus[] = [
   "UPCOMING",

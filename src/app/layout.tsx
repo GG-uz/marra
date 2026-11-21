@@ -28,13 +28,61 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+function resolveMetadataBase(): URL {
+  const configured = process.env.APP_URL?.trim();
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed;
+      }
+    } catch {
+      // fall through to safe local default
+    }
+  }
+  return new URL("http://127.0.0.1:3000");
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
+  applicationName: "MARRA",
   title: {
-    default: "Bank Sports League — Межбанковская спортивная лига Узбекистана",
-    template: "%s — Bank Sports League",
+    default: "MARRA — Платформа спортивных соревнований",
+    template: "%s — MARRA",
   },
   description:
-    "Официальная цифровая экосистема межбанковских спортивных турниров Узбекистана: верифицированные банки, команды, расписание, таблицы и сезонный рейтинг.",
+    "MARRA — платформа спортивных соревнований. Официальные корпоративные и межбанковские турниры Узбекистана: команды, расписание, таблицы и сезонный рейтинг.",
+  icons: {
+    icon: [
+      { url: "/brand/marra-favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/marra-favicon-64.png", sizes: "64x64", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: "MARRA — Платформа спортивных соревнований",
+    description:
+      "MARRA — платформа спортивных соревнований. Официальные корпоративные и межбанковские турниры Узбекистана: команды, расписание, таблицы и сезонный рейтинг.",
+    siteName: "MARRA",
+    locale: "ru_RU",
+    alternateLocale: ["uz_UZ"],
+    type: "website",
+    images: [
+      {
+        url: "/brand/marra-og.png",
+        width: 1200,
+        height: 630,
+        alt: "MARRA — Платформа спортивных соревнований",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MARRA — Платформа спортивных соревнований",
+    description:
+      "MARRA — платформа спортивных соревнований. Официальные корпоративные и межбанковские турниры Узбекистана.",
+    images: ["/brand/marra-og.png"],
+  },
 };
 
 export default async function RootLayout({

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -7,6 +8,10 @@ import { BankProfilePanel } from "@/components/dashboard/bank-profile-panel";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Кабинет банка",
+};
 
 export default async function DashboardPage() {
   const [{ t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);

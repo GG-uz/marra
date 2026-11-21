@@ -170,6 +170,9 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
 
     const mail = getDevMailbox();
     expect(mail).toHaveLength(2);
+    expect(mail[0]!.subject).toContain("MARRA");
+    expect(mail[0]!.subject).not.toContain("Bank Sports League");
+    expect(mail[0]!.text).toContain("MARRA");
     const firstResetUrl = mail[0]!.meta?.resetUrl ?? "";
     const secondResetUrl = mail[1]!.meta?.resetUrl ?? "";
     const firstToken = firstResetUrl.split("/reset-password/")[1]!;

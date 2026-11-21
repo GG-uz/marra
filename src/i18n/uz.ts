@@ -2,11 +2,11 @@ import type { Dictionary } from "./ru";
 
 export const uz: Dictionary = {
   brand: {
-    name: "Bank Sports League",
-    short: "BSL",
-    tagline: "Bitta liga. Köp banklar. Bitta çempion.",
-    taglineEn: "ONE LEAGUE. MANY BANKS. ONE CHAMPION.",
-    market: "Özbekiston banklararo sport ligasi",
+    name: "MARRA",
+    short: "MARRA",
+    tagline: "MARRA — sport musobaqalari platformasi",
+    taglineEn: "MARRA — SPORTS COMPETITION PLATFORM",
+    market: "Özbekiston korporativ va banklararo turnirlari",
   },
   nav: {
     home: "Boş sahifa",
@@ -134,14 +134,14 @@ export const uz: Dictionary = {
     UNIVERSAL: "Universal",
   },
   home: {
-    heroTitle: "Özbekiston banklararo sport ligasi",
+    heroTitle: "MARRA — sport musobaqalari platformasi",
     heroLead:
-      "Banklar örtasidagi rasmiy korporativ turnirlar: tasdiqlangan tarkiblar, taqvim, jadvallar va mavsumiy reyting.",
+      "Özbekistondagi rasmiy korporativ va banklararo turnirlar: tasdiqlangan taşkilotlar, jamoalar, taqvim, jadvallar va mavsumiy reyting.",
     ctaPrimary: "Bank arizasi topşiriş",
     ctaSecondary: "Turnirlarni köriş",
-    scoreboardTitle: "Liga öyin markazi",
+    scoreboardTitle: "MARRA öyin markazi",
     scoreboardEmpty:
-      "Rasmiy mavsum banklarni röyxatdan ötkaziş uçun oçiq. Öyinlar taqvimi taşkilotçilar tomonidan tasdiqlangaç çiqadi.",
+      "Rasmiy mavsum iştirokçilarni röyxatdan ötkaziş uçun oçiq. Öyinlar taqvimi taşkilotçilar tomonidan tasdiqlangaç çiqadi.",
     tournamentsHeading: "Joriy va yaqinlaşayotgan turnirlar",
     tournamentsEmpty: "Faol turnirlar taşkilotçi e'lon qilgaç paydo böladi.",
     resultsHeading: "Sönggi natijalar",
@@ -152,13 +152,13 @@ export const uz: Dictionary = {
     banksHeading: "Tasdiqlangan iştirokçi banklar",
     banksEmpty:
       "Banklar reyestri rasmiy vakillar arizalari tekşirilgaç şakllanadi.",
-    aboutHeading: "Liga qanday işlaydi",
+    aboutHeading: "MARRA platformasi qanday işlaydi",
     aboutLead:
-      "Bank Sports League Özbekiston banklarini şaffof musobaqa tizimida birlaştiradi — vakilni tasdiqlaşdan çempionni aniqlaşgaça.",
+      "MARRA Özbekiston banklari va moliya taşkilotlarini şaffof musobaqa tizimida birlaştiradi — vakilni tasdiqlaşdan çempionni aniqlaşgaça.",
     workflowSteps: [
       {
         title: "Bankni tasdiqlaş",
-        body: "Rasmiy vakil ariza yuboradi. Liga ma'muriyati vakolatni tekşirib, bank kabinetini faollaştiradi.",
+        body: "Rasmiy vakil ariza yuboradi. MARRA ma'muriyati vakolatni tekşirib, bank kabinetini faollaştiradi.",
       },
       {
         title: "Jamoalar va tarkiblar",
@@ -176,7 +176,7 @@ export const uz: Dictionary = {
   },
   banksPage: {
     title: "Iştirokçi banklar",
-    subtitle: "BSL ligasida tasdiqlangan Özbekiston banklarining rasmiy katalogi.",
+    subtitle: "MARRA platformasida tasdiqlangan Özbekiston banklarining rasmiy katalogi.",
     searchPlaceholder: "Bank nomi yoki şahar böyiça qidiriş",
     teamsCount: "Jamoalar",
     tournamentsCount: "Turnirlar",
@@ -191,8 +191,8 @@ export const uz: Dictionary = {
     license: "Litsenziya",
   },
   tournamentsPage: {
-    title: "Liga turnirlari",
-    subtitle: "Futbol va keyingi sport turlari böyiça rasmiy banklararo musobaqalar.",
+    title: "MARRA turnirlari",
+    subtitle: "Futbol va boşqa sport turlari böyiça rasmiy korporativ va banklararo musobaqalar.",
     sportFilter: "Sport turi",
     statusFilter: "Holat",
     seasonFilter: "Mavsum",
@@ -268,9 +268,9 @@ export const uz: Dictionary = {
     tournamentCol: "Turnir",
   },
   auth: {
-    loginTitle: "Bank Sports League tizimiga kiriş",
+    loginTitle: "MARRA tizimiga kiriş",
     loginSubtitle:
-      "Tasdiqlangan bank vakillari, turnir taşkilotçilari va liga administratorlari uçun.",
+      "Tasdiqlangan bank vakillari, turnir taşkilotçilari va MARRA administratorlari uçun.",
     email: "Işçi email",
     password: "Parol",
     showPassword: "Parolni körsatiş",
@@ -298,9 +298,9 @@ export const uz: Dictionary = {
     resetTokenExpired:
       "Parolni tiklaş havolasining muddati tugagan. Yangi havola sörang.",
     requestNewReset: "Yangi havola söraş",
-    inviteTitle: "BSL taklifnomasini faollaştiriş",
+    inviteTitle: "MARRA taklifnomasini faollaştiriş",
     inviteSubtitle:
-      "Bank Sports League tizimidagi rasmiy akkauntingizni faollaştiriş uçun parol örnating.",
+      "MARRA tizimidagi rasmiy akkauntingizni faollaştiriş uçun parol örnating.",
     inviteRoleLabel: "Tayinlangan rol",
     inviteBankLabel: "Biriktirilgan bank",
     invitePhoneOptional: "Işçi telefon (ixtiyoriy)",
@@ -308,12 +308,12 @@ export const uz: Dictionary = {
     inviteTokenInvalid: "Taklifnoma havolasi yaroqsiz.",
     inviteTokenUsed: "Uşbu taklifnoma allaqaçon faollaştirilgan.",
     inviteTokenExpired:
-      "Taklifnoma muddati tugagan. Yangi havola uçun BSL superadministratoriga murojaat qiling.",
+      "Taklifnoma muddati tugagan. Yangi havola uçun MARRA superadministratoriga murojaat qiling.",
     noAccount: "Bankingiz hali ulanmaganmi?",
     registerLink: "Bank vakili arizasini yuboriş",
     registerTitle: "Bankni tasdiqlaş uçun ariza",
     registerSubtitle:
-      "Bank vakili ariza yuboradi. Kiriş huquqi BSL superadministratori tekşiruvidan söng beriladi.",
+      "Bank vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
     bankSection: "Bank ma'lumotlari",
     bankName: "Bankning rasmiy nomi",
     shortName: "Qisqa nomi",
@@ -327,10 +327,10 @@ export const uz: Dictionary = {
     applicantPhone: "Işçi telefon",
     registerSubmit: "Tekşiruvga yuboriş",
     registerSuccess:
-      "Ariza qabul qilindi va BSL superadministratoriga yuborildi. Tasdiqlangaç email va parolingiz orqali kira olasiz.",
+      "Ariza qabul qilindi va MARRA superadministratoriga yuborildi. Tasdiqlangaç email va parolingiz orqali kira olasiz.",
     invalidCredentials: "Email yoki parol notöğri.",
     accountUnavailable:
-      "Hisob vaqtinça faol emas yoki tasdiqlanmagan. BSL administratoriga murojaat qiling.",
+      "Hisob vaqtinça faol emas yoki tasdiqlanmagan. MARRA administratoriga murojaat qiling.",
     validationError:
       "Email manzili va parolni tekşiring (parol kamida 8 belgidan iborat bölişi kerak).",
     serverError:
@@ -352,7 +352,7 @@ export const uz: Dictionary = {
     telegramLabel: "Telegram yordam",
     contactAdminTitle: "Kiriş yoki tiklaşda yordam kerakmi?",
     contactAdminSubtitle:
-      "Bank Sports League ma'muriyati bilan Telegram orqali boğlaning.",
+      "MARRA ma'muriyati bilan Telegram orqali boğlaning.",
     contactAdminAction: "Ma'muriyat bilan boğlaniş",
     dashboardHelp: "Telegram yordam",
   },
@@ -362,7 +362,7 @@ export const uz: Dictionary = {
     teamsTab: "Jamoalar va futbolçilar",
     applicationsTab: "Turnir arizalari",
     playersLabel: "Öyinçilar",
-    suspendedBanner: "Bank profili vaqtinça töxtatilgan. BSL ma'muriyatiga murojaat qiling.",
+    suspendedBanner: "Bank profili vaqtinça töxtatilgan. MARRA ma'muriyatiga murojaat qiling.",
     createTeamTitle: "Jamoa yaratiş",
     addPlayerTitle: "Öyinçi qöşiş",
     applyTournamentTitle: "Turnirga ariza beriş",
@@ -563,10 +563,10 @@ export const uz: Dictionary = {
   },
   footer: {
     description:
-      "Özbekiston Respublikasi banklararo sport turnirlarining markazlaştirilgan platformasi.",
-    linksTitle: "Liga bölimlari",
+      "MARRA — Özbekiston Respublikasida banklar va korporativ jamoalar uçun sport musobaqalari platformasi.",
+    linksTitle: "Platforma bölimlari",
     governanceTitle: "Boşqaruv",
     complianceNote:
-      "Faqat Özbekistondagi banklararo musobaqalar uçun. Vaqt Asia/Tashkent mintaqasida körsatiladi.",
+      "Özbekistondagi rasmiy sport musobaqalari platformasi. Vaqt Asia/Tashkent mintaqasida körsatiladi.",
   },
 };

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, MapPin, Calendar } from "lucide-react";
@@ -8,6 +9,10 @@ import { MatchStatusBadge } from "@/components/league/status-badges";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Матч",
+};
 
 export default async function MatchDetailPage({
   params,

@@ -20,6 +20,7 @@ import type { SessionUser } from "@/types/domain";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { MarraLogo } from "@/components/brand/marra-logo";
 
 export function HeaderClient({
   locale,
@@ -123,18 +124,17 @@ export function HeaderClient({
         <div className="flex min-w-0 items-center gap-3 xl:gap-5 2xl:gap-7">
           <Link
             href="/"
-            aria-label={t.brand.name}
-            className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap"
+            aria-label={t.brand.tagline}
+            className="group flex shrink-0 items-center py-1.5"
           >
-            <span
-              className="flex size-9 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-base font-bold text-primary-foreground transition-transform duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-px"
-              aria-hidden="true"
-            >
-              BSL
-            </span>
-            <span className="font-display text-base font-bold tracking-tight text-foreground transition-colors duration-[230ms] xl:text-lg">
-              {t.brand.name}
-            </span>
+            <MarraLogo
+              variant="full"
+              theme="dark"
+              size="header"
+              alt={t.brand.name}
+              priority
+              className="transition-opacity duration-[230ms] group-hover:opacity-90"
+            />
           </Link>
 
           <nav

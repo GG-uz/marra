@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -6,6 +7,10 @@ import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { ApplicationsPanel } from "@/components/dashboard/applications-panel";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Заявки на турниры",
+};
 
 export default async function DashboardApplicationsPage() {
   const [{ t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
+import { MarraLogo } from "@/components/brand/marra-logo";
 
 export function SiteFooter({
   locale,
@@ -15,21 +16,17 @@ export function SiteFooter({
       <div className="bsl-container py-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="flex flex-col gap-3 md:col-span-5">
-            <div className="flex items-center gap-3">
-              <span
-                className="flex size-8 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-sm font-bold text-primary-foreground"
-                aria-hidden="true"
-              >
-                BSL
-              </span>
-              <span className="font-display text-xl font-bold text-foreground">
-                {t.brand.name}
-              </span>
-            </div>
+            <Link
+              href="/"
+              aria-label={t.brand.tagline}
+              className="inline-flex w-fit items-center"
+            >
+              <MarraLogo variant="full" theme="dark" size="md" alt={t.brand.name} />
+            </Link>
             <p className="max-w-[52ch] text-[15px] text-muted-foreground">
               {t.footer.description}
             </p>
-            <p className="text-sm text-subtle-foreground">{t.brand.tagline}</p>
+            <p className="text-sm text-subtle-foreground">{t.brand.market}</p>
           </div>
 
           <div className="flex flex-col gap-3 md:col-span-2">
@@ -85,8 +82,8 @@ export function SiteFooter({
           <p>{t.footer.complianceNote}</p>
           <p>
             {locale === "uz"
-              ? "Bank Sports League — Özbekiston"
-              : "Bank Sports League — Узбекистан"}
+              ? "MARRA — Özbekiston"
+              : "MARRA — Узбекистан"}
           </p>
         </div>
       </div>

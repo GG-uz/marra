@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
@@ -14,6 +15,10 @@ import { MatchRow } from "@/components/league/match-row";
 import { Tooltip } from "@/components/ui/tooltip";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Турнир",
+};
 
 export default async function TournamentDetailPage({
   params,

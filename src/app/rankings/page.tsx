@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerI18n } from "@/i18n/server";
 import { getBankRankings, listSeasons, listSports } from "@/lib/db/queries";
@@ -15,6 +16,10 @@ import {
 } from "@/components/ui/table";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Рейтинг банков",
+};
 
 export default async function RankingsPage({
   searchParams,

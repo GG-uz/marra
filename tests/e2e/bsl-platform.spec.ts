@@ -42,24 +42,84 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     });
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    // Desktop 1280x800 above-the-fold check (Hallmark Gate 44b)
+    // Desktop 1280x800 above-the-fold check (Hallmark Gate 44b) + MARRA official branding & logo integrity
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
+    await expect(page).toHaveTitle(/MARRA/);
     const h1 = page.locator("h1").first();
     await expect(h1).toBeVisible();
+    await expect(h1).toContainText("MARRA — платформа спортивных соревнований");
     const h1Box = await h1.boundingBox();
     expect(h1Box).not.toBeNull();
     expect(h1Box!.y + h1Box!.height).toBeLessThan(800);
 
+    // Verify MARRA logo assets load cleanly with preserved aspect ratio (zero distortion) in header, hero & footer
+    const logoAudit = await page.evaluate(() => {
+      const imgs = Array.from(document.querySelectorAll('img[src^="/brand/marra-"]')) as HTMLImageElement[];
+      return imgs.map((img) => {
+        const rect = img.getBoundingClientRect();
+        const naturalRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+        const renderedRatio = rect.width / Math.max(1, rect.height);
+        return {
+          src: img.getAttribute("src"),
+          complete: img.complete,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+          ratioDiff: Math.abs(naturalRatio - renderedRatio),
+        };
+      });
+    });
+    expect(logoAudit.length).toBeGreaterThanOrEqual(3); // header + hero + footer
+    for (const item of logoAudit) {
+      expect(item.complete, `Logo not complete: ${item.src}`).toBe(true);
+      expect(item.naturalWidth, `Logo broken: ${item.src}`).toBeGreaterThan(0);
+      expect(item.ratioDiff, `Logo aspect distortion on ${item.src}`).toBeLessThan(0.05);
+    }
+
+    // Verify SEO Open Graph + Favicon assets return HTTP 200
+    const metaAudit = await page.evaluate(async () => {
+      const ogTitle = document.querySelector('meta[property="og:title"]')?.getAttribute("content") ?? "";
+      const ogImg = document.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "";
+      const favRes = await fetch("/brand/marra-favicon-64.png");
+      const ogRes = await fetch("/brand/marra-og.png");
+      return {
+        ogTitle,
+        ogImg,
+        favStatus: favRes.status,
+        ogStatus: ogRes.status,
+      };
+    });
+    expect(metaAudit.ogTitle).toContain("MARRA");
+    expect(metaAudit.ogImg).toContain("/brand/marra-og.png");
+    expect(metaAudit.favStatus).toBe(200);
+    expect(metaAudit.ogStatus).toBe(200);
+
+    // Verify ZERO visible old "Bank Sports League" or standalone "BSL" branding on main UI surfaces
+    for (const checkRoute of ["/", "/tournaments", "/banks", "/rankings", "/login", "/register", "/forgot-password"]) {
+      await page.goto(checkRoute);
+      const visibleText = await page.evaluate(() => {
+        const header = document.querySelector("header")?.innerText ?? "";
+        const footer = document.querySelector("footer")?.innerText ?? "";
+        const main = document.querySelector("main")?.innerText ?? "";
+        return { header, footer, main };
+      });
+      expect(visibleText.header).not.toMatch(/Bank Sports League|\bBSL\b/);
+      expect(visibleText.footer).not.toMatch(/Bank Sports League|\bBSL\b/);
+      // Exclude seeded demo tournament/bank sample descriptions if any, check headings & chrome strictly
+      const h1Text = await page.locator("h1").first().innerText();
+      expect(h1Text).not.toMatch(/Bank Sports League|\bBSL\b/);
+    }
+    await page.goto("/");
+
     // Language switch RU -> UZ (Law O'RQ-1184 alphabet + tutuq sign) -> RU
     await page.getByRole("button", { name: "UZ", exact: true }).click();
     await expect(page.locator("h1")).toContainText(
-      "Özbekiston banklararo sport ligasi"
+      "MARRA — sport musobaqalari platformasi"
     );
     await expect(page.locator("header")).toContainText("Bank arizasi topşiriş");
     await expect(page.locator("header")).toContainText("Kiriş");
     await expect(page.locator("footer")).toContainText(
-      "Bank Sports League — Özbekiston"
+      "MARRA — Özbekiston"
     );
 
     await page.goto("/register");
@@ -77,7 +137,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "RU", exact: true }).click();
     await expect(page.locator("h1")).toContainText(
-      "Межбанковская спортивная лига Узбекистана"
+      "MARRA — платформа спортивных соревнований"
     );
 
     // Check all 4 viewports across key public routes

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -6,6 +7,10 @@ import { AdminConsole } from "@/components/admin/admin-console";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Панель администратора",
+};
 
 export default async function AdminPage() {
   const [{ locale, t }, user] = await Promise.all([

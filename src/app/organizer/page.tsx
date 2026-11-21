@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -11,6 +12,10 @@ import { OrganizerConsole } from "@/components/organizer/organizer-console";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Кабинет организатора",
+};
 
 export default async function OrganizerPage({
   searchParams,

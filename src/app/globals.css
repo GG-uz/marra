@@ -6,18 +6,18 @@
 :root {
   color-scheme: dark;
 
-  /* BSL Brand Palette in OKLCH (anchored to #10151F, #1A2433, #E11D38, #FFFFFF, #CBD5E1) */
-  --color-paper: oklch(19.6% 0.025 262);
+  /* MARRA Brand Palette in OKLCH (anchored to #111827, #1A2433, #E10600, #FFFFFF, #CBD5E1) */
+  --color-paper: oklch(21.0% 0.032 264.7);
   --color-paper-2: oklch(25.8% 0.032 257);
   --color-paper-3: oklch(30.5% 0.036 257);
   --color-rule: oklch(35.0% 0.028 257);
   --color-rule-strong: oklch(44.0% 0.030 257);
 
-  --color-accent: oklch(57.8% 0.228 19.5);
-  --color-accent-hover: oklch(52.5% 0.220 19.5);
-  --color-accent-subtle: oklch(26.5% 0.075 19.5);
-  --color-accent-ink: oklch(99.0% 0.002 257);
-  --color-focus: oklch(66.5% 0.215 19.5);
+  --color-accent: oklch(56.5% 0.232 27.5);
+  --color-accent-hover: oklch(49.5% 0.208 27.5);
+  --color-accent-subtle: oklch(26.5% 0.078 27.5);
+  --color-accent-ink: oklch(99.5% 0.002 257);
+  --color-focus: oklch(65.5% 0.220 27.5);
 
   --color-ink: oklch(98.2% 0.004 257);
   --color-muted: oklch(86.9% 0.018 253);

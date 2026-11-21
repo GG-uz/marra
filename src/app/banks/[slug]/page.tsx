@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
@@ -16,6 +17,10 @@ import {
 } from "@/components/ui/table";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Профиль банка",
+};
 
 export default async function BankDetailPage({
   params,

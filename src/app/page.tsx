@@ -13,6 +13,7 @@ import {
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { MatchStatusBadge, TournamentStatusBadge } from "@/components/league/status-badges";
 import { MatchRow } from "@/components/league/match-row";
+import { MarraLogo } from "@/components/brand/marra-logo";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,15 @@ export default async function HomePage() {
         <div className="bsl-container bsl-enter py-12 lg:py-16">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="flex flex-col gap-6 lg:col-span-7">
-              <h1 className="max-w-[18ch] font-display text-[clamp(2.15rem,4.1vw,3.8rem)] font-bold leading-[1.12] tracking-[-0.015em] text-foreground">
+              <MarraLogo
+                variant="full"
+                theme="dark"
+                size="lg"
+                alt={t.brand.name}
+                priority
+              />
+
+              <h1 className="max-w-[18ch] font-display text-[clamp(2.15rem,4.1vw,3.6rem)] font-bold leading-[1.12] tracking-[-0.015em] text-foreground">
                 {t.home.heroTitle}
               </h1>
 
@@ -66,7 +75,7 @@ export default async function HomePage() {
 
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-l-2 border-primary pl-4 text-sm text-subtle-foreground">
                 <span className="font-medium text-foreground">
-                  {t.brand.tagline}
+                  {t.brand.market}
                 </span>
                 <span>{t.common.pilotFootball}</span>
                 <span>{t.common.tashkentTime}</span>

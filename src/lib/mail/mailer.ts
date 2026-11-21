@@ -116,7 +116,7 @@ export async function sendMail(
     const user = env.SMTP_USER?.trim();
     const pass = env.SMTP_PASS?.trim();
     const from =
-      env.SMTP_FROM?.trim() || "Bank Sports League <noreply@bsl.local>";
+      env.SMTP_FROM?.trim() || "MARRA <noreply@bsl.local>";
 
     if (!host) {
       throw new Error(
@@ -194,7 +194,7 @@ export async function sendInvitationEmail(params: {
   const text = [
     `Здравствуйте, ${params.fullName}!`,
     "",
-    `Вас пригласили в платформу Bank Sports League (BSL) с ролью ${params.roleCode}${params.bankName ? ` (${params.bankName})` : ""}.`,
+    `Вас пригласили на платформу MARRA с ролью ${params.roleCode}${params.bankName ? ` (${params.bankName})` : ""}.`,
     `Для активации аккаунта перейдите по одноразовой ссылке:`,
     params.inviteUrl,
     "",
@@ -204,11 +204,11 @@ export async function sendInvitationEmail(params: {
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
-      <h2 style="margin-bottom: 12px;">Приглашение в Bank Sports League (BSL)</h2>
+      <h2 style="margin-bottom: 12px;">Приглашение в MARRA</h2>
       <p>Здравствуйте, <strong>${safeName}</strong>!</p>
-      <p>Вам выдан доступ на платформу BSL с ролью <strong>${safeRole}</strong>${safeBank ? ` (${safeBank})` : ""}.</p>
+      <p>Вам выдан доступ на платформу спортивных соревнований MARRA с ролью <strong>${safeRole}</strong>${safeBank ? ` (${safeBank})` : ""}.</p>
       <p style="margin: 20px 0;">
-        <a href="${safeUrl}" style="display: inline-block; background: #e11d38; color: #ffffff; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+        <a href="${safeUrl}" style="display: inline-block; background: #E10600; color: #ffffff; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
           Активировать аккаунт
         </a>
       </p>
@@ -218,7 +218,7 @@ export async function sendInvitationEmail(params: {
 
   return sendMail({
     to: params.to,
-    subject: "Приглашение в Bank Sports League (BSL)",
+    subject: "Приглашение в MARRA — платформу спортивных соревнований",
     text,
     html,
     category: "invitation",
@@ -243,7 +243,7 @@ export async function sendPasswordResetEmail(params: {
   const text = [
     `Здравствуйте, ${params.fullName}!`,
     "",
-    "Поступил запрос на сброс пароля для вашего аккаунта Bank Sports League (BSL).",
+    "Поступил запрос на сброс пароля для вашего аккаунта MARRA.",
     "Перейдите по одноразовой ссылке для установки нового пароля:",
     params.resetUrl,
     "",
@@ -254,11 +254,11 @@ export async function sendPasswordResetEmail(params: {
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
-      <h2 style="margin-bottom: 12px;">Сброс пароля — Bank Sports League (BSL)</h2>
+      <h2 style="margin-bottom: 12px;">Сброс пароля — MARRA</h2>
       <p>Здравствуйте, <strong>${safeName}</strong>!</p>
       <p>Для установки нового пароля перейдите по одноразовой ссылке ниже:</p>
       <p style="margin: 20px 0;">
-        <a href="${safeUrl}" style="display: inline-block; background: #e11d38; color: #ffffff; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+        <a href="${safeUrl}" style="display: inline-block; background: #E10600; color: #ffffff; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
           Установить новый пароль
         </a>
       </p>
@@ -268,7 +268,7 @@ export async function sendPasswordResetEmail(params: {
 
   return sendMail({
     to: params.to,
-    subject: "Сброс пароля — Bank Sports League (BSL)",
+    subject: "Сброс пароля — MARRA",
     text,
     html,
     category: "password_reset",

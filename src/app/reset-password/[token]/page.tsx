@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getServerI18n } from "@/i18n/server";
 import { inspectPasswordResetToken } from "@/lib/auth/onboarding";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
+import { MarraLogo } from "@/components/brand/marra-logo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Установка нового пароля",
+};
 
 export default async function ResetPasswordPage({
   params,
@@ -17,13 +23,16 @@ export default async function ResetPasswordPage({
   return (
     <div className="bsl-container py-14">
       <div className="mx-auto flex max-w-lg flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
-            {t.auth.resetPasswordTitle}
-          </h1>
-          <p className="text-base text-muted-foreground">
-            {t.auth.resetPasswordSubtitle}
-          </p>
+        <div className="flex flex-col gap-3">
+          <MarraLogo variant="full" theme="dark" size="md" alt={t.brand.name} />
+          <div className="flex flex-col gap-2">
+            <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+              {t.auth.resetPasswordTitle}
+            </h1>
+            <p className="text-base text-muted-foreground">
+              {t.auth.resetPasswordSubtitle}
+            </p>
+          </div>
         </div>
 
         {state.status === "valid" ? (
