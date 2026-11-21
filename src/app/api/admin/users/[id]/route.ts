@@ -19,6 +19,9 @@ export async function PATCH(
     if (targetUserId === actor.id && input.roleCode !== "SUPER_ADMIN") {
       throw new HttpError("Super administrator cannot demote own account", 400);
     }
+    if (targetUserId === actor.id && input.isActive === false) {
+      throw new HttpError("Super administrator cannot deactivate own account", 400);
+    }
 
     await withTenantTransaction(actor, async (tx) => {
       const beforeRes = await tx.query<{
@@ -35,6 +38,25 @@ export async function PATCH(
       const before = beforeRes.rows[0];
       if (!before) throw new HttpError("User not found", 404);
 
+      const effectiveBankId =
+        input.bankId !== undefined ? input.bankId : before.bank_id;
+
+      if (input.roleCode === "BANK_MANAGER") {
+        if (!effectiveBankId) {
+          throw new HttpError(
+            "A verified bank must be assigned to a BANK_MANAGER user",
+            400
+          );
+        }
+        const bankCheck = await tx.query<{ id: string }>(
+          "SELECT id FROM banks WHERE id = $1 LIMIT 1",
+          [effectiveBankId]
+        );
+        if (bankCheck.rows.length === 0) {
+          throw new HttpError("Assigned bank not found", 400);
+        }
+      }
+
       const roleRes = await tx.query<{ id: string }>(
         "SELECT id FROM roles WHERE code = $1 LIMIT 1",
         [input.roleCode]
@@ -42,18 +64,20 @@ export async function PATCH(
       const roleId = roleRes.rows[0]?.id;
       if (!roleId) throw new HttpError("Role not found", 400);
 
+      const nextBankId =
+        input.roleCode === "BANK_MANAGER" ? effectiveBankId : null;
+
       await tx.query(
         `UPDATE users
          SET role_id = $2,
-             bank_id = CASE WHEN $3::uuid IS NOT NULL THEN $3::uuid WHEN $4 = 'BANK_MANAGER' THEN bank_id ELSE NULL END,
-             is_active = COALESCE($5, is_active),
+             bank_id = $3,
+             is_active = COALESCE($4, is_active),
              updated_at = NOW()
          WHERE id = $1`,
         [
           targetUserId,
           roleId,
-          input.bankId ?? null,
-          input.roleCode,
+          nextBankId,
           input.isActive ?? null,
         ]
       );

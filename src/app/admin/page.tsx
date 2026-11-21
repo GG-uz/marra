@@ -33,6 +33,7 @@ export default async function AdminPage() {
         seasons={data.seasons}
         venues={data.venues}
         auditLogs={data.auditLogs}
+        currentUserId={user.id}
         locale={locale}
         t={t}
       />

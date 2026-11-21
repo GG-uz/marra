@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { Dictionary } from "@/i18n/ru";
 import type { RoleCode } from "@/types/domain";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +24,6 @@ export function AcceptInviteForm({
   bankName: string | null;
   t: Dictionary;
 }) {
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [phone, setPhone] = useState("");
@@ -50,9 +48,10 @@ export function AcceptInviteForm({
       const res = await fetch("/api/auth/accept-invite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ token, password, phone }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(
           res.status === 429
@@ -73,10 +72,9 @@ export function AcceptInviteForm({
           : role === "ORGANIZER"
             ? "/organizer"
             : "/dashboard";
-      router.push(target);
-      router.refresh();
+      window.location.assign(target);
     } catch {
-      setError(t.auth.inviteTokenInvalid);
+      setError(t.common.networkError);
     } finally {
       setSubmitting(false);
     }

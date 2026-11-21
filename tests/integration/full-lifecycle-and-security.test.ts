@@ -464,7 +464,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
         awayScore: 0,
         actor: organizerA,
       })
-    ).rejects.toThrow(/completed tournament/i);
+    ).rejects.toThrow(/completed or cancelled tournament/i);
     await expect(
       updateManualTiebreakTx({
         tournamentId: trnId,
@@ -500,5 +500,105 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     expect(actions).toContain("MATCH_RESULT_CONFIRMED");
     expect(actions).toContain("MATCH_RESULT_AMENDED");
     expect(actions).toContain("TOURNAMENT_COMPLETED_AND_RANKED");
+
+    // 9. Mission 11 edge cases: duplicate PENDING bank application blocked by unique partial index,
+    // cancelled match result confirmation blocked, stale knockout penalties cleared on regulation amendment,
+    // and completing a league with 0 confirmed finished matches blocked.
+    await query(
+      `INSERT INTO bank_applications (
+         bank_name, short_name, bank_slug, city, applicant_name, applicant_email,
+         applicant_phone, applicant_title, password_hash, status
+       ) VALUES (
+         'Delta Bank', 'DLT', 'delta-bank', 'Tashkent', 'Delta Lead', 'dup.pending@delta.example',
+         '+998711111111', 'Lead', $1, 'PENDING'
+       )`,
+      [hashPassword("Password2026!")]
+    );
+    await expect(
+      query(
+        `INSERT INTO bank_applications (
+           bank_name, short_name, bank_slug, city, applicant_name, applicant_email,
+           applicant_phone, applicant_title, password_hash, status
+         ) VALUES (
+           'Delta Bank Duplicate', 'DLT2', 'delta-bank-2', 'Tashkent', 'Delta Lead', 'DUP.PENDING@delta.example',
+           '+998711111112', 'Lead', $1, 'PENDING'
+         )`,
+        [hashPassword("Password2026!")]
+      )
+    ).rejects.toThrow(/bank_applications_pending_email_unique_idx|unique/i);
+
+    const edgeTrnId = (
+      await query<{ id: string }>(
+        `INSERT INTO tournaments (
+           season_id, sport_id, organizer_id, name, slug, format, status, max_teams, min_roster_size, max_roster_size
+         ) VALUES (
+           $1, $2, $3, 'Edge Case Cup', 'edge-case-cup', 'LEAGUE', 'ACTIVE', 4, 1, 22
+         ) RETURNING id`,
+        [seasonId, footballId, organizerA.id]
+      )
+    ).rows[0]!.id;
+
+    await query(
+      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+       VALUES ($1, $2, $3, $4, 'APPROVED'), ($1, $5, $6, $7, 'APPROVED')`,
+      [edgeTrnId, teamAId, bankAManager.bankId, bankAManager.id, teamBId, bankBManager.bankId, bankBManager.id]
+    );
+
+    const cancelledMatchId = (
+      await query<{ id: string }>(
+        `INSERT INTO matches (
+           tournament_id, stage, round_name, match_number, home_team_id, away_team_id, status
+         ) VALUES ($1, 'FINAL', 'Cancelled Match', 1, $2, $3, 'CANCELLED') RETURNING id`,
+        [edgeTrnId, teamAId, teamBId]
+      )
+    ).rows[0]!.id;
+
+    await expect(
+      confirmMatchResultTx({
+        matchId: cancelledMatchId,
+        homeScore: 1,
+        awayScore: 0,
+        actor: organizerA,
+      })
+    ).rejects.toThrow(/cancelled match/i);
+
+    await expect(
+      completeTournamentTx({
+        tournamentId: edgeTrnId,
+        actor: organizerA,
+      })
+    ).rejects.toThrow(/at least one confirmed finished match/i);
+
+    // Reschedule match -> confirm penalty draw -> amend to regulation win -> penalties MUST clear to NULL
+    await query("UPDATE matches SET status = 'SCHEDULED' WHERE id = $1", [cancelledMatchId]);
+    await confirmMatchResultTx({
+      matchId: cancelledMatchId,
+      homeScore: 1,
+      awayScore: 1,
+      homePenalties: 5,
+      awayPenalties: 4,
+      actor: organizerA,
+    });
+    await confirmMatchResultTx({
+      matchId: cancelledMatchId,
+      homeScore: 2,
+      awayScore: 1,
+      homePenalties: 5,
+      awayPenalties: 4,
+      actor: organizerA,
+    });
+    const amendedKnockout = await query<{
+      home_score: number;
+      away_score: number;
+      home_penalties: number | null;
+      away_penalties: number | null;
+    }>(
+      "SELECT home_score, away_score, home_penalties, away_penalties FROM matches WHERE id = $1",
+      [cancelledMatchId]
+    );
+    expect(amendedKnockout.rows[0]?.home_score).toBe(2);
+    expect(amendedKnockout.rows[0]?.away_score).toBe(1);
+    expect(amendedKnockout.rows[0]?.home_penalties).toBeNull();
+    expect(amendedKnockout.rows[0]?.away_penalties).toBeNull();
   });
 });

@@ -64,6 +64,9 @@ export function ApplicationsPanel({
   const [busy, setBusy] = useState(false);
 
   const selectedTournament = openTournaments.find((tr) => tr.id === tournamentId);
+  const activeSelectedPlayers = selectedPlayers.filter((id) =>
+    teamFilteredPlayers.some((p) => p.id === id)
+  );
 
   function handleTeamChange(nextTeamId: string) {
     setTeamId(nextTeamId);
@@ -85,7 +88,17 @@ export function ApplicationsPanel({
     setError(null);
     setNotice(null);
     if (!tournamentId || !teamId) {
-      setError("Select a tournament and team");
+      setError(t.dashboard.selectTournamentAndTeam);
+      return;
+    }
+    if (
+      selectedTournament &&
+      (activeSelectedPlayers.length < selectedTournament.min_roster_size ||
+        activeSelectedPlayers.length > selectedTournament.max_roster_size)
+    ) {
+      setError(
+        `${t.dashboard.rosterRangeError} (${selectedTournament.min_roster_size}–${selectedTournament.max_roster_size})`
+      );
       return;
     }
     setBusy(true);
@@ -95,15 +108,18 @@ export function ApplicationsPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           teamId,
-          playerIds: selectedPlayers,
+          playerIds: activeSelectedPlayers,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Application failed");
+        setError(data.error || t.common.actionFailed);
         return;
       }
+      setNotice(t.dashboard.entrySubmitted);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setBusy(false);
     }
@@ -119,14 +135,16 @@ export function ApplicationsPanel({
         `/api/tournaments/${withdrawTarget.tournament_id}/entries/${withdrawTarget.id}/withdraw`,
         { method: "POST" }
       );
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not withdraw application");
+        setError(data.error || t.common.actionFailed);
         return;
       }
       setWithdrawTarget(null);
       setNotice(t.dashboard.entryWithdrawn);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setBusy(false);
     }
@@ -200,40 +218,45 @@ export function ApplicationsPanel({
           <legend className="text-sm font-medium text-muted-foreground">
             {t.tournamentsPage.rosterLimits}:{" "}
             <span className="tabular-nums-mono font-bold text-foreground">
-              {selectedPlayers.length}
+              {activeSelectedPlayers.length}
             </span>
             {selectedTournament
               ? ` (${selectedTournament.min_roster_size}–${selectedTournament.max_roster_size})`
               : ""}
           </legend>
 
-          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {players.map((p) => (
-              <label
-                key={p.id}
-                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-background px-3 py-2 text-sm text-foreground"
-              >
-                <input
-                  type="checkbox"
-                  checked={selectedPlayers.includes(p.id)}
-                  onChange={() => togglePlayer(p.id)}
-                  className="size-4 accent-[var(--color-accent)]"
-                />
-                <span className="tabular-nums-mono text-xs text-subtle-foreground">
-                  {p.jersey_number ?? "-"}
-                </span>
-                <span className="truncate">{p.full_name}</span>
-              </label>
-            ))}
-          </div>
+          {teamFilteredPlayers.length === 0 ? (
+            <p className="mt-2 text-sm text-subtle-foreground">
+              {t.dashboard.noTeamPlayers}
+            </p>
+          ) : (
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {teamFilteredPlayers.map((p) => (
+                <label
+                  key={p.id}
+                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  <input
+                    type="checkbox"
+                    checked={activeSelectedPlayers.includes(p.id)}
+                    onChange={() => togglePlayer(p.id)}
+                    className="size-4 accent-[var(--color-accent)]"
+                  />
+                  <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                    {p.jersey_number ?? "-"}
+                  </span>
+                  <span className="truncate">{p.full_name}</span>
+                </label>
+              ))}
+            </div>
+          )}
         </fieldset>
 
         <div>
           <Button
             type="submit"
-            disabled={
-              busy || openTournaments.length === 0 || teams.length === 0
-            }
+            loading={busy}
+            disabled={openTournaments.length === 0 || teams.length === 0}
           >
             {busy ? t.common.loading : t.common.submit}
           </Button>

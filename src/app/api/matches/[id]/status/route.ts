@@ -33,10 +33,12 @@ export async function PATCH(
       const matchRes = await tx.query<{
         id: string;
         status: MatchStatus;
+        home_team_id: string | null;
+        away_team_id: string | null;
         organizer_id: string | null;
         tournament_status: string;
       }>(
-        `SELECT m.id, m.status, t.organizer_id, t.status AS tournament_status
+        `SELECT m.id, m.status, m.home_team_id, m.away_team_id, t.organizer_id, t.status AS tournament_status
          FROM matches m
          JOIN tournaments t ON t.id = m.tournament_id
          WHERE m.id = $1 FOR UPDATE OF m`,
@@ -45,8 +47,17 @@ export async function PATCH(
       const match = matchRes.rows[0];
       if (!match) throw new HttpError("Match not found", 404);
 
-      if (match.tournament_status === "COMPLETED") {
-        throw new HttpError("Tournament is already completed", 409);
+      if (
+        match.tournament_status === "COMPLETED" ||
+        match.tournament_status === "CANCELLED"
+      ) {
+        throw new HttpError("Tournament is already closed", 409);
+      }
+      if (input.status === "LIVE" && (!match.home_team_id || !match.away_team_id)) {
+        throw new HttpError(
+          "Both teams must be assigned before starting a match",
+          400
+        );
       }
       if (!isValidMatchStatusTransition(match.status, input.status)) {
         throw new HttpError(

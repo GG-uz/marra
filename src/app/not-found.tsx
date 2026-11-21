@@ -1,18 +1,21 @@
 import Link from "next/link";
+import { getServerI18n } from "@/i18n/server";
 import { buttonVariants } from "@/components/ui/button";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await getServerI18n();
+
   return (
     <div className="bsl-container flex flex-col items-start gap-5 py-24">
       <p className="tabular-nums-mono text-4xl font-bold text-primary">404</p>
       <h1 className="font-display text-3xl font-bold text-foreground sm:text-5xl">
-        Страница не найдена
+        {t.common.notFoundTitle}
       </h1>
       <p className="max-w-[50ch] text-base text-muted-foreground">
-        Запрашиваемый банк, турнир или матч не найден или ещё не опубликован.
+        {t.common.notFoundBody}
       </p>
       <Link href="/" className={buttonVariants({ variant: "primary" })}>
-        Вернуться на главную
+        {t.common.backHome}
       </Link>
     </div>
   );

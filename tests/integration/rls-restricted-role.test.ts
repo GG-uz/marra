@@ -321,7 +321,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     });
     expect(playerUpdateCount).toBe(0);
 
-    // 5. Cannot mutate frozen historical tournament roster row (tournament_id IS NOT NULL)
+    // 5. Cannot mutate or delete frozen historical tournament roster row (tournament_id IS NOT NULL, non-open/approved)
     const histUpdateCount = await withTenantTransaction(bankAManager, async (tx) => {
       const res = await tx.query(
         "UPDATE team_rosters SET status = 'LEFT' WHERE id = $1",
@@ -330,6 +330,14 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
       return res.rowCount;
     });
     expect(histUpdateCount).toBe(0);
+
+    const histDeleteCount = await withTenantTransaction(bankAManager, async (tx) => {
+      const res = await tx.query("DELETE FROM team_rosters WHERE id = $1", [
+        historicalRosterId,
+      ]);
+      return res.rowCount;
+    });
+    expect(histDeleteCount).toBe(0);
   });
 
   it("prevents Bank A from self-approving its own tournament entry while allowing PENDING -> WITHDRAWN", async () => {

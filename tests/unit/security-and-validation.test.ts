@@ -14,7 +14,9 @@ import {
   bankApplicationSchema,
   confirmMatchResultSchema,
   createTeamSchema,
+  createTournamentSchema,
   loginSchema,
+  updateTournamentSchema,
 } from "@/lib/validation/schemas";
 import { ru } from "@/i18n/ru";
 import { uz } from "@/i18n/uz";
@@ -162,6 +164,40 @@ describe("Zod Validation Schemas", () => {
         applicantPhone: "+998901234567",
         applicantTitle: "Lead",
         password: "Password2026!",
+      }).success
+    ).toBe(true);
+
+    // Tournament roster & date bounds validation
+    const validSeasonUuid = "11111111-1111-4111-8111-111111111111";
+    expect(
+      createTournamentSchema.safeParse({
+        seasonId: validSeasonUuid,
+        name: "BSL Cup 2026",
+        minRosterSize: 15,
+        maxRosterSize: 10,
+      }).success
+    ).toBe(false);
+    expect(
+      createTournamentSchema.safeParse({
+        seasonId: validSeasonUuid,
+        name: "BSL Cup 2026",
+        startsAt: "2026-10-10T10:00:00Z",
+        endsAt: "2026-10-01T10:00:00Z",
+      }).success
+    ).toBe(false);
+    expect(
+      updateTournamentSchema.safeParse({
+        minRosterSize: 12,
+        maxRosterSize: 8,
+      }).success
+    ).toBe(false);
+    expect(
+      updateTournamentSchema.safeParse({
+        name: "BSL Updated Cup",
+        minRosterSize: 5,
+        maxRosterSize: 22,
+        startsAt: "2026-10-01T10:00:00Z",
+        endsAt: "2026-10-15T10:00:00Z",
       }).success
     ).toBe(true);
   });

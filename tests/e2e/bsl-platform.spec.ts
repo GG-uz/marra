@@ -108,6 +108,16 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
+
+    // Localized 404 page check in RU & UZ (after 0-console-error check on valid routes)
+    const res404Ru = await page.goto("/non-existent-route-bsl-audit");
+    expect(res404Ru?.status()).toBe(404);
+    await expect(page.locator("h1")).toContainText("Страница не найдена");
+    await page.getByRole("button", { name: "UZ", exact: true }).click();
+    await expect(page.locator("h1")).toContainText("Sahifa topilmadi");
+    await expect(page.locator("main")).toContainText("Boş sahifaga qaytiş");
+    await page.getByRole("button", { name: "RU", exact: true }).click();
+    expect(pageErrors).toEqual([]);
   });
 
   test("2. Admin direct bank creation + self-registration approval + logo upload + strict cross-bank & RBAC isolation", async ({
@@ -133,6 +143,26 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.fill("#reg-password", "BankYPass2026!");
     await page.getByRole("button", { name: /Отправить заявку/i }).click();
     await expect(page.getByText(/ID:/i)).toBeVisible();
+
+    // Duplicate PENDING bank application for same email must be blocked with 409
+    const dupAppStatus = await page.evaluate(async (email) => {
+      const res = await fetch("/api/bank-applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bankName: "Duplicate Pending Bank",
+          shortName: "DPB",
+          city: "Andijan",
+          applicantName: "Rep Bank Y",
+          applicantEmail: email,
+          applicantPhone: "+998 71 200 30 40",
+          applicantTitle: "Lead",
+          password: "BankYPass2026!",
+        }),
+      });
+      return res.status;
+    }, bankYEmail);
+    expect(dupAppStatus).toBe(409);
 
     // Pending applicant cannot log in before SUPER_ADMIN verification
     await page.goto("/login");
@@ -970,6 +1000,24 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
 
     await signIn(page, "organizer@bsl-dev.example", "BslDemo2026!");
     await expect(page).toHaveURL(/\/organizer/);
+
+    // Verify Organizer Console Mission 11 completeness: Edit tournament panel, Complete ConfirmDialog Escape, and UZ localization
+    await expect(page.getByText(/Параметры и регламент турнира/i)).toBeVisible();
+    const completeBtn = page.getByRole("button", {
+      name: /Официально завершить турнир/i,
+    });
+    if (await completeBtn.isVisible()) {
+      await completeBtn.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: "UZ", exact: true }).click();
+    await expect(page.locator("h1")).toContainText("Turnir taşkilotçisi kabineti");
+    await expect(page.locator("main")).toContainText("Turnir parametrlari va reglamenti");
+    await page.getByRole("button", { name: "RU", exact: true }).click();
+    await expect(page.locator("h1")).toContainText("Кабинет организатора турниров");
+
     await signOut(page);
 
     await signIn(page, "manager.tcb@bsl-dev.example", "BslDemo2026!");

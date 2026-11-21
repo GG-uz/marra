@@ -17,8 +17,11 @@ import type {
   VenueRecord,
 } from "@/lib/db/queries";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
+import { formatTashkentDateTimeInput } from "@/lib/format";
 import {
   EntryStatusBadge,
   MatchStatusBadge,
@@ -43,6 +46,14 @@ interface SelectedTournamentPayload {
   }[];
   groups: GroupWithStandings[];
   matches: MatchSummary[];
+  teamPlayers?: Record<
+    string,
+    { id: string; fullName: string; jerseyNumber: number | null }[]
+  >;
+}
+
+function toLocalDateTimeInput(iso: string | null): string {
+  return formatTashkentDateTimeInput(iso);
 }
 
 export function OrganizerConsole({
@@ -69,11 +80,52 @@ export function OrganizerConsole({
   const [format, setFormat] = useState<TournamentFormat>("GROUP_AND_KNOCKOUT");
   const [maxTeams, setMaxTeams] = useState("16");
   const [minRoster, setMinRoster] = useState("5");
+  const [maxRoster, setMaxRoster] = useState("22");
+  const [startsAtLocal, setStartsAtLocal] = useState("");
+  const [endsAtLocal, setEndsAtLocal] = useState("");
   const [rulesRu, setRulesRu] = useState("");
+  const [rulesUz, setRulesUz] = useState("");
+
+  // Edit selected tournament state (component is keyed by selectedDetail?.tournament.id)
+  const [editName, setEditName] = useState(selectedDetail?.tournament.name ?? "");
+  const [editMaxTeams, setEditMaxTeams] = useState(
+    String(selectedDetail?.tournament.maxTeams ?? 16)
+  );
+  const [editMinRoster, setEditMinRoster] = useState(
+    String(selectedDetail?.tournament.minRosterSize ?? 5)
+  );
+  const [editMaxRoster, setEditMaxRoster] = useState(
+    String(selectedDetail?.tournament.maxRosterSize ?? 22)
+  );
+  const [editStartsAt, setEditStartsAt] = useState(
+    toLocalDateTimeInput(selectedDetail?.tournament.startsAt ?? null)
+  );
+  const [editEndsAt, setEditEndsAt] = useState(
+    toLocalDateTimeInput(selectedDetail?.tournament.endsAt ?? null)
+  );
+  const [editDescRu, setEditDescRu] = useState(
+    selectedDetail?.tournament.descriptionRu ?? ""
+  );
+  const [editDescUz, setEditDescUz] = useState(
+    selectedDetail?.tournament.descriptionUz ?? ""
+  );
+  const [editRulesRu, setEditRulesRu] = useState(
+    selectedDetail?.tournament.rulesRu ?? ""
+  );
+  const [editRulesUz, setEditRulesUz] = useState(
+    selectedDetail?.tournament.rulesUz ?? ""
+  );
+
+  // Confirmation dialog for irreversible tournament completion
+  const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
+
+  // Per-entry review note drafts
+  const [entryNotes, setEntryNotes] = useState<Record<string, string>>({});
 
   // Create group state
   const [groupCode, setGroupCode] = useState("A");
-  const [groupName, setGroupName] = useState("Группа A");
+  const [groupName, setGroupName] = useState("Group A");
+  const [advancingCount, setAdvancingCount] = useState("2");
 
   // Assign team to group state
   const [assignGroupId, setAssignGroupId] = useState(
@@ -86,7 +138,7 @@ export function OrganizerConsole({
   const [matchGroupId, setMatchGroupId] = useState(
     selectedDetail?.groups[0]?.id ?? ""
   );
-  const [roundName, setRoundName] = useState("Тур 1");
+  const [roundName, setRoundName] = useState("1");
   const [homeTeamId, setHomeTeamId] = useState("");
   const [awayTeamId, setAwayTeamId] = useState("");
   const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
@@ -103,7 +155,16 @@ export function OrganizerConsole({
     Record<string, { home: string; away: string; penH: string; penA: string }>
   >({});
   const [eventDrafts, setEventDrafts] = useState<
-    Record<string, { teamId: string; eventType: string; minute: string; note: string }>
+    Record<
+      string,
+      {
+        teamId: string;
+        playerId: string;
+        eventType: string;
+        minute: string;
+        note: string;
+      }
+    >
   >({});
 
   async function apiCall(
@@ -121,16 +182,16 @@ export function OrganizerConsole({
         headers: { "Content-Type": "application/json" },
         body: payload !== undefined ? JSON.stringify(payload) : undefined,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Operation failed");
+        setError(data.error || t.common.actionFailed);
         return null;
       }
       if (successText) setNotice(successText);
       router.refresh();
       return data;
     } catch {
-      setError("Network error");
+      setError(t.common.networkError);
       return null;
     } finally {
       setBusy(false);
@@ -150,34 +211,80 @@ export function OrganizerConsole({
         status: "REGISTRATION_OPEN",
         maxTeams: Number(maxTeams),
         minRosterSize: Number(minRoster),
-        maxRosterSize: 22,
+        maxRosterSize: Number(maxRoster),
+        startsAt: startsAtLocal ? new Date(startsAtLocal).toISOString() : null,
+        endsAt: endsAtLocal ? new Date(endsAtLocal).toISOString() : null,
         rulesRu,
+        rulesUz,
       },
-      "Турнир создан"
+      t.organizer.tournamentCreated
     );
     if (res?.tournament?.id) {
       setNewName("");
+      setRulesRu("");
+      setRulesUz("");
+      setStartsAtLocal("");
+      setEndsAtLocal("");
       router.push(`/organizer?tournament=${res.tournament.id}`);
+    }
+  }
+
+  async function handleUpdateTournament(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedDetail) return;
+    await apiCall(
+      `/api/tournaments/${selectedDetail.tournament.id}`,
+      "PATCH",
+      {
+        name: editName,
+        maxTeams: Number(editMaxTeams),
+        minRosterSize: Number(editMinRoster),
+        maxRosterSize: Number(editMaxRoster),
+        startsAt: editStartsAt ? new Date(editStartsAt).toISOString() : null,
+        endsAt: editEndsAt ? new Date(editEndsAt).toISOString() : null,
+        descriptionRu: editDescRu,
+        descriptionUz: editDescUz,
+        rulesRu: editRulesRu,
+        rulesUz: editRulesUz,
+      },
+      t.organizer.tournamentUpdated
+    );
+  }
+
+  async function handleConfirmComplete() {
+    if (!selectedDetail) return;
+    const res = await apiCall(
+      `/api/tournaments/${selectedDetail.tournament.id}/complete`,
+      "POST",
+      {},
+      t.organizer.tournamentCompleted
+    );
+    if (res) {
+      setConfirmCompleteOpen(false);
     }
   }
 
   const approvedEntries =
     selectedDetail?.entries.filter((e) => e.status === "APPROVED") ?? [];
+  const isTournamentClosed =
+    selectedDetail?.tournament.status === "COMPLETED" ||
+    selectedDetail?.tournament.status === "CANCELLED";
 
   return (
     <div className="flex flex-col gap-10">
       {error ? (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-        >
-          {error}
-        </div>
+        <ToastBanner
+          kind="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       ) : null}
       {notice ? (
-        <div className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]">
-          {notice}
-        </div>
+        <ToastBanner
+          kind="success"
+          message={notice}
+          onDismiss={() => setNotice(null)}
+        />
       ) : null}
 
       {/* Managed Tournaments Selector + Create Tournament */}
@@ -225,7 +332,7 @@ export function OrganizerConsole({
           <h2 className="font-display text-xl font-bold text-foreground">
             {t.organizer.createTournament}
           </h2>
-          <Field label="Название турнира" htmlFor="org-trn-name" required>
+          <Field label={t.organizer.tournamentNameLabel} htmlFor="org-trn-name" required>
             <Input
               id="org-trn-name"
               required
@@ -261,8 +368,8 @@ export function OrganizerConsole({
               </Select>
             </Field>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Макс. команд" htmlFor="org-max-teams">
+          <div className="grid grid-cols-3 gap-3">
+            <Field label={t.organizer.maxTeamsLabel} htmlFor="org-max-teams">
               <Input
                 id="org-max-teams"
                 type="number"
@@ -272,7 +379,7 @@ export function OrganizerConsole({
                 onChange={(e) => setMaxTeams(e.target.value)}
               />
             </Field>
-            <Field label="Мин. игроков" htmlFor="org-min-roster">
+            <Field label={t.organizer.minRosterLabel} htmlFor="org-min-roster">
               <Input
                 id="org-min-roster"
                 type="number"
@@ -282,15 +389,50 @@ export function OrganizerConsole({
                 onChange={(e) => setMinRoster(e.target.value)}
               />
             </Field>
+            <Field label={t.organizer.maxRosterLabel} htmlFor="org-max-roster">
+              <Input
+                id="org-max-roster"
+                type="number"
+                min={1}
+                max={40}
+                value={maxRoster}
+                onChange={(e) => setMaxRoster(e.target.value)}
+              />
+            </Field>
           </div>
-          <Field label="Регламент" htmlFor="org-rules">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={t.organizer.startsAtLabel} htmlFor="org-starts-at">
+              <Input
+                id="org-starts-at"
+                type="datetime-local"
+                value={startsAtLocal}
+                onChange={(e) => setStartsAtLocal(e.target.value)}
+              />
+            </Field>
+            <Field label={t.organizer.endsAtLabel} htmlFor="org-ends-at">
+              <Input
+                id="org-ends-at"
+                type="datetime-local"
+                value={endsAtLocal}
+                onChange={(e) => setEndsAtLocal(e.target.value)}
+              />
+            </Field>
+          </div>
+          <Field label={t.organizer.rulesRuLabel} htmlFor="org-rules">
             <Textarea
               id="org-rules"
               value={rulesRu}
               onChange={(e) => setRulesRu(e.target.value)}
             />
           </Field>
-          <Button type="submit" disabled={busy || seasons.length === 0}>
+          <Field label={t.organizer.rulesUzLabel} htmlFor="org-rules-uz">
+            <Textarea
+              id="org-rules-uz"
+              value={rulesUz}
+              onChange={(e) => setRulesUz(e.target.value)}
+            />
+          </Field>
+          <Button type="submit" loading={busy} disabled={seasons.length === 0}>
             {t.common.create}
           </Button>
         </form>
@@ -308,7 +450,7 @@ export function OrganizerConsole({
                 href={`/tournaments/${selectedDetail.tournament.id}`}
                 className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
               >
-                Открыть публичную страницу турнира
+                {t.organizer.openPublicPage}
               </Link>
             </div>
 
@@ -316,14 +458,15 @@ export function OrganizerConsole({
               {selectedDetail.tournament.status !== "COMPLETED" ? (
                 <>
                   <Select
-                    aria-label="Status"
+                    aria-label={t.tournamentsPage.statusFilter}
                     value={selectedDetail.tournament.status}
+                    disabled={busy}
                     onChange={(e) =>
                       apiCall(
                         `/api/tournaments/${selectedDetail.tournament.id}`,
                         "PATCH",
                         { status: e.target.value as TournamentStatus },
-                        "Статус обновлён"
+                        t.organizer.statusUpdated
                       )
                     }
                     className="w-auto"
@@ -343,26 +486,137 @@ export function OrganizerConsole({
                     ))}
                   </Select>
 
-                  <Button
-                    variant="primary"
-                    disabled={busy}
-                    onClick={() =>
-                      apiCall(
-                        `/api/tournaments/${selectedDetail.tournament.id}/complete`,
-                        "POST",
-                        {},
-                        "Турнир завершён, рейтинговые очки начислены"
-                      )
-                    }
-                  >
-                    {t.organizer.completeTournament}
-                  </Button>
+                  {selectedDetail.tournament.status !== "CANCELLED" ? (
+                    <Button
+                      variant="primary"
+                      disabled={busy}
+                      onClick={() => setConfirmCompleteOpen(true)}
+                    >
+                      {t.organizer.completeTournament}
+                    </Button>
+                  ) : null}
                 </>
               ) : (
                 <TournamentStatusBadge status="COMPLETED" t={t} />
               )}
             </div>
           </div>
+
+          {/* Edit Tournament Parameters & Rules */}
+          {selectedDetail.tournament.status !== "COMPLETED" ? (
+            <details className="rounded-[var(--radius-md)] border border-border bg-surface p-5">
+              <summary className="cursor-pointer font-display text-lg font-bold text-foreground hover:text-primary">
+                {t.organizer.editTournamentTitle}
+              </summary>
+              <form
+                onSubmit={handleUpdateTournament}
+                className="mt-5 flex flex-col gap-4 border-t border-border pt-5"
+              >
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <Field
+                    label={t.organizer.tournamentNameLabel}
+                    htmlFor="edit-trn-name"
+                    className="sm:col-span-2"
+                    required
+                  >
+                    <Input
+                      id="edit-trn-name"
+                      required
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                    />
+                  </Field>
+                  <Field label={t.organizer.maxTeamsLabel} htmlFor="edit-trn-max-teams">
+                    <Input
+                      id="edit-trn-max-teams"
+                      type="number"
+                      min={2}
+                      max={64}
+                      value={editMaxTeams}
+                      onChange={(e) => setEditMaxTeams(e.target.value)}
+                    />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Field label={t.organizer.minRosterLabel} htmlFor="edit-trn-min-roster">
+                      <Input
+                        id="edit-trn-min-roster"
+                        type="number"
+                        min={1}
+                        max={30}
+                        value={editMinRoster}
+                        onChange={(e) => setEditMinRoster(e.target.value)}
+                      />
+                    </Field>
+                    <Field label={t.organizer.maxRosterLabel} htmlFor="edit-trn-max-roster">
+                      <Input
+                        id="edit-trn-max-roster"
+                        type="number"
+                        min={1}
+                        max={40}
+                        value={editMaxRoster}
+                        onChange={(e) => setEditMaxRoster(e.target.value)}
+                      />
+                    </Field>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field label={t.organizer.startsAtLabel} htmlFor="edit-trn-starts">
+                    <Input
+                      id="edit-trn-starts"
+                      type="datetime-local"
+                      value={editStartsAt}
+                      onChange={(e) => setEditStartsAt(e.target.value)}
+                    />
+                  </Field>
+                  <Field label={t.organizer.endsAtLabel} htmlFor="edit-trn-ends">
+                    <Input
+                      id="edit-trn-ends"
+                      type="datetime-local"
+                      value={editEndsAt}
+                      onChange={(e) => setEditEndsAt(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field label={t.organizer.descriptionRuLabel} htmlFor="edit-trn-desc-ru">
+                    <Textarea
+                      id="edit-trn-desc-ru"
+                      value={editDescRu}
+                      onChange={(e) => setEditDescRu(e.target.value)}
+                    />
+                  </Field>
+                  <Field label={t.organizer.descriptionUzLabel} htmlFor="edit-trn-desc-uz">
+                    <Textarea
+                      id="edit-trn-desc-uz"
+                      value={editDescUz}
+                      onChange={(e) => setEditDescUz(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field label={t.organizer.rulesRuLabel} htmlFor="edit-trn-rules-ru">
+                    <Textarea
+                      id="edit-trn-rules-ru"
+                      value={editRulesRu}
+                      onChange={(e) => setEditRulesRu(e.target.value)}
+                    />
+                  </Field>
+                  <Field label={t.organizer.rulesUzLabel} htmlFor="edit-trn-rules-uz">
+                    <Textarea
+                      id="edit-trn-rules-uz"
+                      value={editRulesUz}
+                      onChange={(e) => setEditRulesUz(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div>
+                  <Button type="submit" variant="secondary" loading={busy}>
+                    {t.common.save}
+                  </Button>
+                </div>
+              </form>
+            </details>
+          ) : null}
 
           {/* 1. Tournament Entries Review */}
           <section className="flex flex-col gap-4">
@@ -380,12 +634,13 @@ export function OrganizerConsole({
                       <DataTh>{t.nav.banks}</DataTh>
                       <DataTh align="right">{t.tournamentsPage.rosterLimits}</DataTh>
                       <DataTh>{t.tournamentsPage.statusFilter}</DataTh>
-                      <DataTh align="right">Действие</DataTh>
+                      <DataTh>{t.common.notes}</DataTh>
+                      <DataTh align="right">{t.common.actions}</DataTh>
                     </tr>
                   </thead>
                   <tbody>
                     {selectedDetail.entries.map((entry) => (
-                      <tr key={entry.id}>
+                      <tr key={entry.id} className="bsl-row-interactive">
                         <DataTd className="font-semibold text-foreground">
                           {entry.teamName}
                         </DataTd>
@@ -398,43 +653,71 @@ export function OrganizerConsole({
                         <DataTd>
                           <EntryStatusBadge status={entry.status} t={t} />
                         </DataTd>
+                        <DataTd>
+                          {!isTournamentClosed ? (
+                            <Input
+                              aria-label={`${t.common.notes} (${entry.teamName})`}
+                              placeholder={t.common.reviewNotesOptional}
+                              value={entryNotes[entry.id] ?? ""}
+                              onChange={(e) =>
+                                setEntryNotes((prev) => ({
+                                  ...prev,
+                                  [entry.id]: e.target.value,
+                                }))
+                              }
+                              className="min-w-[160px]"
+                            />
+                          ) : (
+                            <span className="text-xs text-subtle-foreground">—</span>
+                          )}
+                        </DataTd>
                         <DataTd align="right">
-                          <div className="flex justify-end gap-2">
-                            {entry.status !== "APPROVED" ? (
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                disabled={busy}
-                                onClick={() =>
-                                  apiCall(
-                                    `/api/tournaments/${selectedDetail.tournament.id}/entries/${entry.id}`,
-                                    "PATCH",
-                                    { decision: "APPROVED" },
-                                    "Команда одобрена"
-                                  )
-                                }
-                              >
-                                {t.common.approve}
-                              </Button>
-                            ) : null}
-                            {entry.status !== "REJECTED" ? (
-                              <Button
-                                size="sm"
-                                variant="danger"
-                                disabled={busy}
-                                onClick={() =>
-                                  apiCall(
-                                    `/api/tournaments/${selectedDetail.tournament.id}/entries/${entry.id}`,
-                                    "PATCH",
-                                    { decision: "REJECTED" },
-                                    "Заявка отклонена"
-                                  )
-                                }
-                              >
-                                {t.common.reject}
-                              </Button>
-                            ) : null}
-                          </div>
+                          {!isTournamentClosed ? (
+                            <div className="flex justify-end gap-2">
+                              {entry.status !== "APPROVED" ? (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    apiCall(
+                                      `/api/tournaments/${selectedDetail.tournament.id}/entries/${entry.id}`,
+                                      "PATCH",
+                                      {
+                                        decision: "APPROVED",
+                                        reviewNotes: entryNotes[entry.id] ?? "",
+                                      },
+                                      t.organizer.entryApproved
+                                    )
+                                  }
+                                >
+                                  {t.common.approve}
+                                </Button>
+                              ) : null}
+                              {entry.status !== "REJECTED" ? (
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    apiCall(
+                                      `/api/tournaments/${selectedDetail.tournament.id}/entries/${entry.id}`,
+                                      "PATCH",
+                                      {
+                                        decision: "REJECTED",
+                                        reviewNotes: entryNotes[entry.id] ?? "",
+                                      },
+                                      t.organizer.entryRejected
+                                    )
+                                  }
+                                >
+                                  {t.common.reject}
+                                </Button>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-subtle-foreground">—</span>
+                          )}
                         </DataTd>
                       </tr>
                     ))}
@@ -445,84 +728,285 @@ export function OrganizerConsole({
           </section>
 
           {/* 2. Groups & Team Assignment */}
-          <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                apiCall(
-                  `/api/tournaments/${selectedDetail.tournament.id}/groups`,
-                  "POST",
-                  { code: groupCode, name: groupName, advancingCount: 2 },
-                  "Группа добавлена"
-                );
-              }}
-              className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-5"
-            >
-              <h3 className="font-display text-xl font-bold text-foreground">
-                {t.organizer.groupsSection}
-              </h3>
-              <div className="grid grid-cols-3 gap-3">
-                <Field label="Код" htmlFor="grp-code">
-                  <Input
-                    id="grp-code"
-                    value={groupCode}
-                    onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
-                    maxLength={6}
-                    required
-                  />
-                </Field>
-                <Field label="Название" htmlFor="grp-name" className="col-span-2">
-                  <Input
-                    id="grp-name"
-                    value={groupName}
-                    onChange={(e) => setGroupName(e.target.value)}
-                    required
-                  />
-                </Field>
-              </div>
-              <Button type="submit" variant="secondary" disabled={busy}>
-                {t.common.create}
-              </Button>
-            </form>
+          <section className="flex flex-col gap-6">
+            {!isTournamentClosed ? (
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    apiCall(
+                      `/api/tournaments/${selectedDetail.tournament.id}/groups`,
+                      "POST",
+                      {
+                        code: groupCode,
+                        name: groupName,
+                        advancingCount: Number(advancingCount) || 2,
+                      },
+                      t.organizer.groupCreated
+                    );
+                  }}
+                  className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+                >
+                  <h3 className="font-display text-xl font-bold text-foreground">
+                    {t.organizer.groupsSection}
+                  </h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                    <Field label={t.organizer.groupCodeLabel} htmlFor="grp-code">
+                      <Input
+                        id="grp-code"
+                        value={groupCode}
+                        onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
+                        maxLength={6}
+                        required
+                      />
+                    </Field>
+                    <Field
+                      label={t.organizer.groupNameLabel}
+                      htmlFor="grp-name"
+                      className="sm:col-span-2"
+                    >
+                      <Input
+                        id="grp-name"
+                        value={groupName}
+                        onChange={(e) => setGroupName(e.target.value)}
+                        required
+                      />
+                    </Field>
+                    <Field label={t.organizer.advancingCountLabel} htmlFor="grp-advancing">
+                      <Input
+                        id="grp-advancing"
+                        type="number"
+                        min={1}
+                        max={8}
+                        value={advancingCount}
+                        onChange={(e) => setAdvancingCount(e.target.value)}
+                        required
+                      />
+                    </Field>
+                  </div>
+                  <Button type="submit" variant="secondary" loading={busy}>
+                    {t.common.create}
+                  </Button>
+                </form>
 
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const gid = assignGroupId || selectedDetail.groups[0]?.id;
+                    const tid = assignTeamId || approvedEntries[0]?.teamId;
+                    if (!gid || !tid) return;
+                    apiCall(
+                      `/api/tournaments/${selectedDetail.tournament.id}/groups`,
+                      "PUT",
+                      { groupId: gid, teamId: tid },
+                      t.organizer.teamAssigned
+                    );
+                  }}
+                  className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+                >
+                  <h3 className="font-display text-xl font-bold text-foreground">
+                    {t.organizer.assignTeamTitle}
+                  </h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field label={t.organizer.groupLabel} htmlFor="asgn-group">
+                      <Select
+                        id="asgn-group"
+                        value={assignGroupId || selectedDetail.groups[0]?.id || ""}
+                        onChange={(e) => setAssignGroupId(e.target.value)}
+                      >
+                        {selectedDetail.groups.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name} ({g.code})
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label={t.nav.teams} htmlFor="asgn-team">
+                      <Select
+                        id="asgn-team"
+                        value={assignTeamId || approvedEntries[0]?.teamId || ""}
+                        onChange={(e) => setAssignTeamId(e.target.value)}
+                      >
+                        {approvedEntries.map((e) => (
+                          <option key={e.teamId} value={e.teamId}>
+                            {e.teamName}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    loading={busy}
+                    disabled={
+                      selectedDetail.groups.length === 0 ||
+                      approvedEntries.length === 0
+                    }
+                  >
+                    {t.common.save}
+                  </Button>
+                </form>
+              </div>
+            ) : null}
+
+            {/* Current Groups Overview */}
+            {selectedDetail.groups.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                <h3 className="font-display text-lg font-bold text-foreground">
+                  {t.organizer.groupsOverviewTitle}
+                </h3>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {selectedDetail.groups.map((g) => (
+                    <div
+                      key={g.id}
+                      className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                        <span className="font-display text-base font-bold text-foreground">
+                          {g.name} ({g.code})
+                        </span>
+                        <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                          {t.tournamentsPage.advancingPrefix}
+                          {g.advancingCount}
+                          {t.tournamentsPage.advancingSuffix}
+                        </span>
+                      </div>
+                      {g.standings.length === 0 ? (
+                        <span className="text-sm text-subtle-foreground">
+                          {t.organizer.noTeamsInGroup}
+                        </span>
+                      ) : (
+                        <ul className="flex flex-col gap-1 text-sm">
+                          {g.standings.map((row) => (
+                            <li
+                              key={row.teamId}
+                              className="flex items-center justify-between gap-2 text-muted-foreground"
+                            >
+                              <span className="truncate font-medium text-foreground">
+                                {row.rank}. {row.teamName}
+                              </span>
+                              <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                                {row.played} / {row.points} {t.common.pointsShort}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </section>
+
+          {/* 3. Schedule New Match */}
+          {!isTournamentClosed ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const gid = assignGroupId || selectedDetail.groups[0]?.id;
-                const tid = assignTeamId || approvedEntries[0]?.teamId;
-                if (!gid || !tid) return;
                 apiCall(
-                  `/api/tournaments/${selectedDetail.tournament.id}/groups`,
-                  "PUT",
-                  { groupId: gid, teamId: tid },
-                  "Команда добавлена в группу"
+                  `/api/tournaments/${selectedDetail.tournament.id}/matches`,
+                  "POST",
+                  {
+                    stage: matchStage,
+                    groupId:
+                      matchStage === "GROUP"
+                        ? matchGroupId || selectedDetail.groups[0]?.id || null
+                        : null,
+                    roundName,
+                    matchNumber: selectedDetail.matches.length + 1,
+                    homeTeamId: homeTeamId || null,
+                    awayTeamId: awayTeamId || null,
+                    venueId: venueId || null,
+                    scheduledAt: scheduledLocal
+                      ? new Date(scheduledLocal).toISOString()
+                      : null,
+                    nextMatchId: nextMatchId || null,
+                    nextMatchSlot: nextMatchId ? nextMatchSlot : null,
+                    loserNextMatchId: loserNextMatchId || null,
+                    loserNextMatchSlot: loserNextMatchId ? loserNextMatchSlot : null,
+                  },
+                  t.organizer.matchScheduled
                 );
               }}
-              className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+              className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6"
             >
               <h3 className="font-display text-xl font-bold text-foreground">
-                Распределить команду в группу
+                {t.organizer.scheduleMatchTitle}
               </h3>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Field label="Группа" htmlFor="asgn-group">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <Field label={t.organizer.stageLabel} htmlFor="m-stage">
                   <Select
-                    id="asgn-group"
-                    value={assignGroupId || selectedDetail.groups[0]?.id || ""}
-                    onChange={(e) => setAssignGroupId(e.target.value)}
+                    id="m-stage"
+                    value={matchStage}
+                    onChange={(e) => setMatchStage(e.target.value as MatchStage)}
                   >
-                    {selectedDetail.groups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name} ({g.code})
+                    {(
+                      [
+                        "GROUP",
+                        "QUARTERFINAL",
+                        "SEMIFINAL",
+                        "THIRD_PLACE",
+                        "FINAL",
+                      ] as const
+                    ).map((st) => (
+                      <option key={st} value={st}>
+                        {t.matchStage[st]}
                       </option>
                     ))}
                   </Select>
                 </Field>
-                <Field label={t.nav.teams} htmlFor="asgn-team">
+                <Field label={t.organizer.roundLabel} htmlFor="m-round">
+                  <Input
+                    id="m-round"
+                    value={roundName}
+                    onChange={(e) => setRoundName(e.target.value)}
+                    required
+                  />
+                </Field>
+                {matchStage === "GROUP" ? (
+                  <Field label={t.organizer.groupLabel} htmlFor="m-group">
+                    <Select
+                      id="m-group"
+                      value={matchGroupId || selectedDetail.groups[0]?.id || ""}
+                      onChange={(e) => setMatchGroupId(e.target.value)}
+                    >
+                      {selectedDetail.groups.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : (
+                  <Field label={t.organizer.nextMatchLabel} htmlFor="m-next">
+                    <Select
+                      id="m-next"
+                      value={nextMatchId}
+                      onChange={(e) => setNextMatchId(e.target.value)}
+                    >
+                      <option value="">{t.organizer.noneOption}</option>
+                      {selectedDetail.matches
+                        .filter((m) => m.stage !== "GROUP")
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            #{m.matchNumber} {m.roundName}
+                          </option>
+                        ))}
+                    </Select>
+                  </Field>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                <Field label={t.organizer.homeLabel} htmlFor="m-home">
                   <Select
-                    id="asgn-team"
-                    value={assignTeamId || approvedEntries[0]?.teamId || ""}
-                    onChange={(e) => setAssignTeamId(e.target.value)}
+                    id="m-home"
+                    value={homeTeamId}
+                    onChange={(e) => setHomeTeamId(e.target.value)}
                   >
+                    <option value="">{t.common.tba}</option>
                     {approvedEntries.map((e) => (
                       <option key={e.teamId} value={e.teamId}>
                         {e.teamName}
@@ -530,230 +1014,103 @@ export function OrganizerConsole({
                     ))}
                   </Select>
                 </Field>
-              </div>
-              <Button
-                type="submit"
-                variant="secondary"
-                disabled={
-                  busy ||
-                  selectedDetail.groups.length === 0 ||
-                  approvedEntries.length === 0
-                }
-              >
-                {t.common.save}
-              </Button>
-            </form>
-          </section>
-
-          {/* 3. Schedule New Match */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              apiCall(
-                `/api/tournaments/${selectedDetail.tournament.id}/matches`,
-                "POST",
-                {
-                  stage: matchStage,
-                  groupId:
-                    matchStage === "GROUP"
-                      ? matchGroupId || selectedDetail.groups[0]?.id || null
-                      : null,
-                  roundName,
-                  matchNumber: selectedDetail.matches.length + 1,
-                  homeTeamId: homeTeamId || null,
-                  awayTeamId: awayTeamId || null,
-                  venueId: venueId || null,
-                  scheduledAt: scheduledLocal
-                    ? new Date(scheduledLocal).toISOString()
-                    : null,
-                  nextMatchId: nextMatchId || null,
-                  nextMatchSlot: nextMatchId ? nextMatchSlot : null,
-                  loserNextMatchId: loserNextMatchId || null,
-                  loserNextMatchSlot: loserNextMatchId ? loserNextMatchSlot : null,
-                },
-                "Матч добавлен в расписание"
-              );
-            }}
-            className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6"
-          >
-            <h3 className="font-display text-xl font-bold text-foreground">
-              Запланировать матч
-            </h3>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Field label="Стадия" htmlFor="m-stage">
-                <Select
-                  id="m-stage"
-                  value={matchStage}
-                  onChange={(e) => setMatchStage(e.target.value as MatchStage)}
-                >
-                  {(
-                    [
-                      "GROUP",
-                      "QUARTERFINAL",
-                      "SEMIFINAL",
-                      "THIRD_PLACE",
-                      "FINAL",
-                    ] as const
-                  ).map((st) => (
-                    <option key={st} value={st}>
-                      {t.matchStage[st]}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Тур / Раунд" htmlFor="m-round">
-                <Input
-                  id="m-round"
-                  value={roundName}
-                  onChange={(e) => setRoundName(e.target.value)}
-                  required
-                />
-              </Field>
-              {matchStage === "GROUP" ? (
-                <Field label="Группа" htmlFor="m-group">
+                <Field label={t.organizer.awayLabel} htmlFor="m-away">
                   <Select
-                    id="m-group"
-                    value={matchGroupId || selectedDetail.groups[0]?.id || ""}
-                    onChange={(e) => setMatchGroupId(e.target.value)}
+                    id="m-away"
+                    value={awayTeamId}
+                    onChange={(e) => setAwayTeamId(e.target.value)}
                   >
-                    {selectedDetail.groups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
+                    <option value="">{t.common.tba}</option>
+                    {approvedEntries.map((e) => (
+                      <option key={e.teamId} value={e.teamId}>
+                        {e.teamName}
                       </option>
                     ))}
                   </Select>
                 </Field>
-              ) : (
-                <Field label="Следующий матч сетки" htmlFor="m-next">
+                <Field label={t.matchPage.venue} htmlFor="m-venue">
                   <Select
-                    id="m-next"
-                    value={nextMatchId}
-                    onChange={(e) => setNextMatchId(e.target.value)}
+                    id="m-venue"
+                    value={venueId}
+                    onChange={(e) => setVenueId(e.target.value)}
                   >
-                    <option value="">Нет</option>
-                    {selectedDetail.matches
-                      .filter((m) => m.stage !== "GROUP")
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          #{m.matchNumber} {m.roundName}
-                        </option>
-                      ))}
+                    <option value="">{t.common.tba}</option>
+                    {venues.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.city})
+                      </option>
+                    ))}
                   </Select>
                 </Field>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-              <Field label="Хозяева" htmlFor="m-home">
-                <Select
-                  id="m-home"
-                  value={homeTeamId}
-                  onChange={(e) => setHomeTeamId(e.target.value)}
-                >
-                  <option value="">{t.common.tba}</option>
-                  {approvedEntries.map((e) => (
-                    <option key={e.teamId} value={e.teamId}>
-                      {e.teamName}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Гости" htmlFor="m-away">
-                <Select
-                  id="m-away"
-                  value={awayTeamId}
-                  onChange={(e) => setAwayTeamId(e.target.value)}
-                >
-                  <option value="">{t.common.tba}</option>
-                  {approvedEntries.map((e) => (
-                    <option key={e.teamId} value={e.teamId}>
-                      {e.teamName}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t.matchPage.venue} htmlFor="m-venue">
-                <Select
-                  id="m-venue"
-                  value={venueId}
-                  onChange={(e) => setVenueId(e.target.value)}
-                >
-                  <option value="">{t.common.tba}</option>
-                  {venues.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.city})
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t.matchPage.kickoff} htmlFor="m-time">
-                <Input
-                  id="m-time"
-                  type="datetime-local"
-                  value={scheduledLocal}
-                  onChange={(e) => setScheduledLocal(e.target.value)}
-                />
-              </Field>
-            </div>
-
-            {matchStage !== "GROUP" ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {nextMatchId ? (
-                  <Field label="Слот победителя" htmlFor="m-next-slot">
-                    <Select
-                      id="m-next-slot"
-                      value={nextMatchSlot}
-                      onChange={(e) =>
-                        setNextMatchSlot(e.target.value as "HOME" | "AWAY")
-                      }
-                    >
-                      <option value="HOME">HOME</option>
-                      <option value="AWAY">AWAY</option>
-                    </Select>
-                  </Field>
-                ) : null}
-                <Field label="Матч для проигравшего (3-е место)" htmlFor="m-loser-next">
-                  <Select
-                    id="m-loser-next"
-                    value={loserNextMatchId}
-                    onChange={(e) => setLoserNextMatchId(e.target.value)}
-                  >
-                    <option value="">Нет</option>
-                    {selectedDetail.matches
-                      .filter((m) => m.stage === "THIRD_PLACE")
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          #{m.matchNumber} {m.roundName}
-                        </option>
-                      ))}
-                  </Select>
+                <Field label={t.matchPage.kickoff} htmlFor="m-time">
+                  <Input
+                    id="m-time"
+                    type="datetime-local"
+                    value={scheduledLocal}
+                    onChange={(e) => setScheduledLocal(e.target.value)}
+                  />
                 </Field>
-                {loserNextMatchId ? (
-                  <Field label="Слот проигравшего" htmlFor="m-loser-slot">
-                    <Select
-                      id="m-loser-slot"
-                      value={loserNextMatchSlot}
-                      onChange={(e) =>
-                        setLoserNextMatchSlot(e.target.value as "HOME" | "AWAY")
-                      }
-                    >
-                      <option value="HOME">HOME</option>
-                      <option value="AWAY">AWAY</option>
-                    </Select>
-                  </Field>
-                ) : null}
               </div>
-            ) : null}
 
-            <div>
-              <Button type="submit" variant="secondary" disabled={busy}>
-                {t.common.create}
-              </Button>
-            </div>
-          </form>
+              {matchStage !== "GROUP" ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {nextMatchId ? (
+                    <Field label={t.organizer.winnerSlotLabel} htmlFor="m-next-slot">
+                      <Select
+                        id="m-next-slot"
+                        value={nextMatchSlot}
+                        onChange={(e) =>
+                          setNextMatchSlot(e.target.value as "HOME" | "AWAY")
+                        }
+                      >
+                        <option value="HOME">{t.organizer.slotHome}</option>
+                        <option value="AWAY">{t.organizer.slotAway}</option>
+                      </Select>
+                    </Field>
+                  ) : null}
+                  <Field label={t.organizer.loserMatchLabel} htmlFor="m-loser-next">
+                    <Select
+                      id="m-loser-next"
+                      value={loserNextMatchId}
+                      onChange={(e) => setLoserNextMatchId(e.target.value)}
+                    >
+                      <option value="">{t.organizer.noneOption}</option>
+                      {selectedDetail.matches
+                        .filter((m) => m.stage === "THIRD_PLACE")
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            #{m.matchNumber} {m.roundName}
+                          </option>
+                        ))}
+                    </Select>
+                  </Field>
+                  {loserNextMatchId ? (
+                    <Field label={t.organizer.loserSlotLabel} htmlFor="m-loser-slot">
+                      <Select
+                        id="m-loser-slot"
+                        value={loserNextMatchSlot}
+                        onChange={(e) =>
+                          setLoserNextMatchSlot(e.target.value as "HOME" | "AWAY")
+                        }
+                      >
+                        <option value="HOME">{t.organizer.slotHome}</option>
+                        <option value="AWAY">{t.organizer.slotAway}</option>
+                      </Select>
+                    </Field>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div>
+                <Button type="submit" variant="secondary" loading={busy}>
+                  {t.common.create}
+                </Button>
+              </div>
+            </form>
+          ) : null}
 
           {/* Unresolved Group Tie-Breaker Controls */}
-          {selectedDetail.tournament.status !== "COMPLETED" &&
+          {!isTournamentClosed &&
           selectedDetail.groups.some((g) => g.hasUnresolvedTie) ? (
             <section className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] p-6">
               <h3 className="font-display text-xl font-bold text-[var(--color-warning)]">
@@ -785,11 +1142,11 @@ export function OrganizerConsole({
                                 groupId: g.id,
                                 orderedTeamIds: tied.map((s) => s.teamId),
                               },
-                              "Порядок при равенстве утверждён"
+                              t.organizer.tiebreakResolved
                             )
                           }
                         >
-                          Выше: {tied[0]?.teamName}
+                          {t.organizer.higherPrefix} {tied[0]?.teamName}
                         </Button>
                         {reversed[0] && reversed[0].teamId !== tied[0]?.teamId ? (
                           <Button
@@ -804,11 +1161,11 @@ export function OrganizerConsole({
                                   groupId: g.id,
                                   orderedTeamIds: reversed.map((s) => s.teamId),
                                 },
-                                "Порядок при равенстве утверждён"
+                                t.organizer.tiebreakResolved
                               )
                             }
                           >
-                            Выше: {reversed[0].teamName}
+                            {t.organizer.higherPrefix} {reversed[0].teamName}
                           </Button>
                         ) : null}
                       </div>
@@ -836,6 +1193,10 @@ export function OrganizerConsole({
                     penA: m.awayPenalties !== null ? String(m.awayPenalties) : "",
                   };
                   const isKnockout = m.stage !== "GROUP";
+                  const draftTeamId =
+                    eventDrafts[m.id]?.teamId ?? m.homeTeamId ?? "";
+                  const availablePlayers =
+                    (draftTeamId && selectedDetail.teamPlayers?.[draftTeamId]) || [];
 
                   return (
                     <div
@@ -844,154 +1205,224 @@ export function OrganizerConsole({
                     >
                       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                          <MatchStatusBadge status={m.status} t={t} />
-                          <span className="text-xs text-subtle-foreground">
-                            {t.matchStage[m.stage]} / {m.roundName}
-                          </span>
-                        </div>
-                        <span className="font-semibold text-foreground">
-                          {m.homeTeamName ?? m.homePlaceholder ?? t.common.tba}{" "}
-                          vs{" "}
-                          {m.awayTeamName ?? m.awayPlaceholder ?? t.common.tba}
-                        </span>
-                      </div>
-
-                      {selectedDetail.tournament.status !== "COMPLETED" &&
-                      m.homeTeamId &&
-                      m.awayTeamId ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          {m.status !== "LIVE" && m.status !== "FINISHED" ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={busy}
-                              onClick={() =>
-                                apiCall(
-                                  `/api/matches/${m.id}/status`,
-                                  "PATCH",
-                                  { status: "LIVE" },
-                                  "Матч переведён в LIVE"
-                                )
-                              }
-                            >
-                              {t.organizer.setLive}
-                            </Button>
-                          ) : null}
-
-                          <Input
-                            type="number"
-                            min={0}
-                            max={50}
-                            aria-label="Home score"
-                            value={sc.home}
-                            onChange={(e) =>
-                              setScores((prev) => ({
-                                ...prev,
-                                [m.id]: { ...sc, home: e.target.value },
-                              }))
-                            }
-                            className="w-16 text-center tabular-nums-mono"
-                          />
-                          <span className="text-subtle-foreground">:</span>
-                          <Input
-                            type="number"
-                            min={0}
-                            max={50}
-                            aria-label="Away score"
-                            value={sc.away}
-                            onChange={(e) =>
-                              setScores((prev) => ({
-                                ...prev,
-                                [m.id]: { ...sc, away: e.target.value },
-                              }))
-                            }
-                            className="w-16 text-center tabular-nums-mono"
-                          />
-
-                          {isKnockout ? (
-                            <>
-                              <span className="text-xs text-subtle-foreground">
-                                Пен:
-                              </span>
-                              <Input
-                                type="number"
-                                min={0}
-                                max={30}
-                                placeholder="П1"
-                                aria-label="Home penalties"
-                                value={sc.penH}
-                                onChange={(e) =>
-                                  setScores((prev) => ({
-                                    ...prev,
-                                    [m.id]: { ...sc, penH: e.target.value },
-                                  }))
-                                }
-                                className="w-16 text-center tabular-nums-mono"
-                              />
-                              <Input
-                                type="number"
-                                min={0}
-                                max={30}
-                                placeholder="П2"
-                                aria-label="Away penalties"
-                                value={sc.penA}
-                                onChange={(e) =>
-                                  setScores((prev) => ({
-                                    ...prev,
-                                    [m.id]: { ...sc, penA: e.target.value },
-                                  }))
-                                }
-                                className="w-16 text-center tabular-nums-mono"
-                              />
-                            </>
-                          ) : null}
-
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            disabled={busy}
-                            onClick={() =>
-                              apiCall(
-                                `/api/matches/${m.id}/result`,
-                                "POST",
-                                {
-                                  homeScore: Number(sc.home),
-                                  awayScore: Number(sc.away),
-                                  homePenalties:
-                                    isKnockout && sc.penH !== ""
-                                      ? Number(sc.penH)
-                                      : null,
-                                  awayPenalties:
-                                    isKnockout && sc.penA !== ""
-                                      ? Number(sc.penA)
-                                      : null,
-                                },
-                                "Результат подтверждён, таблицы обновлены"
-                              )
-                            }
+                          <div className="flex flex-wrap items-center gap-2">
+                            <MatchStatusBadge status={m.status} t={t} />
+                            <span className="text-xs text-subtle-foreground">
+                              {t.matchStage[m.stage]} / {m.roundName}
+                            </span>
+                          </div>
+                          <Link
+                            href={`/matches/${m.id}`}
+                            className="font-semibold text-foreground hover:text-primary"
                           >
-                            {t.organizer.confirmResult}
-                          </Button>
+                            {m.homeTeamName ?? m.homePlaceholder ?? t.common.tba}{" "}
+                            vs{" "}
+                            {m.awayTeamName ?? m.awayPlaceholder ?? t.common.tba}
+                          </Link>
                         </div>
-                      ) : null}
+
+                        {!isTournamentClosed ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Match lifecycle controls */}
+                            {m.homeTeamId &&
+                            m.awayTeamId &&
+                            (m.status === "SCHEDULED" || m.status === "POSTPONED") ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiCall(
+                                    `/api/matches/${m.id}/status`,
+                                    "PATCH",
+                                    { status: "LIVE" },
+                                    t.organizer.matchLiveNotice
+                                  )
+                                }
+                              >
+                                {t.organizer.setLive}
+                              </Button>
+                            ) : null}
+
+                            {m.status === "SCHEDULED" || m.status === "LIVE" ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiCall(
+                                    `/api/matches/${m.id}/status`,
+                                    "PATCH",
+                                    { status: "POSTPONED" },
+                                    t.organizer.matchStatusUpdated
+                                  )
+                                }
+                              >
+                                {t.organizer.postponeMatch}
+                              </Button>
+                            ) : null}
+
+                            {m.status === "SCHEDULED" ||
+                            m.status === "LIVE" ||
+                            m.status === "POSTPONED" ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiCall(
+                                    `/api/matches/${m.id}/status`,
+                                    "PATCH",
+                                    { status: "CANCELLED" },
+                                    t.organizer.matchStatusUpdated
+                                  )
+                                }
+                              >
+                                {t.organizer.cancelMatch}
+                              </Button>
+                            ) : null}
+
+                            {m.status === "POSTPONED" || m.status === "CANCELLED" ? (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiCall(
+                                    `/api/matches/${m.id}/status`,
+                                    "PATCH",
+                                    { status: "SCHEDULED" },
+                                    t.organizer.matchStatusUpdated
+                                  )
+                                }
+                              >
+                                {t.organizer.rescheduleMatch}
+                              </Button>
+                            ) : null}
+
+                            {/* Score Confirmation Controls (disabled for cancelled matches) */}
+                            {m.homeTeamId &&
+                            m.awayTeamId &&
+                            m.status !== "CANCELLED" ? (
+                              <>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={50}
+                                  aria-label={t.organizer.homeLabel}
+                                  value={sc.home}
+                                  onChange={(e) =>
+                                    setScores((prev) => ({
+                                      ...prev,
+                                      [m.id]: { ...sc, home: e.target.value },
+                                    }))
+                                  }
+                                  className="w-16 text-center tabular-nums-mono"
+                                />
+                                <span className="text-subtle-foreground">:</span>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={50}
+                                  aria-label={t.organizer.awayLabel}
+                                  value={sc.away}
+                                  onChange={(e) =>
+                                    setScores((prev) => ({
+                                      ...prev,
+                                      [m.id]: { ...sc, away: e.target.value },
+                                    }))
+                                  }
+                                  className="w-16 text-center tabular-nums-mono"
+                                />
+
+                                {isKnockout ? (
+                                  <>
+                                    <span className="text-xs text-subtle-foreground">
+                                      {t.organizer.penaltiesShort}
+                                    </span>
+                                    <Input
+                                      type="number"
+                                      min={0}
+                                      max={30}
+                                      placeholder="P1"
+                                      aria-label={`${t.organizer.penaltiesShort} ${t.organizer.homeLabel}`}
+                                      value={sc.penH}
+                                      onChange={(e) =>
+                                        setScores((prev) => ({
+                                          ...prev,
+                                          [m.id]: { ...sc, penH: e.target.value },
+                                        }))
+                                      }
+                                      className="w-16 text-center tabular-nums-mono"
+                                    />
+                                    <Input
+                                      type="number"
+                                      min={0}
+                                      max={30}
+                                      placeholder="P2"
+                                      aria-label={`${t.organizer.penaltiesShort} ${t.organizer.awayLabel}`}
+                                      value={sc.penA}
+                                      onChange={(e) =>
+                                        setScores((prev) => ({
+                                          ...prev,
+                                          [m.id]: { ...sc, penA: e.target.value },
+                                        }))
+                                      }
+                                      className="w-16 text-center tabular-nums-mono"
+                                    />
+                                  </>
+                                ) : null}
+
+                                <Button
+                                  size="sm"
+                                  variant="primary"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    apiCall(
+                                      `/api/matches/${m.id}/result`,
+                                      "POST",
+                                      {
+                                        homeScore: Number(sc.home),
+                                        awayScore: Number(sc.away),
+                                        homePenalties:
+                                          isKnockout && sc.penH !== ""
+                                            ? Number(sc.penH)
+                                            : null,
+                                        awayPenalties:
+                                          isKnockout && sc.penA !== ""
+                                            ? Number(sc.penA)
+                                            : null,
+                                      },
+                                      t.organizer.resultConfirmed
+                                    )
+                                  }
+                                >
+                                  {t.organizer.confirmResult}
+                                </Button>
+                              </>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
-                      {selectedDetail.tournament.status !== "COMPLETED" &&
+
+                      {!isTournamentClosed &&
                       m.homeTeamId &&
-                      m.awayTeamId ? (
+                      m.awayTeamId &&
+                      m.status !== "CANCELLED" ? (
                         <details className="w-full border-t border-border/60 pt-3">
                           <summary className="cursor-pointer text-xs font-medium text-subtle-foreground hover:text-foreground">
-                            + Добавить событие матча (гол / карточка)
+                            + {t.organizer.addEventToggle}
                           </summary>
                           <div className="mt-3 flex flex-wrap items-center gap-2">
                             <Select
-                              aria-label="Event team"
-                              value={eventDrafts[m.id]?.teamId ?? m.homeTeamId}
+                              aria-label={t.nav.teams}
+                              value={draftTeamId}
                               onChange={(e) =>
                                 setEventDrafts((prev) => ({
                                   ...prev,
                                   [m.id]: {
                                     teamId: e.target.value,
+                                    playerId: "",
                                     eventType: prev[m.id]?.eventType ?? "GOAL",
                                     minute: prev[m.id]?.minute ?? "45",
                                     note: prev[m.id]?.note ?? "",
@@ -1001,20 +1432,46 @@ export function OrganizerConsole({
                               className="w-auto min-w-[140px]"
                             >
                               <option value={m.homeTeamId}>
-                                {m.homeTeamName ?? "Home"}
+                                {m.homeTeamName ?? t.organizer.homeLabel}
                               </option>
                               <option value={m.awayTeamId}>
-                                {m.awayTeamName ?? "Away"}
+                                {m.awayTeamName ?? t.organizer.awayLabel}
                               </option>
                             </Select>
                             <Select
-                              aria-label="Event type"
+                              aria-label={t.organizer.eventPlayerOptional}
+                              value={eventDrafts[m.id]?.playerId ?? ""}
+                              onChange={(e) =>
+                                setEventDrafts((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    teamId: draftTeamId,
+                                    playerId: e.target.value,
+                                    eventType: prev[m.id]?.eventType ?? "GOAL",
+                                    minute: prev[m.id]?.minute ?? "45",
+                                    note: prev[m.id]?.note ?? "",
+                                  },
+                                }))
+                              }
+                              className="w-auto min-w-[170px]"
+                            >
+                              <option value="">{t.organizer.eventPlayerOptional}</option>
+                              {availablePlayers.map((pl) => (
+                                <option key={pl.id} value={pl.id}>
+                                  {pl.jerseyNumber != null ? `#${pl.jerseyNumber} ` : ""}
+                                  {pl.fullName}
+                                </option>
+                              ))}
+                            </Select>
+                            <Select
+                              aria-label={t.matchPage.eventsTitle}
                               value={eventDrafts[m.id]?.eventType ?? "GOAL"}
                               onChange={(e) =>
                                 setEventDrafts((prev) => ({
                                   ...prev,
                                   [m.id]: {
-                                    teamId: prev[m.id]?.teamId ?? m.homeTeamId!,
+                                    teamId: draftTeamId,
+                                    playerId: prev[m.id]?.playerId ?? "",
                                     eventType: e.target.value,
                                     minute: prev[m.id]?.minute ?? "45",
                                     note: prev[m.id]?.note ?? "",
@@ -1036,6 +1493,7 @@ export function OrganizerConsole({
                               <option value="RED_CARD">
                                 {t.eventType.RED_CARD}
                               </option>
+                              <option value="ASSIST">{t.eventType.ASSIST}</option>
                             </Select>
                             <Input
                               type="number"
@@ -1047,7 +1505,8 @@ export function OrganizerConsole({
                                 setEventDrafts((prev) => ({
                                   ...prev,
                                   [m.id]: {
-                                    teamId: prev[m.id]?.teamId ?? m.homeTeamId!,
+                                    teamId: draftTeamId,
+                                    playerId: prev[m.id]?.playerId ?? "",
                                     eventType: prev[m.id]?.eventType ?? "GOAL",
                                     minute: e.target.value,
                                     note: prev[m.id]?.note ?? "",
@@ -1056,6 +1515,24 @@ export function OrganizerConsole({
                               }
                               className="w-20 text-center tabular-nums-mono"
                             />
+                            <Input
+                              aria-label={t.common.notes}
+                              placeholder={t.organizer.eventNotePlaceholder}
+                              value={eventDrafts[m.id]?.note ?? ""}
+                              onChange={(e) =>
+                                setEventDrafts((prev) => ({
+                                  ...prev,
+                                  [m.id]: {
+                                    teamId: draftTeamId,
+                                    playerId: prev[m.id]?.playerId ?? "",
+                                    eventType: prev[m.id]?.eventType ?? "GOAL",
+                                    minute: prev[m.id]?.minute ?? "45",
+                                    note: e.target.value,
+                                  },
+                                }))
+                              }
+                              className="min-w-[160px] flex-1"
+                            />
                             <Button
                               size="sm"
                               variant="secondary"
@@ -1063,6 +1540,7 @@ export function OrganizerConsole({
                               onClick={() => {
                                 const draft = eventDrafts[m.id] ?? {
                                   teamId: m.homeTeamId!,
+                                  playerId: "",
                                   eventType: "GOAL",
                                   minute: "45",
                                   note: "",
@@ -1072,11 +1550,12 @@ export function OrganizerConsole({
                                   "POST",
                                   {
                                     teamId: draft.teamId,
+                                    playerId: draft.playerId || null,
                                     eventType: draft.eventType,
                                     minute: Number(draft.minute),
                                     note: draft.note,
                                   },
-                                  "Событие матча добавлено"
+                                  t.organizer.eventAdded
                                 );
                               }}
                             >
@@ -1093,6 +1572,22 @@ export function OrganizerConsole({
           </section>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmCompleteOpen}
+        title={t.organizer.completeConfirmTitle}
+        description={
+          selectedDetail
+            ? `${selectedDetail.tournament.name} — ${t.organizer.completeConfirmDescription}`
+            : t.organizer.completeConfirmDescription
+        }
+        confirmLabel={t.organizer.completeTournament}
+        cancelLabel={t.common.cancel}
+        variant="primary"
+        busy={busy}
+        onConfirm={handleConfirmComplete}
+        onCancel={() => setConfirmCompleteOpen(false)}
+      />
     </div>
   );
 }

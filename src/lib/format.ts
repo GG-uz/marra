@@ -2,6 +2,64 @@ import type { Locale } from "@/i18n/config";
 
 export const TASHKENT_TIMEZONE = "Asia/Tashkent";
 
+const MONTHS_RU = [
+  "янв",
+  "фев",
+  "мар",
+  "апр",
+  "май",
+  "июн",
+  "июл",
+  "авг",
+  "сен",
+  "окт",
+  "ноя",
+  "дек",
+] as const;
+
+const MONTHS_UZ = [
+  "yan",
+  "fev",
+  "mar",
+  "apr",
+  "may",
+  "iyn",
+  "iyl",
+  "avg",
+  "sen",
+  "okt",
+  "noy",
+  "dek",
+] as const;
+
+const TASHKENT_PARTS_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TASHKENT_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function getTashkentParts(date: Date) {
+  const parts = TASHKENT_PARTS_FORMATTER.formatToParts(date);
+  const map = new Map(parts.map((p) => [p.type, p.value]));
+  const year = map.get("year") ?? "2026";
+  const monthNum = Math.max(1, Math.min(12, Number(map.get("month") ?? "1")));
+  const day = map.get("day") ?? "01";
+  const hour = map.get("hour") ?? "00";
+  const minute = map.get("minute") ?? "00";
+  return {
+    year,
+    month: String(monthNum).padStart(2, "0"),
+    monthIdx: monthNum - 1,
+    day,
+    hour,
+    minute,
+  };
+}
+
 export function formatTashkentDateTime(
   isoDate: string | Date | null | undefined,
   locale: Locale = "ru"
@@ -13,16 +71,10 @@ export function formatTashkentDateTime(
   if (Number.isNaN(date.getTime())) {
     return locale === "uz" ? "E'lon qilinadi" : "Будет объявлено";
   }
-  const intlLocale = locale === "uz" ? "uz-Latn-UZ" : "ru-RU";
-  return new Intl.DateTimeFormat(intlLocale, {
-    timeZone: TASHKENT_TIMEZONE,
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
+  const p = getTashkentParts(date);
+  const monthLabel =
+    locale === "uz" ? MONTHS_UZ[p.monthIdx] : MONTHS_RU[p.monthIdx];
+  return `${p.day} ${monthLabel} ${p.year}, ${p.hour}:${p.minute}`;
 }
 
 export function formatTashkentDate(
@@ -36,29 +88,32 @@ export function formatTashkentDate(
   if (Number.isNaN(date.getTime())) {
     return locale === "uz" ? "E'lon qilinadi" : "Будет объявлено";
   }
-  const intlLocale = locale === "uz" ? "uz-Latn-UZ" : "ru-RU";
-  return new Intl.DateTimeFormat(intlLocale, {
-    timeZone: TASHKENT_TIMEZONE,
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+  const p = getTashkentParts(date);
+  const monthLabel =
+    locale === "uz" ? MONTHS_UZ[p.monthIdx] : MONTHS_RU[p.monthIdx];
+  return `${p.day} ${monthLabel} ${p.year}`;
 }
 
 export function formatTashkentTime(
   isoDate: string | Date | null | undefined,
-  locale: Locale = "ru"
+  _locale: Locale = "ru"
 ): string {
+  void _locale;
   if (!isoDate) return "--:--";
   const date = typeof isoDate === "string" ? new Date(isoDate) : isoDate;
   if (Number.isNaN(date.getTime())) return "--:--";
-  const intlLocale = locale === "uz" ? "uz-Latn-UZ" : "ru-RU";
-  return new Intl.DateTimeFormat(intlLocale, {
-    timeZone: TASHKENT_TIMEZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
+  const p = getTashkentParts(date);
+  return `${p.hour}:${p.minute}`;
+}
+
+export function formatTashkentDateTimeInput(
+  isoDate: string | Date | null | undefined
+): string {
+  if (!isoDate) return "";
+  const date = typeof isoDate === "string" ? new Date(isoDate) : isoDate;
+  if (Number.isNaN(date.getTime())) return "";
+  const p = getTashkentParts(date);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 
 export function slugify(input: string): string {

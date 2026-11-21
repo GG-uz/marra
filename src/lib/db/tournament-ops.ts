@@ -347,9 +347,18 @@ export async function confirmMatchResultTx(params: {
       throw new HttpError("Match not found", 404);
     }
 
-    if (match.tournament_status === "COMPLETED") {
+    if (
+      match.tournament_status === "COMPLETED" ||
+      match.tournament_status === "CANCELLED"
+    ) {
       throw new HttpError(
-        "Cannot modify results of a completed tournament",
+        "Cannot modify results of a completed or cancelled tournament",
+        409
+      );
+    }
+    if (match.status === "CANCELLED") {
+      throw new HttpError(
+        "Cannot confirm result for a cancelled match; reschedule it first",
         409
       );
     }
@@ -360,18 +369,28 @@ export async function confirmMatchResultTx(params: {
       );
     }
 
-    const homePenalties = params.homePenalties ?? null;
-    const awayPenalties = params.awayPenalties ?? null;
+    const rawHomePenalties = params.homePenalties ?? null;
+    const rawAwayPenalties = params.awayPenalties ?? null;
 
     if (
       match.stage === "GROUP" &&
-      (homePenalties !== null || awayPenalties !== null)
+      (rawHomePenalties !== null || rawAwayPenalties !== null)
     ) {
       throw new HttpError(
         "Penalty shootout scores are only permitted in knockout stage matches",
         400
       );
     }
+
+    // Clear stale shootout scores when a knockout match is decided in regulation time
+    const homePenalties =
+      match.stage !== "GROUP" && params.homeScore === params.awayScore
+        ? rawHomePenalties
+        : null;
+    const awayPenalties =
+      match.stage !== "GROUP" && params.homeScore === params.awayScore
+        ? rawAwayPenalties
+        : null;
 
     let winnerTeamId: string | null = null;
     let knockoutAdvance: ReturnType<typeof resolveKnockoutMatch> | null = null;
@@ -613,6 +632,16 @@ export async function completeTournamentTx(params: {
     if (unfinished.length > 0) {
       throw new HttpError(
         `Cannot complete tournament: ${unfinished.length} match(es) are not confirmed finished`,
+        400
+      );
+    }
+
+    const confirmedFinished = matchesRes.rows.filter(
+      (m) => m.status === "FINISHED" && m.result_confirmed_at !== null
+    );
+    if (confirmedFinished.length === 0) {
+      throw new HttpError(
+        "Cannot complete tournament: at least one confirmed finished match is required",
         400
       );
     }

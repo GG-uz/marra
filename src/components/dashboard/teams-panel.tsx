@@ -88,9 +88,9 @@ export function TeamsPanel({
           captainName,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not create team");
+        setError(data.error || t.common.actionFailed);
         return;
       }
       setTeamName("");
@@ -99,7 +99,10 @@ export function TeamsPanel({
       if (!selectedTeamId && data.team?.id) {
         setSelectedTeamId(data.team.id);
       }
+      setNotice(t.dashboard.teamCreated);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setBusy(false);
     }
@@ -111,7 +114,7 @@ export function TeamsPanel({
     setNotice(null);
     const targetTeam = selectedTeamId || teams[0]?.id;
     if (!targetTeam) {
-      setError("Create a team first");
+      setError(t.dashboard.createTeamFirst);
       return;
     }
     setBusy(true);
@@ -127,15 +130,18 @@ export function TeamsPanel({
           birthYear: birthYear ? Number(birthYear) : null,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not add player");
+        setError(data.error || t.common.actionFailed);
         return;
       }
       setPlayerName("");
       setJerseyNumber("");
       setBirthYear("");
+      setNotice(t.dashboard.playerAdded);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setBusy(false);
     }
@@ -166,14 +172,16 @@ export function TeamsPanel({
           birthYear: editBirthYear.trim() ? Number(editBirthYear) : null,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not update player");
+        setError(data.error || t.common.actionFailed);
         return;
       }
       setEditingPlayerId(null);
       setNotice(t.dashboard.playerUpdated);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setBusy(false);
     }
@@ -188,9 +196,9 @@ export function TeamsPanel({
       const res = await fetch(`/api/players/${archiveTarget.id}`, {
         method: "DELETE",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not archive player");
+        setError(data.error || t.common.actionFailed);
         return;
       }
       if (editingPlayerId === archiveTarget.id) {
@@ -199,6 +207,8 @@ export function TeamsPanel({
       setArchiveTarget(null);
       setNotice(t.dashboard.playerArchived);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setBusy(false);
     }

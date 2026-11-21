@@ -97,6 +97,15 @@ export async function POST(
             409
           );
         }
+
+        // Cleanly replace previous withdrawn tournament roster snapshot BEFORE transitioning
+        // WITHDRAWN -> PENDING (strictly enforced by RLS bsl_entry_is_unapproved_open)
+        await tx.query(
+          `DELETE FROM team_rosters
+           WHERE team_id = $1 AND tournament_id = $2`,
+          [team.id, tournamentId]
+        );
+
         const reactivated = await tx.query<{ id: string; status: string }>(
           `UPDATE tournament_entries
            SET status = 'PENDING',

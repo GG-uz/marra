@@ -86,6 +86,18 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    const pgErr = error as { code?: string; constraint?: string };
+    if (
+      pgErr?.code === "23505" &&
+      pgErr?.constraint === "bank_applications_pending_email_unique_idx"
+    ) {
+      return handleApiError(
+        new HttpError(
+          "A pending bank verification application with this email already exists.",
+          409
+        )
+      );
+    }
     return handleApiError(error);
   }
 }

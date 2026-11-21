@@ -8,6 +8,7 @@ import type { BankStatus, RoleCode } from "@/types/domain";
 import { formatTashkentDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
@@ -26,6 +27,7 @@ export function AdminConsole({
   seasons,
   venues,
   auditLogs,
+  currentUserId,
   locale,
   t,
 }: {
@@ -81,6 +83,7 @@ export function AdminConsole({
     entity_id: string;
     created_at: string;
   }[];
+  currentUserId: string;
   locale: Locale;
   t: Dictionary;
 }) {
@@ -96,7 +99,9 @@ export function AdminConsole({
   const [directRepEmail, setDirectRepEmail] = useState("");
   const [directRepPass, setDirectRepPass] = useState("");
 
-  const [seasonName, setSeasonName] = useState("Сезон 2027");
+  const [seasonName, setSeasonName] = useState(
+    `${t.admin.seasonDefaultPrefix} 2027`
+  );
   const [seasonYear, setSeasonYear] = useState("2027");
 
   const [venueName, setVenueName] = useState("");
@@ -110,6 +115,30 @@ export function AdminConsole({
   );
   const [invBankId, setInvBankId] = useState("");
   const [lastInvitePath, setLastInvitePath] = useState<string | null>(null);
+
+  // Per-application optional review notes & confirmation dialogs
+  const [appNotes, setAppNotes] = useState<Record<string, string>>({});
+  const [rejectAppTarget, setRejectAppTarget] = useState<{
+    id: string;
+    bankName: string;
+  } | null>(null);
+  const [suspendBankTarget, setSuspendBankTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [deactivateUserTarget, setDeactivateUserTarget] = useState<{
+    id: string;
+    fullName: string;
+    roleCode: RoleCode;
+    bankId: string | null;
+  } | null>(null);
+
+  // Per-user bank selection draft when assigning BANK_MANAGER role
+  const [userBankDrafts, setUserBankDrafts] = useState<Record<string, string>>(
+    {}
+  );
+
+  const verifiedBanks = banks.filter((b) => b.status === "VERIFIED");
 
   function applicationStatusLabel(status: string): string {
     if (status === "APPROVED") return t.entryStatus.APPROVED;
@@ -129,7 +158,7 @@ export function AdminConsole({
     method: "POST" | "PATCH",
     body: unknown,
     successMsg: string
-  ) {
+  ): Promise<boolean> {
     setError(null);
     setNotice(null);
     setBusy(true);
@@ -139,15 +168,17 @@ export function AdminConsole({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Action failed");
-        return;
+        setError(data.error || t.common.actionFailed);
+        return false;
       }
       setNotice(successMsg);
       router.refresh();
+      return true;
     } catch {
-      setError("Network error");
+      setError(t.common.networkError);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -185,12 +216,13 @@ export function AdminConsole({
                   <DataTh>{t.nav.banks}</DataTh>
                   <DataTh>{t.admin.representativeCol}</DataTh>
                   <DataTh>{t.admin.statusCol}</DataTh>
+                  <DataTh>{t.common.notes}</DataTh>
                   <DataTh align="right">{t.admin.decisionCol}</DataTh>
                 </tr>
               </thead>
               <tbody>
                 {applications.map((app) => (
-                  <tr key={app.id}>
+                  <tr key={app.id} className="bsl-row-interactive">
                     <DataTd>
                       <div className="flex flex-col">
                         <span className="font-semibold text-foreground">
@@ -225,6 +257,24 @@ export function AdminConsole({
                         {applicationStatusLabel(app.status)}
                       </Badge>
                     </DataTd>
+                    <DataTd>
+                      {app.status === "PENDING" ? (
+                        <Input
+                          aria-label={`${t.common.notes} (${app.bank_name})`}
+                          placeholder={t.common.reviewNotesOptional}
+                          value={appNotes[app.id] ?? ""}
+                          onChange={(e) =>
+                            setAppNotes((prev) => ({
+                              ...prev,
+                              [app.id]: e.target.value,
+                            }))
+                          }
+                          className="min-w-[160px]"
+                        />
+                      ) : (
+                        <span className="text-xs text-subtle-foreground">—</span>
+                      )}
+                    </DataTd>
                     <DataTd align="right">
                       {app.status === "PENDING" ? (
                         <div className="flex justify-end gap-2">
@@ -236,8 +286,11 @@ export function AdminConsole({
                               apiCall(
                                 `/api/admin/applications/${app.id}`,
                                 "POST",
-                                { decision: "APPROVED" },
-                                "Банк верифицирован и представитель активирован"
+                                {
+                                  decision: "APPROVED",
+                                  reviewNotes: appNotes[app.id] ?? "",
+                                },
+                                t.admin.appApprovedNotice
                               )
                             }
                           >
@@ -248,19 +301,17 @@ export function AdminConsole({
                             variant="danger"
                             disabled={busy}
                             onClick={() =>
-                              apiCall(
-                                `/api/admin/applications/${app.id}`,
-                                "POST",
-                                { decision: "REJECTED" },
-                                "Заявка отклонена"
-                              )
+                              setRejectAppTarget({
+                                id: app.id,
+                                bankName: app.bank_name,
+                              })
                             }
                           >
                             {t.common.reject}
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-xs text-subtle-foreground">-</span>
+                        <span className="text-xs text-subtle-foreground">—</span>
                       )}
                     </DataTd>
                   </tr>
@@ -288,17 +339,19 @@ export function AdminConsole({
                 password: directRepPass,
               };
             }
-            await apiCall(
+            const ok = await apiCall(
               "/api/admin/banks",
               "POST",
               payload,
-              "Банк создан и верифицирован"
+              t.admin.bankCreatedNotice
             );
-            setDirectBankName("");
-            setDirectShortName("");
-            setDirectRepName("");
-            setDirectRepEmail("");
-            setDirectRepPass("");
+            if (ok) {
+              setDirectBankName("");
+              setDirectShortName("");
+              setDirectRepName("");
+              setDirectRepEmail("");
+              setDirectRepPass("");
+            }
           }}
           className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6 lg:col-span-5"
         >
@@ -357,7 +410,7 @@ export function AdminConsole({
               />
             </Field>
           </div>
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" loading={busy}>
             {t.common.create}
           </Button>
         </form>
@@ -380,7 +433,7 @@ export function AdminConsole({
                 </thead>
                 <tbody>
                   {banks.map((b) => (
-                    <tr key={b.id}>
+                    <tr key={b.id} className="bsl-row-interactive">
                       <DataTd>
                         <div className="flex flex-col">
                           <span className="font-semibold text-foreground">
@@ -411,12 +464,7 @@ export function AdminConsole({
                             variant="danger"
                             disabled={busy}
                             onClick={() =>
-                              apiCall(
-                                `/api/admin/banks/${b.id}`,
-                                "PATCH",
-                                { status: "SUSPENDED" },
-                                "Банк приостановлен"
-                              )
+                              setSuspendBankTarget({ id: b.id, name: b.name })
                             }
                           >
                             {t.admin.suspendBank}
@@ -431,7 +479,7 @@ export function AdminConsole({
                                 `/api/admin/banks/${b.id}`,
                                 "PATCH",
                                 { status: "VERIFIED" },
-                                "Банк верифицирован"
+                                t.admin.bankVerifiedNotice
                               )
                             }
                           >
@@ -460,58 +508,155 @@ export function AdminConsole({
                 <DataTh>{t.admin.userCol}</DataTh>
                 <DataTh>{t.nav.banks}</DataTh>
                 <DataTh>{t.admin.roleCol}</DataTh>
+                <DataTh>{t.admin.statusCol}</DataTh>
+                <DataTh align="right">{t.admin.manageCol}</DataTh>
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <DataTd>
-                    <div className="flex flex-col">
-                      <span className="font-semibold text-foreground">
-                        {u.full_name}
-                      </span>
-                      <span className="text-xs text-subtle-foreground">
-                        {u.email}
-                      </span>
-                    </div>
-                  </DataTd>
-                  <DataTd className="text-muted-foreground">
-                    {u.bank_name ?? "-"}
-                  </DataTd>
-                  <DataTd>
-                    <Select
-                      aria-label={`Role for ${u.email}`}
-                      value={u.role_code}
-                      disabled={busy}
-                      onChange={(e) =>
-                        apiCall(
-                          `/api/admin/users/${u.id}`,
-                          "PATCH",
-                          {
-                            roleCode: e.target.value as RoleCode,
-                            bankId: u.bank_id,
-                          },
-                          "Роль пользователя обновлена"
-                        )
-                      }
-                      className="min-w-[185px] max-w-[240px]"
-                    >
-                      {(
-                        [
-                          "SUPER_ADMIN",
-                          "ORGANIZER",
-                          "BANK_MANAGER",
-                          "GUEST",
-                        ] as const
-                      ).map((r) => (
-                        <option key={r} value={r}>
-                          {t.roles[r]}
-                        </option>
-                      ))}
-                    </Select>
-                  </DataTd>
-                </tr>
-              ))}
+              {users.map((u) => {
+                const isSelf = u.id === currentUserId;
+                const selectedBankId =
+                  userBankDrafts[u.id] ?? u.bank_id ?? verifiedBanks[0]?.id ?? "";
+
+                return (
+                  <tr key={u.id} className="bsl-row-interactive">
+                    <DataTd>
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-foreground">
+                          {u.full_name}
+                        </span>
+                        <span className="text-xs text-subtle-foreground">
+                          {u.email}
+                        </span>
+                      </div>
+                    </DataTd>
+                    <DataTd className="text-muted-foreground">
+                      {u.role_code === "BANK_MANAGER" ? (
+                        <Select
+                          aria-label={`${t.nav.banks}: ${u.email}`}
+                          value={selectedBankId}
+                          disabled={busy || isSelf}
+                          onChange={(e) => {
+                            const nextBankId = e.target.value;
+                            setUserBankDrafts((prev) => ({
+                              ...prev,
+                              [u.id]: nextBankId,
+                            }));
+                            if (nextBankId) {
+                              apiCall(
+                                `/api/admin/users/${u.id}`,
+                                "PATCH",
+                                {
+                                  roleCode: "BANK_MANAGER",
+                                  bankId: nextBankId,
+                                },
+                                t.admin.userUpdatedNotice
+                              );
+                            }
+                          }}
+                          className="min-w-[165px] max-w-[220px]"
+                        >
+                          <option value="">—</option>
+                          {verifiedBanks.map((b) => (
+                            <option key={b.id} value={b.id}>
+                              {b.name}
+                            </option>
+                          ))}
+                        </Select>
+                      ) : (
+                        u.bank_name ?? "—"
+                      )}
+                    </DataTd>
+                    <DataTd>
+                      <Select
+                        aria-label={`Role for ${u.email}`}
+                        value={u.role_code}
+                        disabled={busy || isSelf}
+                        onChange={(e) => {
+                          const nextRole = e.target.value as RoleCode;
+                          const assignedBank =
+                            nextRole === "BANK_MANAGER"
+                              ? selectedBankId || verifiedBanks[0]?.id || null
+                              : null;
+                          if (nextRole === "BANK_MANAGER" && !assignedBank) {
+                            setError(t.admin.bankAssignRequired);
+                            return;
+                          }
+                          apiCall(
+                            `/api/admin/users/${u.id}`,
+                            "PATCH",
+                            {
+                              roleCode: nextRole,
+                              bankId: assignedBank,
+                            },
+                            t.admin.userUpdatedNotice
+                          );
+                        }}
+                        className="min-w-[185px] max-w-[240px]"
+                      >
+                        {(
+                          [
+                            "SUPER_ADMIN",
+                            "ORGANIZER",
+                            "BANK_MANAGER",
+                            "GUEST",
+                          ] as const
+                        ).map((r) => (
+                          <option key={r} value={r}>
+                            {t.roles[r]}
+                          </option>
+                        ))}
+                      </Select>
+                    </DataTd>
+                    <DataTd>
+                      <Badge variant={u.is_active ? "success" : "danger"}>
+                        {u.is_active ? t.common.active : t.common.inactive}
+                      </Badge>
+                    </DataTd>
+                    <DataTd align="right">
+                      {isSelf ? (
+                        <span className="text-xs text-subtle-foreground">—</span>
+                      ) : u.is_active ? (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={busy}
+                          onClick={() =>
+                            setDeactivateUserTarget({
+                              id: u.id,
+                              fullName: u.full_name,
+                              roleCode: u.role_code,
+                              bankId: u.bank_id,
+                            })
+                          }
+                        >
+                          {t.common.deactivate}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() =>
+                            apiCall(
+                              `/api/admin/users/${u.id}`,
+                              "PATCH",
+                              {
+                                roleCode: u.role_code,
+                                bankId: u.bank_id,
+                                isActive: true,
+                              },
+                              t.admin.userActivatedNotice
+                            )
+                          }
+                        >
+                          {t.common.activate}
+                        </Button>
+                      )}
+                    </DataTd>
+                  </tr>
+                );
+              })}
             </tbody>
           </DataTable>
         </DataTableWrap>
@@ -540,9 +685,9 @@ export function AdminConsole({
                       : null,
                 }),
               });
-              const data = await res.json();
+              const data = await res.json().catch(() => ({}));
               if (!res.ok) {
-                setError(data.error || "Invitation failed");
+                setError(data.error || t.common.actionFailed);
                 return;
               }
               setNotice(t.admin.invitationCreated);
@@ -553,7 +698,7 @@ export function AdminConsole({
               setInvEmail("");
               router.refresh();
             } catch {
-              setError("Network error");
+              setError(t.common.networkError);
             } finally {
               setBusy(false);
             }
@@ -601,20 +746,18 @@ export function AdminConsole({
                 required
               >
                 <option value="">—</option>
-                {banks
-                  .filter((b) => b.status === "VERIFIED")
-                  .map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
+                {verifiedBanks.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
               </Select>
             </Field>
           ) : null}
           {lastInvitePath ? (
             <div className="rounded-[var(--radius-sm)] border border-border-strong bg-elevated p-3 text-xs">
               <p className="mb-1 text-subtle-foreground">
-                Dev mail sink link:
+                {t.admin.devMailLinkLabel}
               </p>
               <a
                 href={lastInvitePath}
@@ -624,7 +767,7 @@ export function AdminConsole({
               </a>
             </div>
           ) : null}
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" loading={busy}>
             {t.common.submit}
           </Button>
         </form>
@@ -646,43 +789,41 @@ export function AdminConsole({
                   </tr>
                 </thead>
                 <tbody>
-                  {invitations.map((inv) => {
-                    return (
-                      <tr key={inv.id}>
-                        <DataTd>
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-foreground">
-                              {inv.fullName}
-                            </span>
-                            <span className="text-xs text-subtle-foreground">
-                              {inv.email}
-                              {inv.bankName ? ` / ${inv.bankName}` : ""}
-                            </span>
-                          </div>
-                        </DataTd>
-                        <DataTd className="text-sm text-muted-foreground">
-                          {t.roles[inv.roleCode]}
-                        </DataTd>
-                        <DataTd>
-                          <Badge
-                            variant={
-                              inv.acceptedAt
-                                ? "success"
-                                : inv.isExpired
-                                  ? "danger"
-                                  : "warning"
-                            }
-                          >
-                            {inv.acceptedAt
-                              ? t.admin.invitationStatusAccepted
+                  {invitations.map((inv) => (
+                    <tr key={inv.id} className="bsl-row-interactive">
+                      <DataTd>
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-foreground">
+                            {inv.fullName}
+                          </span>
+                          <span className="text-xs text-subtle-foreground">
+                            {inv.email}
+                            {inv.bankName ? ` / ${inv.bankName}` : ""}
+                          </span>
+                        </div>
+                      </DataTd>
+                      <DataTd className="text-sm text-muted-foreground">
+                        {t.roles[inv.roleCode]}
+                      </DataTd>
+                      <DataTd>
+                        <Badge
+                          variant={
+                            inv.acceptedAt
+                              ? "success"
                               : inv.isExpired
-                                ? t.admin.invitationStatusExpired
-                                : t.admin.invitationStatusActive}
-                          </Badge>
-                        </DataTd>
-                      </tr>
-                    );
-                  })}
+                                ? "danger"
+                                : "warning"
+                          }
+                        >
+                          {inv.acceptedAt
+                            ? t.admin.invitationStatusAccepted
+                            : inv.isExpired
+                              ? t.admin.invitationStatusExpired
+                              : t.admin.invitationStatusActive}
+                        </Badge>
+                      </DataTd>
+                    </tr>
+                  ))}
                 </tbody>
               </DataTable>
             </DataTableWrap>
@@ -693,10 +834,10 @@ export function AdminConsole({
       {/* Seasons & Venues */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const yr = Number(seasonYear);
-            apiCall(
+            await apiCall(
               "/api/admin/seasons",
               "POST",
               {
@@ -706,7 +847,7 @@ export function AdminConsole({
                 endsAt: `${yr}-12-20T23:59:59Z`,
                 isActive: true,
               },
-              "Сезон создан"
+              t.admin.seasonCreatedNotice
             );
           }}
           className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6"
@@ -715,7 +856,11 @@ export function AdminConsole({
             {t.admin.seasonsSection} ({seasons.length})
           </h2>
           <div className="grid grid-cols-3 gap-3">
-            <Field label={t.admin.seasonNameLabel} htmlFor="sea-name" className="col-span-2">
+            <Field
+              label={t.admin.seasonNameLabel}
+              htmlFor="sea-name"
+              className="col-span-2"
+            >
               <Input
                 id="sea-name"
                 value={seasonName}
@@ -733,15 +878,15 @@ export function AdminConsole({
               />
             </Field>
           </div>
-          <Button type="submit" variant="secondary" disabled={busy}>
+          <Button type="submit" variant="secondary" loading={busy}>
             {t.common.create}
           </Button>
         </form>
 
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            apiCall(
+            const ok = await apiCall(
               "/api/admin/venues",
               "POST",
               {
@@ -749,10 +894,12 @@ export function AdminConsole({
                 city: venueCity,
                 address: venueAddress,
               },
-              "Площадка добавлена"
+              t.admin.venueCreatedNotice
             );
-            setVenueName("");
-            setVenueAddress("");
+            if (ok) {
+              setVenueName("");
+              setVenueAddress("");
+            }
           }}
           className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6"
         >
@@ -785,7 +932,7 @@ export function AdminConsole({
               required
             />
           </Field>
-          <Button type="submit" variant="secondary" disabled={busy}>
+          <Button type="submit" variant="secondary" loading={busy}>
             {t.common.create}
           </Button>
         </form>
@@ -827,6 +974,89 @@ export function AdminConsole({
           </DataTable>
         </DataTableWrap>
       </section>
+
+      {/* Destructive Action Confirmation Dialogs */}
+      <ConfirmDialog
+        open={rejectAppTarget !== null}
+        title={t.admin.rejectAppConfirmTitle}
+        description={
+          rejectAppTarget
+            ? `${rejectAppTarget.bankName} — ${t.admin.rejectAppConfirmDesc}`
+            : t.admin.rejectAppConfirmDesc
+        }
+        confirmLabel={t.common.reject}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={async () => {
+          if (!rejectAppTarget) return;
+          const ok = await apiCall(
+            `/api/admin/applications/${rejectAppTarget.id}`,
+            "POST",
+            {
+              decision: "REJECTED",
+              reviewNotes: appNotes[rejectAppTarget.id] ?? "",
+            },
+            t.admin.appRejectedNotice
+          );
+          if (ok) setRejectAppTarget(null);
+        }}
+        onCancel={() => setRejectAppTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={suspendBankTarget !== null}
+        title={t.admin.suspendBankConfirmTitle}
+        description={
+          suspendBankTarget
+            ? `${suspendBankTarget.name} — ${t.admin.suspendBankConfirmDesc}`
+            : t.admin.suspendBankConfirmDesc
+        }
+        confirmLabel={t.admin.suspendBank}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={async () => {
+          if (!suspendBankTarget) return;
+          const ok = await apiCall(
+            `/api/admin/banks/${suspendBankTarget.id}`,
+            "PATCH",
+            { status: "SUSPENDED" },
+            t.admin.bankSuspendedNotice
+          );
+          if (ok) setSuspendBankTarget(null);
+        }}
+        onCancel={() => setSuspendBankTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={deactivateUserTarget !== null}
+        title={t.admin.deactivateUserConfirmTitle}
+        description={
+          deactivateUserTarget
+            ? `${deactivateUserTarget.fullName} — ${t.admin.deactivateUserConfirmDesc}`
+            : t.admin.deactivateUserConfirmDesc
+        }
+        confirmLabel={t.common.deactivate}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={async () => {
+          if (!deactivateUserTarget) return;
+          const ok = await apiCall(
+            `/api/admin/users/${deactivateUserTarget.id}`,
+            "PATCH",
+            {
+              roleCode: deactivateUserTarget.roleCode,
+              bankId: deactivateUserTarget.bankId,
+              isActive: false,
+            },
+            t.admin.userDeactivatedNotice
+          );
+          if (ok) setDeactivateUserTarget(null);
+        }}
+        onCancel={() => setDeactivateUserTarget(null)}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
 import { BankEmblem } from "@/components/league/bank-emblem";
 
 export function BankProfilePanel({
@@ -50,13 +51,15 @@ export function BankProfilePanel({
           descriptionUz,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Update failed");
+        setError(data.error || t.common.actionFailed);
         return;
       }
       setMessage(t.dashboard.bankProfileSaved);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setSaving(false);
     }
@@ -73,13 +76,15 @@ export function BankProfilePanel({
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Logo upload failed");
+        setError(data.error || t.common.actionFailed);
         return;
       }
-      setMessage(t.dashboard.bankProfileSaved);
+      setMessage(t.dashboard.logoUploaded);
       router.refresh();
+    } catch {
+      setError(t.common.networkError);
     } finally {
       setUploading(false);
     }
@@ -92,17 +97,18 @@ export function BankProfilePanel({
         className="flex flex-col gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6 lg:col-span-8"
       >
         {message ? (
-          <div className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]">
-            {message}
-          </div>
+          <ToastBanner
+            kind="success"
+            message={message}
+            onDismiss={() => setMessage(null)}
+          />
         ) : null}
         {error ? (
-          <div
-            role="alert"
-            className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-          >
-            {error}
-          </div>
+          <ToastBanner
+            kind="error"
+            message={error}
+            onDismiss={() => setError(null)}
+          />
         ) : null}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -123,7 +129,7 @@ export function BankProfilePanel({
           </Field>
         </div>
 
-        <Field label="Описание (RU)" htmlFor="bank-desc-ru">
+        <Field label={t.dashboard.descriptionRuLabel} htmlFor="bank-desc-ru">
           <Textarea
             id="bank-desc-ru"
             value={descriptionRu}
@@ -131,7 +137,7 @@ export function BankProfilePanel({
           />
         </Field>
 
-        <Field label="Tavsif (UZ)" htmlFor="bank-desc-uz">
+        <Field label={t.dashboard.descriptionUzLabel} htmlFor="bank-desc-uz">
           <Textarea
             id="bank-desc-uz"
             value={descriptionUz}
@@ -140,7 +146,7 @@ export function BankProfilePanel({
         </Field>
 
         <div>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" loading={saving}>
             {saving ? t.common.loading : t.common.save}
           </Button>
         </div>
@@ -175,7 +181,7 @@ export function BankProfilePanel({
           />
         </Field>
 
-        <Button type="submit" variant="secondary" disabled={uploading}>
+        <Button type="submit" variant="secondary" loading={uploading}>
           {uploading ? t.common.loading : t.dashboard.uploadLogo}
         </Button>
       </form>

@@ -689,6 +689,35 @@ export async function getTournamentDetail(
       [row.id]
     );
 
+    const teamPlayers: Record<
+      string,
+      { id: string; fullName: string; jerseyNumber: number | null }[]
+    > = {};
+    if (actor?.role === "ORGANIZER" || actor?.role === "SUPER_ADMIN") {
+      const rosterRes = await tx.query<{
+        team_id: string;
+        player_id: string;
+        full_name: string;
+        jersey_number: number | null;
+      }>(
+        `SELECT tr.team_id, p.id AS player_id, p.full_name,
+                COALESCE(tr.jersey_number, p.jersey_number) AS jersey_number
+         FROM team_rosters tr
+         JOIN players p ON p.id = tr.player_id
+         WHERE tr.tournament_id = $1 AND tr.status = 'ACTIVE'
+         ORDER BY COALESCE(tr.jersey_number, p.jersey_number) ASC NULLS LAST, p.full_name ASC`,
+        [row.id]
+      );
+      for (const r of rosterRes.rows) {
+        if (!teamPlayers[r.team_id]) teamPlayers[r.team_id] = [];
+        teamPlayers[r.team_id]!.push({
+          id: r.player_id,
+          fullName: r.full_name,
+          jerseyNumber: r.jersey_number,
+        });
+      }
+    }
+
     const matches: MatchSummary[] = matchesRes.rows.map((m) => ({
       id: m.id,
       tournamentId: m.tournament_id,
@@ -828,6 +857,7 @@ export async function getTournamentDetail(
         placement: a.placement,
         pointsAwarded: a.points_awarded,
       })),
+      teamPlayers,
     };
   });
 }

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth/session";
 import { getTournamentDetail } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
+import { buttonVariants } from "@/components/ui/button";
 import { TournamentStatusBadge } from "@/components/league/status-badges";
 import { StandingsTable } from "@/components/league/standings-table";
 import { KnockoutBracket } from "@/components/league/knockout-bracket";
@@ -17,13 +19,21 @@ export default async function TournamentDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ locale, t }, { id }] = await Promise.all([getServerI18n(), params]);
+  const [{ locale, t }, { id }, user] = await Promise.all([
+    getServerI18n(),
+    params,
+    getCurrentUser(),
+  ]);
   const detail = await getTournamentDetail(id);
   if (!detail) notFound();
 
   const { tournament, entries, groups, matches, knockoutMatches, awards } =
     detail;
   const approvedEntries = entries.filter((e) => e.status === "APPROVED");
+  const canApplyFromBank =
+    user?.role === "BANK_MANAGER" &&
+    Boolean(user.bankId) &&
+    tournament.status === "REGISTRATION_OPEN";
 
   return (
     <div className="bsl-container py-12">
@@ -45,9 +55,19 @@ export default async function TournamentDetailPage({
           </span>
         </div>
 
-        <h1 className="font-display text-3xl font-bold text-foreground sm:text-5xl">
-          {tournament.name}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-display text-3xl font-bold text-foreground sm:text-5xl">
+            {tournament.name}
+          </h1>
+          {canApplyFromBank ? (
+            <Link
+              href="/dashboard/applications"
+              className={buttonVariants({ variant: "primary", size: "md" })}
+            >
+              {t.tournamentsPage.applyFromBank}
+            </Link>
+          ) : null}
+        </div>
 
         <p className="max-w-[70ch] text-base text-muted-foreground">
           {locale === "uz"

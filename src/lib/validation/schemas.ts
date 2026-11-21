@@ -80,34 +80,92 @@ export const updatePlayerSchema = z.object({
   birthYear: z.coerce.number().int().min(1950).max(2012).nullable().optional(),
 });
 
-export const createTournamentSchema = z.object({
-  seasonId: z.string().uuid(),
-  sportSlug: z.string().trim().default("football"),
-  name: z.string().trim().min(3).max(160),
-  descriptionRu: z.string().trim().max(2000).optional().default(""),
-  descriptionUz: z.string().trim().max(2000).optional().default(""),
-  rulesRu: z.string().trim().max(3000).optional().default(""),
-  rulesUz: z.string().trim().max(3000).optional().default(""),
-  format: z
-    .enum(["GROUP_AND_KNOCKOUT", "LEAGUE", "KNOCKOUT"])
-    .default("GROUP_AND_KNOCKOUT"),
-  status: z
-    .enum([
-      "UPCOMING",
-      "REGISTRATION_OPEN",
-      "REGISTRATION_CLOSED",
-      "ACTIVE",
-      "COMPLETED",
-      "CANCELLED",
-    ])
-    .default("REGISTRATION_OPEN"),
-  maxTeams: z.coerce.number().int().min(2).max(64).default(16),
-  minRosterSize: z.coerce.number().int().min(1).max(30).default(5),
-  maxRosterSize: z.coerce.number().int().min(1).max(40).default(22),
-  startsAt: z.string().datetime().optional().nullable(),
-  endsAt: z.string().datetime().optional().nullable(),
-  organizerId: z.string().uuid().optional().nullable(),
-});
+export const createTournamentSchema = z
+  .object({
+    seasonId: z.string().uuid(),
+    sportSlug: z.string().trim().default("football"),
+    name: z.string().trim().min(3).max(160),
+    descriptionRu: z.string().trim().max(2000).optional().default(""),
+    descriptionUz: z.string().trim().max(2000).optional().default(""),
+    rulesRu: z.string().trim().max(3000).optional().default(""),
+    rulesUz: z.string().trim().max(3000).optional().default(""),
+    format: z
+      .enum(["GROUP_AND_KNOCKOUT", "LEAGUE", "KNOCKOUT"])
+      .default("GROUP_AND_KNOCKOUT"),
+    status: z
+      .enum([
+        "UPCOMING",
+        "REGISTRATION_OPEN",
+        "REGISTRATION_CLOSED",
+        "ACTIVE",
+        "COMPLETED",
+        "CANCELLED",
+      ])
+      .default("REGISTRATION_OPEN"),
+    maxTeams: z.coerce.number().int().min(2).max(64).default(16),
+    minRosterSize: z.coerce.number().int().min(1).max(30).default(5),
+    maxRosterSize: z.coerce.number().int().min(1).max(40).default(22),
+    startsAt: z.string().datetime().optional().nullable(),
+    endsAt: z.string().datetime().optional().nullable(),
+    organizerId: z.string().uuid().optional().nullable(),
+  })
+  .refine((d) => d.minRosterSize <= d.maxRosterSize, {
+    message: "Minimum roster size cannot exceed maximum roster size",
+    path: ["minRosterSize"],
+  })
+  .refine(
+    (d) =>
+      !d.startsAt ||
+      !d.endsAt ||
+      new Date(d.startsAt).getTime() <= new Date(d.endsAt).getTime(),
+    {
+      message: "Tournament end date cannot be earlier than start date",
+      path: ["endsAt"],
+    }
+  );
+
+export const updateTournamentSchema = z
+  .object({
+    name: z.string().trim().min(3).max(160).optional(),
+    status: z
+      .enum([
+        "UPCOMING",
+        "REGISTRATION_OPEN",
+        "REGISTRATION_CLOSED",
+        "ACTIVE",
+        "CANCELLED",
+      ])
+      .optional(),
+    rulesRu: z.string().trim().max(3000).optional(),
+    rulesUz: z.string().trim().max(3000).optional(),
+    descriptionRu: z.string().trim().max(2000).optional(),
+    descriptionUz: z.string().trim().max(2000).optional(),
+    maxTeams: z.coerce.number().int().min(2).max(64).optional(),
+    minRosterSize: z.coerce.number().int().min(1).max(30).optional(),
+    maxRosterSize: z.coerce.number().int().min(1).max(40).optional(),
+    startsAt: z.string().datetime().nullable().optional(),
+    endsAt: z.string().datetime().nullable().optional(),
+  })
+  .refine(
+    (d) =>
+      d.minRosterSize === undefined ||
+      d.maxRosterSize === undefined ||
+      d.minRosterSize <= d.maxRosterSize,
+    {
+      message: "Minimum roster size cannot exceed maximum roster size",
+      path: ["minRosterSize"],
+    }
+  )
+  .refine(
+    (d) =>
+      !d.startsAt ||
+      !d.endsAt ||
+      new Date(d.startsAt).getTime() <= new Date(d.endsAt).getTime(),
+    {
+      message: "Tournament end date cannot be earlier than start date",
+      path: ["endsAt"],
+    }
+  );
 
 export const applyTournamentSchema = z.object({
   teamId: z.string().uuid(),

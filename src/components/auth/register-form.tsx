@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
 
 export function RegisterForm({ t }: { t: Dictionary }) {
   const [form, setForm] = useState({
@@ -39,14 +40,24 @@ export function RegisterForm({ t }: { t: Dictionary }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Submission failed");
+        if (res.status === 429) {
+          setError(t.auth.rateLimited);
+        } else if (
+          res.status === 409 &&
+          typeof data.error === "string" &&
+          data.error.toLowerCase().includes("pending")
+        ) {
+          setError(t.auth.duplicatePendingApp);
+        } else {
+          setError(data.error || t.common.actionFailed);
+        }
         return;
       }
       setSubmittedId(data.id);
     } catch {
-      setError("Network error");
+      setError(t.common.networkError);
     } finally {
       setSubmitting(false);
     }
@@ -76,12 +87,11 @@ export function RegisterForm({ t }: { t: Dictionary }) {
       className="flex flex-col gap-8 rounded-[var(--radius-md)] border border-border bg-surface p-6 sm:p-8"
     >
       {error ? (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-        >
-          {error}
-        </div>
+        <ToastBanner
+          kind="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       ) : null}
 
       <fieldset className="flex flex-col gap-4 border-0 p-0">
@@ -188,7 +198,7 @@ export function RegisterForm({ t }: { t: Dictionary }) {
           label={t.auth.password}
           htmlFor="reg-password"
           required
-          hint="Minimum 8 characters"
+          hint={t.auth.passwordHint}
         >
           <Input
             id="reg-password"
@@ -201,7 +211,7 @@ export function RegisterForm({ t }: { t: Dictionary }) {
         </Field>
       </fieldset>
 
-      <Button type="submit" size="lg" disabled={submitting}>
+      <Button type="submit" size="lg" loading={submitting}>
         {submitting ? t.common.loading : t.auth.registerSubmit}
       </Button>
     </form>
