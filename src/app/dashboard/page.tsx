@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getBankDashboardData } from "@/lib/db/queries";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { BankProfilePanel } from "@/components/dashboard/bank-profile-panel";
+import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
 
@@ -25,13 +26,14 @@ export default async function DashboardPage() {
 
   if (user.role === "BANK_MANAGER" && data.bank.status !== "VERIFIED") {
     return (
-      <div className="bsl-container py-14">
+      <div className="bsl-container flex flex-col gap-5 py-14">
         <div
           role="alert"
           className="max-w-xl rounded-[var(--radius-md)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] p-6 text-base text-[var(--color-danger)]"
         >
           {t.dashboard.suspendedBanner}
         </div>
+        <TelegramSupportLink t={t} variant="auth" className="max-w-xl" />
       </div>
     );
   }

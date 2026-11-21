@@ -6,8 +6,17 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ToastBanner } from "@/components/ui/toast";
 
-export function ForgotPasswordForm({ t }: { t: Dictionary }) {
+export function ForgotPasswordForm({
+  t,
+  isLocalMailSink = false,
+  mailSinkDisplayPath = null,
+}: {
+  t: Dictionary;
+  isLocalMailSink?: boolean;
+  mailSinkDisplayPath?: string | null;
+}) {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,25 +25,37 @@ export function ForgotPasswordForm({ t }: { t: Dictionary }) {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      setError(t.auth.validationError);
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        credentials: "same-origin",
+        body: JSON.stringify({ email: normalizedEmail }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(
-          res.status === 429
-            ? t.auth.rateLimited
-            : data.error || t.auth.invalidCredentials
-        );
+        if (res.status === 429) {
+          setError(t.auth.rateLimited);
+        } else if (res.status === 400) {
+          setError(t.auth.validationError);
+        } else if (res.status >= 500) {
+          setError(t.auth.serverError);
+        } else {
+          setError(data.error || t.common.actionFailed);
+        }
         return;
       }
       setSubmitted(true);
     } catch {
-      setError(t.auth.rateLimited);
+      setError(t.auth.networkError);
     } finally {
       setSubmitting(false);
     }
@@ -47,20 +68,36 @@ export function ForgotPasswordForm({ t }: { t: Dictionary }) {
       noValidate
     >
       {error ? (
-        <div
-          role="alert"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]"
-        >
-          {error}
-        </div>
+        <ToastBanner
+          kind="error"
+          message={error}
+          onDismiss={() => setError(null)}
+        />
       ) : null}
 
       {submitted ? (
-        <div
-          role="status"
-          className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]"
-        >
-          {t.auth.forgotPasswordSent}
+        <div className="flex flex-col gap-4">
+          <div
+            role="status"
+            className="rounded-[var(--radius-sm)] border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]"
+          >
+            {t.auth.forgotPasswordSent}
+          </div>
+
+          {isLocalMailSink && mailSinkDisplayPath ? (
+            <div
+              role="note"
+              className="rounded-[var(--radius-sm)] border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] px-4 py-3 text-sm text-[var(--color-warning)]"
+            >
+              <p className="font-semibold">{t.auth.localMailSinkNoticeTitle}</p>
+              <p className="mt-1 text-foreground/90">
+                {t.auth.localMailSinkNoticeBody}{" "}
+                <code className="tabular-nums-mono rounded bg-elevated px-1.5 py-0.5 text-xs text-foreground">
+                  {mailSinkDisplayPath}
+                </code>
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : (
         <>
@@ -79,7 +116,7 @@ export function ForgotPasswordForm({ t }: { t: Dictionary }) {
           <Button
             type="submit"
             size="lg"
-            disabled={submitting}
+            loading={submitting}
             className="w-full"
           >
             {submitting ? t.common.loading : t.auth.forgotPasswordSubmit}

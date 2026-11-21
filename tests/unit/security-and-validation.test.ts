@@ -33,6 +33,7 @@ import {
 } from "@/lib/validation/schemas";
 import { verifyPassword } from "@/lib/auth/password";
 import { getAppBaseUrl } from "@/lib/mail/mailer";
+import { getSupportTelegramConfig } from "@/lib/config/support";
 import { handleApiError, readBoundedJson } from "@/lib/http";
 import { ru } from "@/i18n/ru";
 import { uz } from "@/i18n/uz";
@@ -583,5 +584,31 @@ describe("Mission 13.1 — Zod 4.6.7 Compatibility, Contracts & GHSA-mrhx-c7xc-m
     expect(
       tournamentLifecycleSchema.safeParse({ action: "DROP_ALL" }).success
     ).toBe(false);
+  });
+
+  it("Mission 14.2: resolves configurable Telegram support handle safely and rejects URL/XSS injection", () => {
+    expect(getSupportTelegramConfig(undefined)).toEqual({
+      username: "Xabibullayev_007",
+      handle: "@Xabibullayev_007",
+      url: "https://t.me/Xabibullayev_007",
+    });
+    expect(getSupportTelegramConfig("@bsl_support_team")).toEqual({
+      username: "bsl_support_team",
+      handle: "@bsl_support_team",
+      url: "https://t.me/bsl_support_team",
+    });
+    expect(getSupportTelegramConfig("https://t.me/bsl_helpdesk?start=1")).toEqual({
+      username: "bsl_helpdesk",
+      handle: "@bsl_helpdesk",
+      url: "https://t.me/bsl_helpdesk",
+    });
+    // Unsafe or too-short values fall back strictly to default
+    expect(getSupportTelegramConfig("javascript:alert(1)").username).toBe(
+      "Xabibullayev_007"
+    );
+    expect(getSupportTelegramConfig("../evil").username).toBe(
+      "Xabibullayev_007"
+    );
+    expect(getSupportTelegramConfig("ab").username).toBe("Xabibullayev_007");
   });
 });

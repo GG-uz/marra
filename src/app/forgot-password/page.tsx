@@ -1,10 +1,23 @@
+import path from "node:path";
 import { getServerI18n } from "@/i18n/server";
+import { getMailSinkDir, isSmtpTransportEnabled } from "@/lib/mail/mailer";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
+import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
 
 export default async function ForgotPasswordPage() {
   const { t } = await getServerI18n();
+  const isLocalMailSink = !isSmtpTransportEnabled();
+  const showSinkPath =
+    isLocalMailSink &&
+    (process.env.NODE_ENV !== "production" ||
+      process.env.BSL_DEMO_MODE === "true");
+  const rawRelPath = showSinkPath
+    ? path.relative(process.cwd(), getMailSinkDir()).replace(/\\/g, "/")
+    : null;
+  const mailSinkDisplayPath =
+    rawRelPath && !rawRelPath.startsWith("..") ? rawRelPath : showSinkPath ? ".data/mail-sink" : null;
 
   return (
     <div className="bsl-container py-14">
@@ -17,7 +30,12 @@ export default async function ForgotPasswordPage() {
             {t.auth.forgotPasswordSubtitle}
           </p>
         </div>
-        <ForgotPasswordForm t={t} />
+        <ForgotPasswordForm
+          t={t}
+          isLocalMailSink={isLocalMailSink}
+          mailSinkDisplayPath={mailSinkDisplayPath}
+        />
+        <TelegramSupportLink t={t} variant="auth" />
       </div>
     </div>
   );

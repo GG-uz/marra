@@ -341,6 +341,21 @@ export const ru = {
     passwordHint: "Минимум 8 символов",
     duplicatePendingApp:
       "Заявка с этим email уже находится на рассмотрении у суперадминистратора.",
+    localMailSinkNoticeTitle: "Локальный почтовый шлюз (без внешнего SMTP)",
+    localMailSinkNoticeBody:
+      "В локальной и демо-среде письма не отправляются на внешнюю почту (Gmail, Outlook и др.). Если указан активный аккаунт, ссылка для сброса сохраняется в локальной папке:",
+  },
+  support: {
+    title: "Поддержка",
+    telegramLabel: "Telegram-поддержка",
+    contactAdminTitle: "Нужна помощь с доступом или восстановлением?",
+    contactAdminSubtitle:
+      "Свяжитесь с администрацией Bank Sports League в Telegram:",
+    contactAdminAction: "Связаться с администрацией",
+    dashboardHelp: "Поддержка в Telegram",
+    copyUsername: "Скопировать имя пользователя Telegram",
+    copyShort: "Копировать",
+    copied: "Скопировано",
   },
   dashboard: {
     title: "Кабинет представителя банка",

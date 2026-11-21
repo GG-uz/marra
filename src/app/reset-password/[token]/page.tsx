@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getServerI18n } from "@/i18n/server";
 import { inspectPasswordResetToken } from "@/lib/auth/onboarding";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
+import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +56,8 @@ export default async function ResetPasswordPage({
             </div>
           </div>
         )}
+
+        <TelegramSupportLink t={t} variant="auth" />
       </div>
     </div>
   );

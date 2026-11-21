@@ -43,11 +43,14 @@ export async function POST(request: Request) {
     }
 
     // Strict anti-enumeration: identical 200 OK response regardless of whether email exists
-    return NextResponse.json({
-      ok: true,
-      message:
-        "If an active account matches this email, password reset instructions have been sent.",
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        message:
+          "If an active account matches this email, password reset instructions have been sent.",
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     return handleApiError(error);
   }

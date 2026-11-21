@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { LoginForm } from "@/components/auth/login-form";
+import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function LoginPage() {
           </p>
         </div>
         <LoginForm t={t} />
+        <TelegramSupportLink t={t} variant="auth" />
       </div>
     </div>
   );

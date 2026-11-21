@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getServerI18n } from "@/i18n/server";
 import { inspectInvitationToken } from "@/lib/auth/onboarding";
 import { AcceptInviteForm } from "@/components/auth/accept-invite-form";
+import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,8 @@ export default async function AcceptInvitePage({
             </Link>
           </div>
         )}
+
+        <TelegramSupportLink t={t} variant="auth" />
       </div>
     </div>
   );

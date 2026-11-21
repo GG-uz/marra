@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
+import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export function SiteFooter({
   locale,
@@ -13,7 +14,7 @@ export function SiteFooter({
     <footer className="mt-24 border-t border-border bg-surface">
       <div className="bsl-container py-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          <div className="flex flex-col gap-3 md:col-span-6">
+          <div className="flex flex-col gap-3 md:col-span-5">
             <div className="flex items-center gap-3">
               <span
                 className="flex size-8 items-center justify-center rounded-[var(--radius-sm)] bg-primary font-display text-sm font-bold text-primary-foreground"
@@ -31,7 +32,7 @@ export function SiteFooter({
             <p className="text-sm text-subtle-foreground">{t.brand.tagline}</p>
           </div>
 
-          <div className="flex flex-col gap-3 md:col-span-3">
+          <div className="flex flex-col gap-3 md:col-span-2">
             <h2 className="font-sans text-sm font-semibold text-foreground">
               {t.footer.linksTitle}
             </h2>
@@ -54,7 +55,7 @@ export function SiteFooter({
             </ul>
           </div>
 
-          <div className="flex flex-col gap-3 md:col-span-3">
+          <div className="flex flex-col gap-3 md:col-span-2">
             <h2 className="font-sans text-sm font-semibold text-foreground">
               {t.footer.governanceTitle}
             </h2>
@@ -70,6 +71,13 @@ export function SiteFooter({
                 </Link>
               </li>
             </ul>
+          </div>
+
+          <div className="flex flex-col gap-3 md:col-span-3">
+            <h2 className="font-sans text-sm font-semibold text-foreground">
+              {t.support.title}
+            </h2>
+            <TelegramSupportLink t={t} variant="footer" />
           </div>
         </div>
 

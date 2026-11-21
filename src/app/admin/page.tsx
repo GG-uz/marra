@@ -3,6 +3,7 @@ import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getAdminOverviewData, listTournaments } from "@/lib/db/queries";
 import { AdminConsole } from "@/components/admin/admin-console";
+import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +22,14 @@ export default async function AdminPage() {
 
   return (
     <div className="bsl-container flex flex-col gap-8 py-12">
-      <div className="flex flex-col gap-2 border-b border-border pb-6">
-        <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
-          {t.admin.title}
-        </h1>
-        <p className="text-muted-foreground">{user.fullName}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+            {t.admin.title}
+          </h1>
+          <p className="text-muted-foreground">{user.fullName}</p>
+        </div>
+        <TelegramSupportLink t={t} variant="compact" />
       </div>
 
       <AdminConsole

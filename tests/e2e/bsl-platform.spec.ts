@@ -745,7 +745,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.goto("/forgot-password");
     await page.fill("#forgot-email", "unknown.nobody@bsl-dev.example");
     await page.getByRole("button", { name: /Отправить ссылку/i }).click();
-    await expect(page.locator('[role="status"]')).toBeVisible();
+    await page.locator('main [role="status"]').waitFor({ state: "visible" });
 
     await page.goto("/forgot-password");
     await page.fill("#forgot-email", invitedEmail);
@@ -756,7 +756,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     );
     await page.getByRole("button", { name: /Отправить ссылку/i }).click();
     expect((await resetReqPromise).status()).toBe(200);
-    await expect(page.locator('[role="status"]')).toBeVisible();
+    await page.locator('main [role="status"]').waitFor({ state: "visible" });
 
     // Read the delivered reset link from the local dev mail sink
     const mailFiles = fs
@@ -783,7 +783,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.fill("#reset-password", "ResetStrongPass2026!");
     await page.fill("#reset-confirm-password", "ResetStrongPass2026!");
     await page.getByRole("button", { name: /Сохранить новый пароль/i }).click();
-    await expect(page.locator('[role="status"]')).toContainText(/обновлён/i);
+    await expect(page.locator('main [role="status"]')).toContainText(/обновлён/i);
 
     // G. Old session cookie on the second device MUST be immediately invalidated!
     const afterResetMe = await otherPage.evaluate(async () => {
@@ -883,7 +883,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.getByLabel("Jersey number").fill("9");
     await page.getByLabel("Player position").selectOption("FORWARD");
     await page.getByRole("button", { name: /Сохранить/i }).click();
-    await expect(page.locator('[role="status"]')).toContainText(/обновлены/i);
+    await expect(page.locator('main [role="status"]')).toContainText(/обновлены/i);
     await expect(page.getByText("Edited Striker")).toBeVisible();
 
     // 2. Soft-archive "Archive Player" via accessible ConfirmDialog
@@ -892,7 +892,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: /В архив/i }).click();
-    await expect(page.locator('[role="status"]')).toContainText(/архив/i);
+    await expect(page.locator('main [role="status"]')).toContainText(/архив/i);
     await expect(page.getByText("Archive Player")).toHaveCount(0);
 
     // 3. Submit tournament application -> Withdraw via ConfirmDialog -> Verify WITHDRAWN -> Re-apply -> Test concurrent double-withdraw
@@ -913,7 +913,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     const withdrawDialog = page.getByRole("dialog");
     await expect(withdrawDialog).toBeVisible();
     await withdrawDialog.getByRole("button", { name: /Отозвать заявку/i }).click();
-    await expect(page.locator('[role="status"]')).toContainText(/отозвана/i);
+    await expect(page.locator('main [role="status"]')).toContainText(/отозвана/i);
     await expect(entryRow.getByText(/Отозвана/i)).toBeVisible();
 
     // Re-apply cleanly while registration is still open
@@ -1252,5 +1252,238 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page.getByText("Турнир восстановлен из архива.")).toBeVisible({
       timeout: 10000,
     });
+  });
+
+  test("8. Mission 14.2: Telegram support links (RU/UZ, copyable handle, mobile/desktop) & complete local password recovery flow", async ({
+    page,
+    browser,
+  }) => {
+    const mailSinkDir =
+      process.env.BSL_MAIL_SINK_DIR ||
+      path.join(process.cwd(), ".data", "mail-sink");
+    const targetEmail = "manager.nib@bsl-dev.example";
+    const originalPass = "BslDemo2026!";
+    const updatedPass = "RecoveredPass2026!";
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // A. Footer Telegram support link (RU, secure external attributes, copyable @Xabibullayev_007)
+    await page.goto("/");
+    const footerTg = page.locator('footer a[href="https://t.me/Xabibullayev_007"]');
+    await expect(footerTg).toBeVisible();
+    await expect(footerTg).toHaveAttribute("target", "_blank");
+    await expect(footerTg).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(footerTg).toContainText("Telegram-поддержка");
+    await expect(page.locator("footer")).toContainText("@Xabibullayev_007");
+
+    const footerCopyBtn = page
+      .locator("footer")
+      .getByRole("button", { name: /Скопировать имя пользователя Telegram/i });
+    await footerCopyBtn.click();
+    await expect(footerCopyBtn).toContainText("Скопировано");
+
+    // B. Login & Forgot Password pages: Contact Administration option in RU & UZ (Law O'RQ-1184)
+    await page.goto("/login");
+    const loginAdminTg = page.locator('main a[href="https://t.me/Xabibullayev_007"]');
+    await expect(loginAdminTg).toBeVisible();
+    await expect(loginAdminTg).toHaveAttribute("target", "_blank");
+    await expect(loginAdminTg).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(loginAdminTg).toContainText("Связаться с администрацией");
+
+    // Switch to UZ and verify localized support labels & copy feedback
+    await page.getByRole("button", { name: "UZ", exact: true }).click();
+    await page.waitForTimeout(300);
+    await expect(loginAdminTg).toContainText("Ma'muriyat bilan boğlaniş");
+    await expect(page.locator("footer")).toContainText("Telegram yordam");
+    const uzCopyBtn = page
+      .locator("main")
+      .getByRole("button", { name: /Telegram foydalanuvçi nomini nusxalaş/i });
+    await uzCopyBtn.click();
+    await expect(uzCopyBtn).toContainText("Nusxalandi");
+
+    // Switch back to RU
+    await page.getByRole("button", { name: "RU", exact: true }).click();
+    await page.waitForTimeout(300);
+
+    // C. Authenticated dashboards show Telegram support cleanly on desktop and 390px mobile
+    for (const [email, route] of [
+      ["admin@bsl-dev.example", "/admin"],
+      ["organizer@bsl-dev.example", "/organizer"],
+      ["manager.tcb@bsl-dev.example", "/dashboard"],
+    ] as const) {
+      await signIn(page, email, originalPass);
+      await page.goto(route);
+      const dashTg = page.locator('main a[href="https://t.me/Xabibullayev_007"]');
+      await expect(dashTg).toBeVisible();
+      await expect(dashTg).toHaveAttribute("target", "_blank");
+      await expect(dashTg).toHaveAttribute("rel", "noopener noreferrer");
+
+      if (route === "/dashboard") {
+        await page.goto("/dashboard/teams");
+        await expect(page.locator('main a[href="https://t.me/Xabibullayev_007"]')).toBeVisible();
+        await page.goto("/dashboard/applications");
+        await expect(page.locator('main a[href="https://t.me/Xabibullayev_007"]')).toBeVisible();
+      }
+      await signOut(page);
+    }
+
+    // Mobile 390px layout check on /login, /forgot-password, and footer
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const mobileRoute of ["/", "/login", "/forgot-password"]) {
+      await page.goto(mobileRoute);
+      await expect(
+        page.locator('footer a[href="https://t.me/Xabibullayev_007"]')
+      ).toBeVisible();
+      const noOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth
+      );
+      expect(noOverflow, `Mobile horizontal overflow on ${mobileRoute}`).toBe(true);
+    }
+
+    // D. Complete 9-step Password Recovery Workflow using local mail sink
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Establish an active pre-reset session in a separate browser context to verify session revocation
+    const preResetCtx = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:3005",
+    });
+    const preResetPage = await preResetCtx.newPage();
+    await signIn(preResetPage, targetEmail, originalPass);
+    const beforeMe = await preResetPage.evaluate(async () => {
+      const r = await fetch("/api/auth/me");
+      return r.json();
+    });
+    expect(beforeMe.user?.email).toBe(targetEmail);
+
+    // Count existing sink files before anti-enumeration test
+    const countSinkFiles = () =>
+      fs.existsSync(mailSinkDir)
+        ? fs.readdirSync(mailSinkDir).filter((f) => f.endsWith(".json")).length
+        : 0;
+
+    // Anti-enumeration check: unknown external Gmail address returns identical UI without writing any mail sink file
+    const beforeUnknownCount = countSinkFiles();
+    await page.goto("/forgot-password");
+    await expect(
+      page.locator('main a[href="https://t.me/Xabibullayev_007"]')
+    ).toBeVisible();
+    await page.fill("#forgot-email", "nonexistent.user@gmail.com");
+    await page.getByRole("button", { name: /Отправить ссылку/i }).click();
+    await page.locator('main [role="status"]').waitFor({ state: "visible" });
+    await expect(page.locator('[role="note"]')).toContainText(
+      /Локальный почтовый шлюз/i
+    );
+    expect(countSinkFiles()).toBe(beforeUnknownCount);
+
+    // Step 1-2: Request reset for active test account -> generates password_reset envelope in local mail sink
+    await page.goto("/forgot-password");
+    await page.fill("#forgot-email", targetEmail);
+    const forgotRespPromise = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auth/forgot-password") &&
+        r.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: /Отправить ссылку/i }).click();
+    const forgotResp = await forgotRespPromise;
+    expect(forgotResp.status()).toBe(200);
+    expect(forgotResp.headers()["cache-control"]).toContain("no-store");
+    await page.locator('main [role="status"]').waitFor({ state: "visible" });
+    await expect(page.locator('[role="note"]')).toContainText(
+      /Локальный почтовый шлюз/i
+    );
+
+    // Step 3: Retrieve generated reset link from local mail sink
+    const resetMails = fs
+      .readdirSync(mailSinkDir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) =>
+        JSON.parse(fs.readFileSync(path.join(mailSinkDir, f), "utf8")) as {
+          to: string;
+          category: string;
+          sentAt: string;
+          text: string;
+          meta?: { resetUrl?: string };
+        }
+      )
+      .filter((m) => m.to === targetEmail && m.category === "password_reset")
+      .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+
+    expect(resetMails.length).toBeGreaterThanOrEqual(1);
+    const resetUrl = resetMails[0]!.meta?.resetUrl ?? "";
+    expect(resetMails[0]!.sentAt).toBeTruthy();
+    expect(resetMails[0]!.text).toContain(resetUrl);
+    const resetPath = new URL(resetUrl).pathname;
+    const rawToken = resetPath.replace("/reset-password/", "");
+    expect(rawToken.length).toBeGreaterThanOrEqual(32);
+
+    // Verify reset token inspection endpoint returns valid + expiresAt + Cache-Control: no-store
+    const inspectResult = await page.evaluate(async (token) => {
+      const res = await fetch(`/api/auth/reset-password/${token}`);
+      return {
+        status: res.status,
+        cacheControl: res.headers.get("cache-control"),
+        body: await res.json(),
+      };
+    }, rawToken);
+    expect(inspectResult.status).toBe(200);
+    expect(inspectResult.cacheControl).toContain("no-store");
+    expect(inspectResult.body.status).toBe("valid");
+    expect(inspectResult.body.expiresAt).toBeTruthy();
+
+    // Step 4-5: Open reset link, verify PasswordInput toggle + Telegram support, submit new password
+    await page.goto(resetPath);
+    await expect(
+      page.locator('main a[href="https://t.me/Xabibullayev_007"]')
+    ).toBeVisible();
+    await expect(page.locator("#reset-password")).toHaveAttribute("type", "password");
+    await page.fill("#reset-password", updatedPass);
+    await page.fill("#reset-confirm-password", updatedPass);
+    await page.getByRole("button", { name: /Сохранить новый пароль/i }).click();
+    await expect(page.locator('main [role="status"]')).toContainText(/успешно обновлён/i);
+
+    // Step 9 (session revocation): Pre-reset session in other context MUST be immediately revoked
+    const afterMe = await preResetPage.evaluate(async () => {
+      const r = await fetch("/api/auth/me");
+      return r.json();
+    });
+    expect(afterMe.user).toBeNull();
+    await preResetCtx.close();
+
+    // Step 6: Old password must no longer work (401)
+    const oldLoginStatus = await page.evaluate(
+      async ({ email, password }) => {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password }),
+        });
+        return res.status;
+      },
+      { email: targetEmail, password: originalPass }
+    );
+    expect(oldLoginStatus).toBe(401);
+
+    // Step 7: New password works cleanly (200 -> /dashboard)
+    await signIn(page, targetEmail, updatedPass);
+    await expect(page).toHaveURL(/\/dashboard/);
+    await signOut(page);
+
+    // Step 8: Reset token cannot be reused (UI shows "использована" & API returns 409)
+    await page.goto(resetPath);
+    await expect(page.locator('main [role="alert"]')).toContainText(/использована/i);
+    const replayStatus = await page.evaluate(
+      async ({ token }) => {
+        const res = await fetch("/api/auth/reset-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, password: "AnotherPassword2026!" }),
+        });
+        return res.status;
+      },
+      { token: rawToken }
+    );
+    expect(replayStatus).toBe(409);
   });
 });

@@ -343,6 +343,21 @@ export const uz: Dictionary = {
     passwordHint: "Kamida 8 belgi",
     duplicatePendingApp:
       "Uşbu email böyiça ariza allaqaçon superadministrator tekşiruvida.",
+    localMailSinkNoticeTitle: "Mahalliy poçta şlyuzi (taşqi SMTP siz)",
+    localMailSinkNoticeBody:
+      "Mahalliy va demo muhitda xatlar taşqi poçtaga (Gmail, Outlook va b.) yuborilmaydi. Agar faol akkaunt kiritilgan bölsa, tiklaş havolasi mahalliy jildga saqlanadi:",
+  },
+  support: {
+    title: "Qöllab-quvvatlaş",
+    telegramLabel: "Telegram yordam",
+    contactAdminTitle: "Kiriş yoki tiklaşda yordam kerakmi?",
+    contactAdminSubtitle:
+      "Bank Sports League ma'muriyati bilan Telegram orqali boğlaning:",
+    contactAdminAction: "Ma'muriyat bilan boğlaniş",
+    dashboardHelp: "Telegram yordam",
+    copyUsername: "Telegram foydalanuvçi nomini nusxalaş",
+    copyShort: "Nusxalaş",
+    copied: "Nusxalandi",
   },
   dashboard: {
     title: "Bank vakili kabineti",

@@ -69,6 +69,7 @@ console.info("==================================================================
 console.info(`  Bank Sports League (BSL) — Isolated Local Demo`);
 console.info(`  URL:           http://${host}:${port}`);
 console.info(`  Database:      ${demoPgRel} (isolated, non-production)`);
+console.info(`  Mail Sink:     .data/demo-mail-sink (local reset/invite emails; external SMTP disabled)`);
 console.info(`  SUPER_ADMIN:   admin@bsl-demo.example       / BslDemo2026!`);
 console.info(`  ORGANIZER:     organizer@bsl-demo.example   / BslDemo2026!`);
 console.info(`  BANK_MANAGER:  manager.tcb@bsl-demo.example / BslDemo2026!`);
