@@ -53,6 +53,50 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     expect(h1Box).not.toBeNull();
     expect(h1Box!.y + h1Box!.height).toBeLessThan(800);
 
+    // Verify Manrope typography (H1=800, body=Manrope, CTA=600, mono=JetBrains Mono) & native Uzbek Ğ/ğ breve rendering
+    const typoAudit = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const h1El = document.querySelector("h1")!;
+      const bodyEl = document.body;
+      const ctaEl = document.querySelector('main a[href="/register"]')!;
+      const monoEl = document.querySelector(".tabular-nums-mono")!;
+      const h1Style = getComputedStyle(h1El);
+      const bodyStyle = getComputedStyle(bodyEl);
+      const ctaStyle = getComputedStyle(ctaEl);
+      const monoStyle = getComputedStyle(monoEl);
+
+      // Verify rendered Uzbek Ğ/ğ breve glyphs are distinct from plain G/g in live Manrope
+      const canvas = document.createElement("canvas");
+      canvas.width = 120;
+      canvas.height = 120;
+      const ctx = canvas.getContext("2d")!;
+      const drawGlyph = (ch: string) => {
+        ctx.clearRect(0, 0, 120, 120);
+        ctx.fillStyle = "#fff";
+        ctx.font = `700 64px ${bodyStyle.fontFamily}`;
+        ctx.fillText(ch, 20, 90);
+        return canvas.toDataURL();
+      };
+      return {
+        h1Font: h1Style.fontFamily,
+        h1Weight: h1Style.fontWeight,
+        bodyFont: bodyStyle.fontFamily,
+        ctaWeight: ctaStyle.fontWeight,
+        monoFont: monoStyle.fontFamily,
+        gBreveUpperDistinct: drawGlyph("G") !== drawGlyph("Ğ"),
+        gBreveLowerDistinct: drawGlyph("g") !== drawGlyph("ğ"),
+      };
+    });
+    expect(typoAudit.h1Font).toMatch(/Manrope/i);
+    expect(typoAudit.h1Font).not.toMatch(/Tektur|Golos/i);
+    expect(typoAudit.bodyFont).toMatch(/Manrope/i);
+    expect(typoAudit.bodyFont).not.toMatch(/Tektur|Golos/i);
+    expect(typoAudit.h1Weight).toBe("800");
+    expect(typoAudit.ctaWeight).toBe("600");
+    expect(typoAudit.monoFont).toMatch(/JetBrains/i);
+    expect(typoAudit.gBreveUpperDistinct).toBe(true);
+    expect(typoAudit.gBreveLowerDistinct).toBe(true);
+
     // Verify MARRA logo assets load cleanly with preserved aspect ratio (zero distortion) in header, hero & footer
     const logoAudit = await page.evaluate(() => {
       const imgs = Array.from(document.querySelectorAll('img[src^="/brand/marra-"]')) as HTMLImageElement[];

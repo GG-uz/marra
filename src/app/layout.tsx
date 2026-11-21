@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Golos_Text, JetBrains_Mono, Tektur } from "next/font/google";
+import { JetBrains_Mono, Manrope } from "next/font/google";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -7,17 +7,10 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import "./globals.css";
 
-const tektur = Tektur({
+const manrope = Manrope({
   subsets: ["latin", "latin-ext", "cyrillic"],
-  weight: ["600", "700"],
-  variable: "--font-tektur",
-  display: "swap",
-});
-
-const golos = Golos_Text({
-  subsets: ["latin", "latin-ext", "cyrillic"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-golos",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
   display: "swap",
 });
 
@@ -99,7 +92,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${tektur.variable} ${golos.variable} ${jetbrainsMono.variable}`}
+      className={`${manrope.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
         <a href="#main-content" className="skip-link">

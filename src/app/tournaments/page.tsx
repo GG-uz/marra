@@ -48,7 +48,7 @@ export default async function TournamentsPage({
   return (
     <div className="bsl-container py-12">
       <div className="flex flex-col gap-3 border-b border-border pb-8">
-        <h1 className="font-display text-4xl font-bold text-foreground sm:text-5xl">
+        <h1 className="font-display text-4xl font-extrabold text-foreground sm:text-5xl">
           {t.tournamentsPage.title}
         </h1>
         <p className="max-w-[60ch] text-base text-muted-foreground">

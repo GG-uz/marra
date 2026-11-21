@@ -43,7 +43,7 @@ export default async function HomePage() {
                 priority
               />
 
-              <h1 className="max-w-[18ch] font-display text-[clamp(2.15rem,4.1vw,3.6rem)] font-bold leading-[1.12] tracking-[-0.015em] text-foreground">
+              <h1 className="max-w-[18ch] font-display text-[clamp(2.15rem,4.1vw,3.6rem)] font-extrabold leading-[1.12] tracking-[-0.025em] text-foreground">
                 {t.home.heroTitle}
               </h1>
 
@@ -154,7 +154,7 @@ export default async function HomePage() {
       {/* Current & Upcoming Tournaments */}
       <section className="bsl-container py-16">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-          <h2 className="font-display text-3xl font-bold tracking-[-0.015em] text-foreground sm:text-4xl">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground sm:text-4xl">
             {t.home.tournamentsHeading}
           </h2>
           <Link
@@ -339,7 +339,7 @@ export default async function HomePage() {
       {/* Participating Banks Preview */}
       <section className="bsl-container py-16">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-          <h2 className="font-display text-3xl font-bold tracking-[-0.015em] text-foreground sm:text-4xl">
+          <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground sm:text-4xl">
             {t.home.banksHeading}
           </h2>
           <Link

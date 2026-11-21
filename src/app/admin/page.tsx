@@ -29,7 +29,7 @@ export default async function AdminPage() {
     <div className="bsl-container flex flex-col gap-8 py-12">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+          <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">
             {t.admin.title}
           </h1>
           <p className="text-muted-foreground">{user.fullName}</p>

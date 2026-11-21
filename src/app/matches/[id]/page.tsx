@@ -71,7 +71,7 @@ export default async function MatchDetailPage({
 
         <div className="grid grid-cols-1 items-center gap-6 py-8 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex flex-col items-center gap-1 md:items-end md:text-right">
-            <h1 className="font-display text-2xl font-bold text-foreground sm:text-4xl">
+            <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-4xl">
               {homeLabel}
             </h1>
             {match.homeBankName && match.homeBankSlug ? (

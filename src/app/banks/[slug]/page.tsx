@@ -52,7 +52,7 @@ export default async function BankDetailPage({
           />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-display text-3xl font-bold text-foreground sm:text-5xl">
+              <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-5xl">
                 {bank.name}
               </h1>
               <Badge variant="success">{t.common.verified}</Badge>

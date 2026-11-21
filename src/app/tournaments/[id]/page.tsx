@@ -66,7 +66,7 @@ export default async function TournamentDetailPage({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-display text-3xl font-bold text-foreground sm:text-5xl">
+          <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-5xl">
             {tournament.name}
           </h1>
           {canApplyFromBank ? (

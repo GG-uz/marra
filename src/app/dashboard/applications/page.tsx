@@ -26,7 +26,7 @@ export default async function DashboardApplicationsPage() {
   return (
     <div className="bsl-container flex flex-col gap-8 py-12">
       <div className="flex flex-col gap-2">
-        <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+        <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">
           {t.dashboard.applicationsTab}
         </h1>
         <p className="text-muted-foreground">{data.bank.name}</p>

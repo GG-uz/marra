@@ -26,7 +26,7 @@ export default async function ResetPasswordPage({
         <div className="flex flex-col gap-3">
           <MarraLogo variant="full" theme="dark" size="md" alt={t.brand.name} />
           <div className="flex flex-col gap-2">
-            <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+            <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">
               {t.auth.resetPasswordTitle}
             </h1>
             <p className="text-base text-muted-foreground">

@@ -1,4 +1,4 @@
-/* Hallmark v2.0.0 · theme: custom · idea: "Uzbekistan interbank sports broadcast ledger on dark navy-obsidian with crimson competition signals" · posture: restrained · axes: dark/condensed-grotesk/crimson · paper: #10151F · surface: #1A2433 · accent: #E11D38 · display: Tektur · body: Golos Text · outlier: JetBrains Mono · hero: asymmetric-stage · nav: single-line-edge · footer: mast-columns · job: apply-and-follow */
+/* Hallmark v2.0.0 · theme: custom · idea: "MARRA sports competition platform on dark charcoal with crimson competition signals" · posture: restrained · axes: dark/geometric-humanist/crimson · paper: #111827 · surface: #1A2433 · accent: #E10600 · display: Manrope · body: Manrope · outlier: JetBrains Mono · hero: asymmetric-stage · nav: single-line-edge · footer: mast-columns · job: apply-and-follow */
 /* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · cut aurora glows, uppercase eyebrows, middle-dot meta strings, and nested cards so real Uzbekistan interbank schedules, standings, and rankings lead cleanly */
 
 @import "tailwindcss";
@@ -34,8 +34,8 @@
   --color-info-bg: oklch(26.5% 0.055 232);
 
   /* Typography */
-  --font-display: var(--font-tektur), "Tektur", ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-golos), "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
 
   /* Spacing Scale */
@@ -110,9 +110,14 @@ h3,
 .font-display {
   font-family: var(--font-display);
   color: var(--color-ink);
+  letter-spacing: -0.02em;
   overflow-wrap: break-word;
   min-width: 0;
   text-wrap: balance;
+}
+
+h1 {
+  letter-spacing: -0.025em;
 }
 
 p {
