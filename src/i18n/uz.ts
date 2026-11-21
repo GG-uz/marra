@@ -352,12 +352,9 @@ export const uz: Dictionary = {
     telegramLabel: "Telegram yordam",
     contactAdminTitle: "Kiriş yoki tiklaşda yordam kerakmi?",
     contactAdminSubtitle:
-      "Bank Sports League ma'muriyati bilan Telegram orqali boğlaning:",
+      "Bank Sports League ma'muriyati bilan Telegram orqali boğlaning.",
     contactAdminAction: "Ma'muriyat bilan boğlaniş",
     dashboardHelp: "Telegram yordam",
-    copyUsername: "Telegram foydalanuvçi nomini nusxalaş",
-    copyShort: "Nusxalaş",
-    copied: "Nusxalandi",
   },
   dashboard: {
     title: "Bank vakili kabineti",

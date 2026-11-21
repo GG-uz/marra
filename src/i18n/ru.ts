@@ -350,12 +350,9 @@ export const ru = {
     telegramLabel: "Telegram-поддержка",
     contactAdminTitle: "Нужна помощь с доступом или восстановлением?",
     contactAdminSubtitle:
-      "Свяжитесь с администрацией Bank Sports League в Telegram:",
+      "Свяжитесь с администрацией Bank Sports League в Telegram.",
     contactAdminAction: "Связаться с администрацией",
     dashboardHelp: "Поддержка в Telegram",
-    copyUsername: "Скопировать имя пользователя Telegram",
-    copyShort: "Копировать",
-    copied: "Скопировано",
   },
   dashboard: {
     title: "Кабинет представителя банка",

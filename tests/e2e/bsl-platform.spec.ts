@@ -1254,7 +1254,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     });
   });
 
-  test("8. Mission 14.2: Telegram support links (RU/UZ, copyable handle, mobile/desktop) & complete local password recovery flow", async ({
+  test("8. Mission 14.2: Telegram support links (RU/UZ, no displayed username, mobile/desktop) & complete local password recovery flow", async ({
     page,
     browser,
   }) => {
@@ -1267,39 +1267,30 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
 
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // A. Footer Telegram support link (RU, secure external attributes, copyable @Xabibullayev_007)
+    // A. Footer Telegram support link (RU, secure external attributes, username hidden from visible UI)
     await page.goto("/");
     const footerTg = page.locator('footer a[href="https://t.me/Xabibullayev_007"]');
     await expect(footerTg).toBeVisible();
     await expect(footerTg).toHaveAttribute("target", "_blank");
     await expect(footerTg).toHaveAttribute("rel", "noopener noreferrer");
     await expect(footerTg).toContainText("Telegram-поддержка");
-    await expect(page.locator("footer")).toContainText("@Xabibullayev_007");
+    await expect(page.locator("footer")).not.toContainText("@Xabibullayev_007");
 
-    const footerCopyBtn = page
-      .locator("footer")
-      .getByRole("button", { name: /Скопировать имя пользователя Telegram/i });
-    await footerCopyBtn.click();
-    await expect(footerCopyBtn).toContainText("Скопировано");
-
-    // B. Login & Forgot Password pages: Contact Administration option in RU & UZ (Law O'RQ-1184)
+    // B. Login & Forgot Password pages: Contact Administration option in RU & UZ (Law O'RQ-1184), no visible username
     await page.goto("/login");
     const loginAdminTg = page.locator('main a[href="https://t.me/Xabibullayev_007"]');
     await expect(loginAdminTg).toBeVisible();
     await expect(loginAdminTg).toHaveAttribute("target", "_blank");
     await expect(loginAdminTg).toHaveAttribute("rel", "noopener noreferrer");
     await expect(loginAdminTg).toContainText("Связаться с администрацией");
+    await expect(page.locator("main")).not.toContainText("@Xabibullayev_007");
 
-    // Switch to UZ and verify localized support labels & copy feedback
+    // Switch to UZ and verify localized support labels
     await page.getByRole("button", { name: "UZ", exact: true }).click();
     await page.waitForTimeout(300);
     await expect(loginAdminTg).toContainText("Ma'muriyat bilan boğlaniş");
     await expect(page.locator("footer")).toContainText("Telegram yordam");
-    const uzCopyBtn = page
-      .locator("main")
-      .getByRole("button", { name: /Telegram foydalanuvçi nomini nusxalaş/i });
-    await uzCopyBtn.click();
-    await expect(uzCopyBtn).toContainText("Nusxalandi");
+    await expect(page.locator("main")).not.toContainText("@Xabibullayev_007");
 
     // Switch back to RU
     await page.getByRole("button", { name: "RU", exact: true }).click();
@@ -1317,6 +1308,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       await expect(dashTg).toBeVisible();
       await expect(dashTg).toHaveAttribute("target", "_blank");
       await expect(dashTg).toHaveAttribute("rel", "noopener noreferrer");
+      await expect(page.locator("main")).not.toContainText("@Xabibullayev_007");
 
       if (route === "/dashboard") {
         await page.goto("/dashboard/teams");

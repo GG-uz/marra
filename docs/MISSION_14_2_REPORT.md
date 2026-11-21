@@ -13,7 +13,7 @@
 
 Both user requests for Mission 14.2 are implemented and verified:
 
-1. **Telegram Support (`@Xabibullayev_007` / `https://t.me/Xabibullayev_007`):** Added a single configurable support module (`src/lib/config/support.ts`) and reusable accessible UI component (`src/components/support/telegram-support-link.tsx`) across the global footer, authentication and recovery pages, and all role-based user dashboards, complete with one-click username copy, secure external link attributes, mobile/desktop responsiveness, and Russian + Uzbek Latin (`O‘RQ-1184`) localization.
+1. **Telegram Support (`https://t.me/Xabibullayev_007`):** Added a single configurable support module (`src/lib/config/support.ts`) and reusable accessible UI component (`src/components/support/telegram-support-link.tsx`) across the global footer, authentication and recovery pages, and all role-based user dashboards with secure external link attributes, mobile/desktop responsiveness, and Russian + Uzbek Latin (`O‘RQ-1184`) localization. Per owner follow-up preference, the visible `@username` text and copy button were removed from the UI while keeping direct Telegram links across all surfaces.
 2. **Password Recovery Investigation & Fix:** Identified the exact root causes behind `"When I clicked Forgot Password, I never received the password reset link by email"`, fixed error-handling and UX gaps in `ForgotPasswordForm` and `/api/auth/forgot-password`, added transparent non-enumerating local mail-sink guidance for local/demo runs, and verified the complete 9-step password recovery lifecycle end-to-end.
 
 ---
@@ -31,19 +31,19 @@ Both user requests for Mission 14.2 are implemented and verified:
 
 | Surface | Route(s) | Variant | Security & UX Behavior |
 |---|---|---|---|
-| Global Footer | All public & authenticated pages (`SiteFooter`) | `footer` | 4-column desktop / stacked mobile layout; displays `Telegram-поддержка` / `Telegram yordam`, `@Xabibullayev_007`, and copy button |
-| Login | `/login` | `auth` | `"Связаться с администрацией"` / `"Ma'muriyat bilan boğlaniş"` panel with direct Telegram link and copyable `@Xabibullayev_007` |
+| Global Footer | All public & authenticated pages (`SiteFooter`) | `footer` | 4-column desktop / stacked mobile layout; displays clickable `Telegram-поддержка` / `Telegram yordam` link without exposing raw `@username` |
+| Login | `/login` | `auth` | `"Связаться с администрацией"` / `"Ma'muriyat bilan boğlaniş"` panel with direct Telegram link |
 | Password Recovery | `/forgot-password`, `/reset-password/[token]` | `auth` | Same `"Contact Administration"` panel available before and after submission, including invalid/expired/used token views |
 | Invitation Acceptance | `/invite/[token]` | `auth` | Available alongside valid forms and invalid/expired/used invitation alerts |
-| Bank Manager Dashboard | `/dashboard`, `/dashboard/teams`, `/dashboard/applications` | `compact` (+ `auth` on suspended bank alert) | Inline bar next to `DashboardNav`; full `"Contact Administration"` card shown if a bank account is suspended |
+| Bank Manager Dashboard | `/dashboard`, `/dashboard/teams`, `/dashboard/applications` | `compact` (+ `auth` on suspended bank alert) | Inline Telegram link next to `DashboardNav`; full `"Contact Administration"` card shown if a bank account is suspended |
 | Organizer Console | `/organizer` | `compact` | Header bar beside organizer title |
 | Super Admin Console | `/admin` | `compact` | Header bar beside admin title |
 
 ### 2.3 Security, Accessibility & Localization Verification
 
 - **Secure external navigation:** Every Telegram link uses `target="_blank" rel="noopener noreferrer"`.
-- **Copy username:** Uses `navigator.clipboard.writeText` with a `textarea` + `document.execCommand("copy")` fallback, localized visual confirmation (`"Скопировано"` / `"Nusxalandi"`), and a screen-reader `aria-live="polite" aria-atomic="true"` announcer.
-- **Localization (`src/i18n/ru.ts`, `src/i18n/uz.ts`):** All Uzbek strings follow Uzbekistan Law `O‘RQ-1184` (`Ö/ö`, `Ğ/ğ`, `Ş/ş`, `Ç/ç` with preserved tutuq sign `'`, e.g., `Qöllab-quvvatlaş`, `Ma'muriyat bilan boğlaniş`, `Telegram foydalanuvçi nomini nusxalaş`, `Nusxalandi`), verified automatically by the dictionary parity and alphabet unit test.
+- **Clean link-only UI:** No raw `@username` text or copy button is rendered in the UI; the destination URL remains managed from a single configurable source (`NEXT_PUBLIC_SUPPORT_TELEGRAM_USERNAME`).
+- **Localization (`src/i18n/ru.ts`, `src/i18n/uz.ts`):** All Uzbek strings follow Uzbekistan Law `O‘RQ-1184` (`Ö/ö`, `Ğ/ğ`, `Ş/ş`, `Ç/ç` with preserved tutuq sign `'`, e.g., `Qöllab-quvvatlaş`, `Ma'muriyat bilan boğlaniş`), verified automatically by the dictionary parity and alphabet unit test.
 - **No Telegram bot:** Strictly static/configurable Telegram user contact links; no bot token, webhook, or bot service was created.
 - **Responsive layout:** Verified zero horizontal overflow at `390px` (mobile) and `1280px` (desktop) in Playwright E2E.
 
