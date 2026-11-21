@@ -5,15 +5,16 @@ import { hashPassword } from "@/lib/auth/password";
 import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import { assertSameOrigin, handleApiError, HttpError, readBoundedJson } from "@/lib/http";
 import { slugify } from "@/lib/format";
+import { safeOptionalHttpUrlSchema } from "@/lib/validation/schemas";
 
 const adminCreateBankSchema = z.object({
   name: z.string().trim().min(2).max(140),
   shortName: z.string().trim().min(2).max(40),
   city: z.string().trim().min(2).max(80).default("Tashkent"),
   licenseNumber: z.string().trim().max(60).optional().or(z.literal("")),
-  websiteUrl: z.string().trim().url().max(200).optional().or(z.literal("")),
+  websiteUrl: safeOptionalHttpUrlSchema,
   descriptionRu: z.string().trim().max(1500).optional().default(""),
   descriptionUz: z.string().trim().max(1500).optional().default(""),
   representative: z
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const actor = await requireRole(["SUPER_ADMIN"]);
-    const input = adminCreateBankSchema.parse(await request.json());
+    const input = adminCreateBankSchema.parse(await readBoundedJson(request));
 
     const created = await withTenantTransaction(actor, async (tx) => {
       let slug = slugify(input.name) || `bank-${Date.now().toString(36)}`;

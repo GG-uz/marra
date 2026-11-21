@@ -4,7 +4,12 @@ import { assertBankScope, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { createPlayerSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function GET(request: Request) {
   try {
@@ -12,9 +17,13 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const teamId = searchParams.get("teamId");
 
+    if (actor.role === "BANK_MANAGER") {
+      if (!actor.bankId) throw new HttpError("No bank assigned", 403);
+      assertBankScope(actor, actor.bankId);
+    }
+
     const rows = await withTenantTransaction(actor, async (tx) => {
       if (actor.role === "BANK_MANAGER") {
-        if (!actor.bankId) throw new HttpError("No bank assigned", 403);
         const res = await tx.query(
           `SELECT p.id, p.bank_id, p.primary_team_id, p.full_name, p.position, p.jersey_number, p.birth_year
            FROM players p
@@ -37,7 +46,10 @@ export async function GET(request: Request) {
       return res.rows;
     });
 
-    return NextResponse.json({ players: rows });
+    return NextResponse.json(
+      { players: rows },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (error) {
     return handleApiError(error);
   }
@@ -47,7 +59,7 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const actor = await requireRole(["BANK_MANAGER", "SUPER_ADMIN"]);
-    const input = createPlayerSchema.parse(await request.json());
+    const input = createPlayerSchema.parse(await readBoundedJson(request));
 
     const player = await withTenantTransaction(actor, async (tx) => {
       const teamRes = await tx.query<{ id: string; bank_id: string }>(

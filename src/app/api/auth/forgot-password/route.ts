@@ -3,7 +3,12 @@ import { requestPasswordResetTx } from "@/lib/auth/onboarding";
 import { getAppBaseUrl } from "@/lib/mail/mailer";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { forgotPasswordSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(request: Request) {
   try {
@@ -21,7 +26,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = forgotPasswordSchema.parse(await request.json());
+    const input = forgotPasswordSchema.parse(await readBoundedJson(request));
     const normalizedEmail = input.email.toLowerCase();
 
     const emailRl = await checkRateLimitAsync(

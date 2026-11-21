@@ -234,6 +234,7 @@ export async function requestPasswordResetTx(params: {
     );
 
     return {
+      tokenId: tokenRes.rows[0]!.id,
       email: user.email,
       fullName: user.full_name,
       rawToken,
@@ -246,14 +247,27 @@ export async function requestPasswordResetTx(params: {
   }
 
   const resetUrl = `${params.baseUrl.replace(/\/+$/, "")}/reset-password/${prepared.rawToken}`;
-  await sendPasswordResetEmail({
-    to: prepared.email,
-    fullName: prepared.fullName,
-    resetUrl,
-    expiresAt: prepared.expiresAt,
-  });
-
-  return { dispatched: true };
+  try {
+    await sendPasswordResetEmail({
+      to: prepared.email,
+      fullName: prepared.fullName,
+      resetUrl,
+      expiresAt: prepared.expiresAt,
+    });
+    return { dispatched: true };
+  } catch (err) {
+    // Roll back undelivered reset token and swallow SMTP failure cleanly so
+    // /api/auth/forgot-password never leaks account existence via 500 vs 200.
+    const errCode = (err as { code?: string })?.code ?? "SMTP_ERROR";
+    console.error("[BSL Password Reset Mail Error]", { code: errCode });
+    await withAuthSystemTransaction((tx) =>
+      tx.query(
+        "UPDATE password_reset_tokens SET used_at = NOW() WHERE id = $1 AND used_at IS NULL",
+        [prepared.tokenId]
+      )
+    ).catch(() => {});
+    return { dispatched: false };
+  }
 }
 
 export type PasswordResetInspectResult =

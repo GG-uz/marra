@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAuthSystemTransaction } from "@/lib/db/client";
-import { verifyPassword } from "@/lib/auth/password";
+import { dummyVerifyPassword, verifyPassword } from "@/lib/auth/password";
 import {
   buildSessionCookieOptions,
   createSession,
@@ -8,8 +8,13 @@ import {
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { writeAuditLog } from "@/lib/security/audit";
 import { loginSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
-import type { RoleCode } from "@/types/domain";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
+import type { BankStatus, RoleCode } from "@/types/domain";
 
 export async function POST(request: Request) {
   try {
@@ -23,7 +28,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = loginSchema.parse(await request.json());
+    const input = loginSchema.parse(await readBoundedJson(request));
 
     const emailRl = await checkRateLimitAsync(
       `login:email:${input.email.toLowerCase()}`,
@@ -46,21 +51,34 @@ export async function POST(request: Request) {
         is_active: boolean;
         role_code: RoleCode;
         bank_id: string | null;
+        bank_status: BankStatus | null;
       }>(
         `SELECT u.id, u.email, u.password_hash, u.full_name, u.is_active,
-                r.code AS role_code, u.bank_id
+                r.code AS role_code, u.bank_id, b.status AS bank_status
          FROM users u
          JOIN roles r ON r.id = u.role_id
+         LEFT JOIN banks b ON b.id = u.bank_id
          WHERE LOWER(u.email) = LOWER($1)
          LIMIT 1`,
         [input.email]
       );
 
       const found = res.rows[0];
-      if (!found || !verifyPassword(input.password, found.password_hash)) {
+      if (!found) {
+        // Constant-time equalization to resist timing-based account enumeration
+        dummyVerifyPassword(input.password);
+        throw new HttpError("Invalid email or password", 401);
+      }
+      if (!verifyPassword(input.password, found.password_hash)) {
         throw new HttpError("Invalid email or password", 401);
       }
       if (!found.is_active) {
+        throw new HttpError("Account is currently unavailable", 403);
+      }
+      if (
+        found.role_code === "BANK_MANAGER" &&
+        found.bank_status !== "VERIFIED"
+      ) {
         throw new HttpError("Account is currently unavailable", 403);
       }
 
@@ -88,15 +106,22 @@ export async function POST(request: Request) {
       return { user: found, session: createdSession };
     });
 
-    const response = NextResponse.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.full_name,
-        role: user.role_code,
-        bankId: user.bank_id,
+    const response = NextResponse.json(
+      {
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.full_name,
+          role: user.role_code,
+          bankId: user.bank_id,
+        },
       },
-    });
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
     const opts = buildSessionCookieOptions(session.expiresAt, request);
     response.cookies.set(opts.name, session.token, opts);
     return response;

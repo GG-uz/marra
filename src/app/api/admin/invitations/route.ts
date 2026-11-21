@@ -10,7 +10,12 @@ import {
   sendInvitationEmail,
 } from "@/lib/mail/mailer";
 import { createInvitationSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(request: Request) {
   try {
@@ -22,7 +27,7 @@ export async function POST(request: Request) {
       throw new HttpError("Too many invitation requests", 429);
     }
 
-    const input = createInvitationSchema.parse(await request.json());
+    const input = createInvitationSchema.parse(await readBoundedJson(request));
 
     if (input.roleCode === "BANK_MANAGER" && !input.bankId) {
       throw new HttpError("BANK_MANAGER invitation requires bankId", 400);
@@ -95,14 +100,31 @@ export async function POST(request: Request) {
     });
 
     const inviteUrl = `${getAppBaseUrl(request)}/invite/${rawToken}`;
-    const delivery = await sendInvitationEmail({
-      to: input.email.toLowerCase(),
-      fullName: input.fullName,
-      roleCode: input.roleCode,
-      bankName: created.bankName,
-      inviteUrl,
-      expiresAt,
-    });
+    let delivery;
+    try {
+      delivery = await sendInvitationEmail({
+        to: input.email.toLowerCase(),
+        fullName: input.fullName,
+        roleCode: input.roleCode,
+        bankName: created.bankName,
+        inviteUrl,
+        expiresAt,
+      });
+    } catch (mailErr) {
+      const errCode = (mailErr as { code?: string })?.code ?? "SMTP_ERROR";
+      console.error("[BSL Invitation Mail Error]", { code: errCode });
+      // Expire the undelivered invitation immediately so it cannot linger as Active
+      await withTenantTransaction(actor, (tx) =>
+        tx.query(
+          "UPDATE invitations SET expires_at = NOW() WHERE id = $1 AND accepted_at IS NULL",
+          [created.id]
+        )
+      ).catch(() => {});
+      throw new HttpError(
+        "Email delivery failed; invitation was not issued. Verify SMTP configuration and retry.",
+        503
+      );
+    }
 
     return NextResponse.json(
       {
@@ -114,7 +136,10 @@ export async function POST(request: Request) {
           ? {}
           : { invitePath: `/invite/${rawToken}` }),
       },
-      { status: 201 }
+      {
+        status: 201,
+        headers: { "Cache-Control": "no-store" },
+      }
     );
   } catch (error) {
     return handleApiError(error);

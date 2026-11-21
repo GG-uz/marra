@@ -4,7 +4,12 @@ import { assertBankScope, requireAuth } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { updateBankProfileSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function PATCH(
   request: Request,
@@ -16,7 +21,7 @@ export async function PATCH(
     const { id } = await context.params;
     assertBankScope(actor, id);
 
-    const input = updateBankProfileSchema.parse(await request.json());
+    const input = updateBankProfileSchema.parse(await readBoundedJson(request));
 
     const updatedId = await withTenantTransaction(actor, async (tx) => {
       const currentRes = await tx.query<{

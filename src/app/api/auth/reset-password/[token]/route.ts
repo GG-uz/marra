@@ -16,7 +16,9 @@ export async function GET(
 
     const { token } = await context.params;
     const result = await inspectPasswordResetToken(token);
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     return handleApiError(error);
   }

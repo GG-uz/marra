@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { confirmPasswordResetTx } from "@/lib/auth/onboarding";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { buildClearedSessionCookieOptions } from "@/lib/auth/session";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { resetPasswordSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(request: Request) {
   try {
@@ -21,7 +26,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = resetPasswordSchema.parse(await request.json());
+    const input = resetPasswordSchema.parse(await readBoundedJson(request));
 
     await confirmPasswordResetTx({
       token: input.token,
@@ -29,14 +34,12 @@ export async function POST(request: Request) {
       ipAddress: ip,
     });
 
-    const response = NextResponse.json({ ok: true });
-    response.cookies.set(SESSION_COOKIE_NAME, "", {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 0,
-    });
+    const response = NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+    const opts = buildClearedSessionCookieOptions(request);
+    response.cookies.set(opts.name, "", opts);
     return response;
   } catch (error) {
     return handleApiError(error);

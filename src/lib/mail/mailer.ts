@@ -47,20 +47,49 @@ export function isSmtpTransportEnabled(
   return env.MAIL_TRANSPORT?.trim().toLowerCase() === "smtp";
 }
 
-export function getAppBaseUrl(request?: Request): string {
-  const configured =
-    process.env.APP_URL?.trim() || process.env.BSL_APP_URL?.trim();
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+
+export function getAppBaseUrl(
+  request?: Request,
+  env: NodeJS.ProcessEnv = process.env
+): string {
+  const configured = env.APP_URL?.trim() || env.BSL_APP_URL?.trim();
   if (configured) {
-    return configured.replace(/\/+$/, "");
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {
+      // fall through to validation below
+    }
+    throw new Error("APP_URL must be a valid http:// or https:// origin");
   }
+
+  // Only allow request-derived origin for local loopback / non-production / demo environments
+  // to prevent Host header poisoning on password reset and invitation links in production.
   if (request) {
     try {
       const u = new URL(request.url);
-      return `${u.protocol}//${u.host}`;
+      const isLoopback = LOOPBACK_HOSTS.has(u.hostname.toLowerCase());
+      const allowDynamic =
+        isLoopback ||
+        env.NODE_ENV !== "production" ||
+        env.BSL_DEMO_MODE === "true";
+      if (allowDynamic && (u.protocol === "http:" || u.protocol === "https:")) {
+        return u.origin;
+      }
     } catch {
       // fall through
     }
   }
+
+  if (env.NODE_ENV === "production" && env.BSL_DEMO_MODE !== "true") {
+    throw new Error(
+      "APP_URL must be explicitly configured in production to prevent Host header injection"
+    );
+  }
+
   return "http://127.0.0.1:3000";
 }
 
@@ -99,6 +128,9 @@ export async function sendMail(
       host,
       port: Number.isFinite(port) ? port : 587,
       secure,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
       auth: user && pass ? { user, pass } : undefined,
     });
 

@@ -1,21 +1,32 @@
 function hostMatchesRequest(candidateUrl: string, request: Request): boolean {
-  const host =
-    request.headers.get("x-forwarded-host") || request.headers.get("host");
-  if (!host) return false;
+  const configuredAppUrl = process.env.APP_URL?.trim();
+  const directHost = request.headers.get("host")?.trim();
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
 
   try {
     const parsed = new URL(candidateUrl);
-    if (parsed.host === host) {
-      return true;
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return false;
     }
-    const configuredAppUrl = process.env.APP_URL;
+
     if (configuredAppUrl) {
       const appUrl = new URL(configuredAppUrl);
       if (parsed.host === appUrl.host) {
         return true;
       }
+      // If APP_URL is configured, still permit exact direct Host match (e.g. local loopback checks)
+      if (directHost && parsed.host === directHost) {
+        return true;
+      }
+      return false;
     }
-    return false;
+
+    const host = forwardedHost || directHost;
+    if (!host) return false;
+    return parsed.host === host;
   } catch {
     return false;
   }

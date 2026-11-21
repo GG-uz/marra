@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
 import { getPublicBankBySlug } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
+import { isSafeHttpUrl } from "@/lib/validation/schemas";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -61,7 +62,7 @@ export default async function BankDetailPage({
                   {t.banksPage.license}: {bank.licenseNumber}
                 </span>
               ) : null}
-              {bank.websiteUrl ? (
+              {bank.websiteUrl && isSafeHttpUrl(bank.websiteUrl) ? (
                 <a
                   href={bank.websiteUrl}
                   target="_blank"

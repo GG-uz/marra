@@ -157,6 +157,13 @@ export async function ensureDbReady(options?: {
             connectionString: databaseUrl,
             max: 10,
             idleTimeoutMillis: 30000,
+            connectionTimeoutMillis: 5000,
+            statement_timeout: 15000,
+          });
+          // Prevent unhandled EventEmitter 'error' crashes when an idle PostgreSQL connection drops
+          dbState.pgPool.on("error", (err) => {
+            const pgCode = (err as { code?: string }).code ?? "POOL_ERROR";
+            console.error("[BSL PG Pool Error]", { code: pgCode });
           });
         }
         if (shouldRunMigrations) {
@@ -181,7 +188,11 @@ export async function ensureDbReady(options?: {
         }
         await runMigrations(createPgliteExecutor(dbState.pglite));
       }
-    })();
+    })().catch((err) => {
+      // Clear failed init promise so transient DB outages recover automatically on the next request
+      dbState.initPromise = undefined;
+      throw err;
+    });
   }
 
   await dbState.initPromise;

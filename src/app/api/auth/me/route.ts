@@ -5,7 +5,14 @@ import { handleApiError } from "@/lib/http";
 export async function GET() {
   try {
     const user = await getCurrentUser();
-    return NextResponse.json({ user });
+    return NextResponse.json(
+      { user },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
   } catch (error) {
     return handleApiError(error);
   }

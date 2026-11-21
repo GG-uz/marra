@@ -1,5 +1,27 @@
 import { z } from "zod";
 
+/**
+ * Validates that an optional website URL uses strictly `http://` or `https://` protocol,
+ * blocking `javascript:`, `data:`, `vbscript:`, and other dangerous URI schemes (Stored XSS).
+ */
+export function isSafeHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export const safeOptionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((val) => val === "" || isSafeHttpUrl(val), {
+    message: "Website URL must use http:// or https://",
+  })
+  .optional();
+
 export const loginSchema = z.object({
   email: z.string().trim().email().max(160),
   password: z.string().min(8).max(128),
@@ -10,13 +32,7 @@ export const bankApplicationSchema = z.object({
   shortName: z.string().trim().min(2).max(40),
   licenseNumber: z.string().trim().max(60).optional().or(z.literal("")),
   city: z.string().trim().min(2).max(80).default("Tashkent"),
-  websiteUrl: z
-    .string()
-    .trim()
-    .url()
-    .max(200)
-    .optional()
-    .or(z.literal("")),
+  websiteUrl: safeOptionalHttpUrlSchema,
   description: z.string().trim().max(1000).optional().or(z.literal("")),
   applicantName: z.string().trim().min(2).max(120),
   applicantEmail: z.string().trim().email().max(160),
@@ -34,7 +50,7 @@ export const updateBankProfileSchema = z.object({
   descriptionRu: z.string().trim().max(1500).optional(),
   descriptionUz: z.string().trim().max(1500).optional(),
   city: z.string().trim().min(2).max(80).optional(),
-  websiteUrl: z.string().trim().url().max(200).optional().or(z.literal("")),
+  websiteUrl: safeOptionalHttpUrlSchema,
 });
 
 export const createTeamSchema = z.object({

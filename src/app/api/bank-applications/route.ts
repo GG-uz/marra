@@ -5,7 +5,12 @@ import { hashPassword } from "@/lib/auth/password";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { writeAuditLog } from "@/lib/security/audit";
 import { bankApplicationSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 import { slugify } from "@/lib/format";
 
 export async function POST(request: Request) {
@@ -20,7 +25,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = bankApplicationSchema.parse(await request.json());
+    const input = bankApplicationSchema.parse(await readBoundedJson(request));
 
     const bankSlug = slugify(input.bankName) || `bank-${Date.now().toString(36)}`;
     const passwordHash = hashPassword(input.password);

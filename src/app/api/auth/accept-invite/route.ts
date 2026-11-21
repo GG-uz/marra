@@ -3,7 +3,12 @@ import { acceptInvitationTx } from "@/lib/auth/onboarding";
 import { buildSessionCookieOptions } from "@/lib/auth/session";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { acceptInvitationSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(request: Request) {
   try {
@@ -14,7 +19,7 @@ export async function POST(request: Request) {
       throw new HttpError("Too many requests", 429);
     }
 
-    const input = acceptInvitationSchema.parse(await request.json());
+    const input = acceptInvitationSchema.parse(await readBoundedJson(request));
 
     const { user, session } = await acceptInvitationTx({
       token: input.token,

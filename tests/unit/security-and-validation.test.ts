@@ -15,9 +15,14 @@ import {
   confirmMatchResultSchema,
   createTeamSchema,
   createTournamentSchema,
+  isSafeHttpUrl,
   loginSchema,
+  updateBankProfileSchema,
   updateTournamentSchema,
 } from "@/lib/validation/schemas";
+import { verifyPassword } from "@/lib/auth/password";
+import { getAppBaseUrl } from "@/lib/mail/mailer";
+import { handleApiError, readBoundedJson } from "@/lib/http";
 import { ru } from "@/i18n/ru";
 import { uz } from "@/i18n/uz";
 
@@ -258,5 +263,84 @@ describe("Uzbek Localization — Law O'RQ-1184 Alphabet & Tutuq Preservation", (
     expect(joined).toContain("ma'lumot");
     expect(joined).toContain("ma'muriyati");
     expect(joined).toContain("sun'iy");
+  });
+});
+
+describe("Mission 13 Security Hardening — XSS URLs, Host Header Injection, Bounded JSON & Error Handling", () => {
+  it("blocks javascript:, data:, vbscript:, and file: URLs in websiteUrl fields (Stored XSS prevention)", () => {
+    expect(isSafeHttpUrl("https://bank.uz")).toBe(true);
+    expect(isSafeHttpUrl("http://bank.uz/sports")).toBe(true);
+    expect(isSafeHttpUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeHttpUrl("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(isSafeHttpUrl("vbscript:msgbox(1)")).toBe(false);
+    expect(isSafeHttpUrl("file:///etc/passwd")).toBe(false);
+
+    expect(
+      updateBankProfileSchema.safeParse({
+        websiteUrl: "javascript:alert(document.cookie)",
+      }).success
+    ).toBe(false);
+    expect(
+      updateBankProfileSchema.safeParse({
+        websiteUrl: "https://tcb.example",
+      }).success
+    ).toBe(true);
+    expect(
+      updateBankProfileSchema.safeParse({
+        websiteUrl: "",
+      }).success
+    ).toBe(true);
+  });
+
+  it("prevents Host header injection in getAppBaseUrl during production when APP_URL is unset", () => {
+    const spoofedReq = new Request("https://attacker.example/api/auth/forgot-password");
+    expect(() =>
+      getAppBaseUrl(spoofedReq, { NODE_ENV: "production" } as NodeJS.ProcessEnv)
+    ).toThrow(/APP_URL must be explicitly configured/i);
+
+    expect(
+      getAppBaseUrl(spoofedReq, {
+        NODE_ENV: "production",
+        APP_URL: "https://bsl.uz/extra-path",
+      } as NodeJS.ProcessEnv)
+    ).toBe("https://bsl.uz");
+
+    const localReq = new Request("http://127.0.0.1:3000/api/auth/forgot-password");
+    expect(
+      getAppBaseUrl(localReq, { NODE_ENV: "production" } as NodeJS.ProcessEnv)
+    ).toBe("http://127.0.0.1:3000");
+  });
+
+  it("enforces bounded JSON payloads (413), rejects malformed JSON (400), bounds scrypt cost, and maps DB outage to 503", async () => {
+    const oversized = new Request("http://127.0.0.1:3000/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "a@b.uz", password: "x".repeat(70_000) }),
+    });
+    await expect(readBoundedJson(oversized, 64 * 1024)).rejects.toMatchObject({
+      statusCode: 413,
+    });
+
+    const malformed = new Request("http://127.0.0.1:3000/api/auth/login", {
+      method: "POST",
+      body: "{bad-json",
+    });
+    await expect(readBoundedJson(malformed)).rejects.toMatchObject({
+      statusCode: 400,
+    });
+
+    // Rejects excessive or malformed scrypt parameters without crashing
+    expect(
+      verifyPassword("Password2026!", "scrypt$1048576$8$1$salt$001122")
+    ).toBe(false);
+    expect(
+      verifyPassword("Password2026!", "scrypt$16384$8$1$salt$not-valid-hex!")
+    ).toBe(false);
+
+    // Maps PostgreSQL connection failure to 503 without leaking internal details
+    const outageRes = handleApiError({ code: "ECONNREFUSED", message: "connect ECONNREFUSED 127.0.0.1:5432" });
+    expect(outageRes.status).toBe(503);
+    const outageBody = await outageRes.json();
+    expect(outageBody.error).not.toContain("5432");
   });
 });
