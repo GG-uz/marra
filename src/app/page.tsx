@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  ClipboardList,
+  Trophy,
+} from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getHomepageData } from "@/lib/db/queries";
 import { formatTashkentDate, formatTashkentDateTime } from "@/lib/format";
@@ -399,34 +405,137 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* League Competition Structure (Genuine <ol> process) */}
-      <section id="how-it-works" className="bsl-container scroll-mt-24 pb-8 pt-6">
-        <div className="border-t border-border pt-12">
-          <div className="mb-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <h2 className="font-display text-3xl font-bold text-foreground sm:text-4xl lg:col-span-5">
+      {/* Integrated Product Explanation (#about-marra) & Operational Workflow (#how-it-works) */}
+      <section
+        id="about-marra"
+        aria-labelledby="about-marra-heading"
+        className="border-y border-border bg-surface/40 py-14 lg:py-16"
+      >
+        <div className="bsl-container flex flex-col gap-12">
+          {/* Part 1: Compact About MARRA & Honest Launch-Stage Positioning */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-10">
+            <h2
+              id="about-marra-heading"
+              className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground sm:text-4xl lg:col-span-5"
+            >
               {t.home.aboutHeading}
             </h2>
-            <p className="text-base text-muted-foreground lg:col-span-7">
-              {t.home.aboutLead}
-            </p>
+            <div className="flex flex-col gap-4 lg:col-span-7">
+              <p className="max-w-[66ch] text-base leading-[1.6] text-muted-foreground sm:text-[17px]">
+                {t.home.aboutLead}
+              </p>
+              <p className="max-w-[64ch] border-l-2 border-primary pl-4 text-sm leading-[1.55] text-foreground">
+                {t.home.aboutLaunchNote}
+              </p>
+            </div>
           </div>
 
-          <ol className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
-            {t.home.workflowSteps.map((step, index) => (
-              <li
-                key={step.title}
-                className="flex flex-col gap-2.5 border-t border-border pt-5"
-              >
-                <span className="tabular-nums-mono text-2xl font-bold text-primary">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="font-display text-xl font-bold text-foreground">
-                  {step.title}
-                </h3>
-                <p className="text-[15px] text-muted-foreground">{step.body}</p>
-              </li>
-            ))}
-          </ol>
+          {/* Part 2: Three Stakeholder Perspectives (Open Hairline Columns, No Nested Cards) */}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-9">
+            {t.home.audienceGroups.map((group) => {
+              const RoleIcon =
+                group.icon === "clipboard"
+                  ? ClipboardList
+                  : group.icon === "building"
+                    ? Building2
+                    : Trophy;
+              return (
+                <div
+                  key={group.title}
+                  className="flex flex-col gap-3 border-t border-border pt-5"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 inline-flex size-8.5 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground">
+                      <RoleIcon className="size-4.5" aria-hidden="true" />
+                    </span>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <h3 className="font-display text-lg font-bold leading-snug text-foreground sm:text-[19px]">
+                        {group.title}
+                      </h3>
+                      <span className="text-xs leading-snug text-subtle-foreground">
+                        {group.workspace}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[14.5px] leading-[1.55] text-muted-foreground">
+                    {group.summary}
+                  </p>
+                  <ul className="mt-0.5 flex flex-col gap-2">
+                    {group.points.map((point) => (
+                      <li
+                        key={point}
+                        className="flex items-start gap-2.5 text-[13.5px] leading-[1.45] text-subtle-foreground"
+                      >
+                        <span
+                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary"
+                          aria-hidden="true"
+                        />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Part 3: Dedicated #how-it-works 4-Step Sequential Workflow + Next-Step CTA */}
+          <div
+            id="how-it-works"
+            className="rounded-[var(--radius-lg)] border border-border bg-background p-6 sm:p-8"
+          >
+            <h3 className="mb-6 font-display text-xl font-bold tracking-[-0.015em] text-foreground sm:text-2xl">
+              {t.home.workflowHeading}
+            </h3>
+
+            <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {t.home.workflowSteps.map((step, index) => (
+                <li
+                  key={step.title}
+                  className="flex flex-col gap-2.5 border-t border-border pt-4"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="tabular-nums-mono text-2xl font-bold leading-none text-primary">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-xs text-subtle-foreground">
+                      {step.actor}
+                    </span>
+                  </div>
+                  <h4 className="font-display text-lg font-bold leading-snug text-foreground">
+                    {step.title}
+                  </h4>
+                  <p className="text-[14.5px] leading-[1.55] text-muted-foreground">
+                    {step.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+
+            <div className="mt-7 flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <span className="text-sm text-subtle-foreground">
+                {t.home.workflowCtaNote}
+              </span>
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+                <Link
+                  href="/register"
+                  className={`${buttonVariants({ variant: "primary", size: "md" })} w-full sm:w-auto`}
+                >
+                  <span>{t.home.ctaPrimary}</span>
+                  <ArrowRight
+                    className="size-4 shrink-0 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+                <Link
+                  href="/tournaments"
+                  className={`${buttonVariants({ variant: "secondary", size: "md" })} w-full sm:w-auto`}
+                >
+                  <span>{t.home.ctaSecondary}</span>
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>

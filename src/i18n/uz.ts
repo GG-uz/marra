@@ -19,7 +19,7 @@ export const uz: Dictionary = {
     participatingBanks: "Iştirokçi banklar",
     participatingBanksDesc: "Tasdiqlangan banklar va jamoalar reyestri",
     applyBankDesc: "Vakilni tasdiqlaş va kabinetga kiriş",
-    aboutSectionDesc: "MARRA qanday işlaydi: arizadan mavsumiy reytinggaça",
+    aboutSectionDesc: "MARRA nima, kimlar uçun va qanday imkoniyatlar beradi",
     groupCompetitions: "Musobaqalar",
     groupPlatform: "MARRA va banklar uçun",
     groupAccount: "Akkaunt",
@@ -168,25 +168,71 @@ export const uz: Dictionary = {
     banksHeading: "Tasdiqlangan iştirokçi banklar",
     banksEmpty:
       "Banklar reyestri rasmiy vakillar arizalari tekşirilgaç şakllanadi.",
-    aboutHeading: "MARRA platformasi qanday işlaydi",
+    aboutHeading: "MARRA nima va u qanday işlaydi",
     aboutLead:
-      "MARRA Özbekiston banklari va moliya taşkilotlarini şaffof musobaqa tizimida birlaştiradi — vakilni tasdiqlaşdan çempionni aniqlaşgaça.",
+      "MARRA — turnirlarni ötkaziş, jamoalarni boşqariş va şaffof reytinglarni yuritiş uçun universal multisport platformasi. U jadvallar va tarqoq çatlar örnini yagona iş jarayoni bilan egallaydi.",
+    aboutLaunchNote:
+      "Işga tuşirişning birinçi bosqiçi — Özbekiston banklararo musobaqalari. Platforma arxitekturasi kelajakda kompaniyalar, universitetlar va boşqa sport ligalarini ulaşga möljallangan.",
+    audienceGroups: [
+      {
+        icon: "clipboard" as const,
+        title: "Taşkilotçilarga",
+        workspace: "Taşkilotçi paneli",
+        summary:
+          "Reglament, taqvim va turnir yakunlari ustidan bitta tizimda töliq nazorat.",
+        points: [
+          "Musobaqa formatlari: guruh va pley-off, doiraviy tizim, çiqib ketiş",
+          "Jamoa arizalarini tasdiqlaş, guruhlarga böliş va öyinlar taqvimi",
+          "Jonli hisob, gollar, kartoçkalar, penaltilar va teng körsatkiçlarni hal qiliş",
+        ],
+      },
+      {
+        icon: "building" as const,
+        title: "Iştirokçi taşkilotlarga",
+        workspace: "Taşkilot kabineti · 1-bosqiç: banklar",
+        summary:
+          "Jamoalarni muvofiqlaştiriş va turnirlarda qatnaşiş uçun himoyalangan kabinet.",
+        points: [
+          "Vakilni tasdiqlaş va taşkilot uçun alohida işçi kabinet",
+          "Jamoalar, öyinçilar röyxati va turnir tarkiblarini boşqariş",
+          "Turnirlarga ariza yuboriş, qaytarib oliş hamda holat va tarixni kuzatiş",
+        ],
+      },
+      {
+        icon: "trophy" as const,
+        title: "Öyinçilar va tomoşabinlarga",
+        workspace: "Oçiq öyin markazi",
+        summary:
+          "Jadvallarni çatlardan qidirmasdan musobaqalarning dolzarb manzarasi.",
+        points: [
+          "Taqvim, maydonlar va öyin holatlari bilan öyin markazi (UTC+5)",
+          "Guruh jadvallari, pley-off setkasi va öyin voqealari xronologiyasi",
+          "Mavsumiy reytinglar va iştirokçilar profillari rus va özbek tillarida",
+        ],
+      },
+    ],
+    workflowHeading: "Musobaqa sikli qanday ötadi",
+    workflowCtaNote: "Birinçi bosqiç Özbekiston banklari uçun oçiq",
     workflowSteps: [
       {
-        title: "Bankni tasdiqlaş",
-        body: "Rasmiy vakil ariza yuboradi. MARRA ma'muriyati vakolatni tekşirib, bank kabinetini faollaştiradi.",
+        actor: "Ariza va tekşiruv",
+        title: "Taşkilotni ulaş",
+        body: "Vakil mavjud röyxatdan ötiş jarayoni orqali ariza yuboradi (birinçi bosqiçda — Özbekiston banklari). Administrator ma'lumotlarni tekşirib, kabinetni oçadi.",
       },
       {
+        actor: "Taşkilot kabineti",
         title: "Jamoalar va tarkiblar",
-        body: "Bank vakili korporativ jamoa yaratadi, futbolçilarni röyxatdan ötkazadi va turnirga ariza yuboradi.",
+        body: "Işçi kabinetda jamoalar yaratiladi, öyinçilar pozitsiyalari bilan qöşiladi va oçiq turnirlarga arizalar yuboriladi.",
       },
       {
-        title: "Rasmiy turnirlar",
-        body: "Taşkilotçilar iştirokçilarni tasdiqlaydi, guruhlar va taqvim tuzadi, natijalar va pley-offni yuritadi.",
+        actor: "Taşkilotçi paneli",
+        title: "Turnirlar va taqvim",
+        body: "Taşkilotçilar iştirokçilarni tasdiqlaydi, guruhlar va öyinlar taqvimini tuzadi, maydonlarni belgilaydi hamda natijalarni qayd etadi.",
       },
       {
-        title: "Banklar reytingi",
-        body: "Turnir rasman yopilgaç, tasdiqlangan mavsum siyosati böyiça bankka reyting oçkolari beriladi.",
+        actor: "Oçiq yakunlar",
+        title: "Natijalar va reytinglar",
+        body: "Jadvallar, pley-off setkasi va natijalar avtomatik e'lon qilinadi, turnir yakunlangaç esa oçkolar mavsumiy reytingga qöşiladi.",
       },
     ],
   },

@@ -15,6 +15,7 @@ import {
   ClipboardList,
   ClipboardCheck,
   Compass,
+  Info,
   ChevronDown,
   User as UserIcon,
 } from "lucide-react";
@@ -134,11 +135,11 @@ export function HeaderClient({
       ),
     },
     {
-      href: "/#how-it-works",
+      href: "/#about-marra",
       label: t.nav.aboutPlatform,
       description: t.nav.aboutSectionDesc,
       icon: (
-        <Compass className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+        <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
       ),
     },
   ];
@@ -580,6 +581,14 @@ export function HeaderClient({
               <p className="px-3 text-xs font-medium text-subtle-foreground">
                 {t.nav.groupPlatform}
               </p>
+              <Link
+                href="/#about-marra"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-md)] px-3 text-base font-medium text-muted-foreground transition-colors duration-[230ms] hover:bg-surface-raised hover:text-foreground"
+              >
+                <Info className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{t.nav.aboutPlatform}</span>
+              </Link>
               <Link
                 href="/#how-it-works"
                 onClick={() => setMenuOpen(false)}
