@@ -9,6 +9,7 @@ import { isSafeHttpUrl } from "@/lib/validation/schemas";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   DataTable,
@@ -99,45 +100,56 @@ export default async function BankDetailPage({
 
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12">
         <section className="flex flex-col gap-4 lg:col-span-5">
-          <h2 className="font-display text-2xl font-bold text-foreground">
-            {t.banksPage.profileTeams}
-          </h2>
+          <ScrollReveal variant="heading">
+            <h2 className="font-display text-2xl font-bold text-foreground">
+              {t.banksPage.profileTeams}
+            </h2>
+          </ScrollReveal>
           {teams.length === 0 ? (
-            <EmptyState message={t.banksPage.profileNoTeams} />
+            <ScrollReveal variant="copy">
+              <EmptyState message={t.banksPage.profileNoTeams} />
+            </ScrollReveal>
           ) : (
             <div className="flex flex-col gap-3">
-              {teams.map((team) => (
-                <div
+              {teams.map((team, idx) => (
+                <ScrollReveal
                   key={team.id}
-                  className="flex items-center justify-between gap-4 rounded-[var(--radius-md)] border border-border bg-surface px-5 py-4"
+                  variant="card"
+                  staggerIndex={idx % 3}
                 >
-                  <div className="flex flex-col">
-                    <span className="font-display text-lg font-bold text-foreground">
-                      {team.name}
-                    </span>
-                    <span className="text-sm text-subtle-foreground">
-                      {locale === "uz" ? team.sportNameUz : team.sportNameRu}
+                  <div className="flex items-center justify-between gap-4 rounded-[var(--radius-md)] border border-border bg-surface px-5 py-4">
+                    <div className="flex flex-col">
+                      <span className="font-display text-lg font-bold text-foreground">
+                        {team.name}
+                      </span>
+                      <span className="text-sm text-subtle-foreground">
+                        {locale === "uz" ? team.sportNameUz : team.sportNameRu}
+                      </span>
+                    </div>
+                    <span className="tabular-nums-mono text-sm font-medium text-muted-foreground">
+                      {team.playersCount} {t.tournamentsPage.playersUnit}
                     </span>
                   </div>
-                  <span className="tabular-nums-mono text-sm font-medium text-muted-foreground">
-                    {team.playersCount} {t.tournamentsPage.playersUnit}
-                  </span>
-                </div>
+                </ScrollReveal>
               ))}
             </div>
           )}
         </section>
 
         <section className="flex flex-col gap-4 lg:col-span-7">
-          <h2 className="font-display text-2xl font-bold text-foreground">
-            {t.banksPage.profileHistory}
-          </h2>
+          <ScrollReveal variant="heading" delayMs={120}>
+            <h2 className="font-display text-2xl font-bold text-foreground">
+              {t.banksPage.profileHistory}
+            </h2>
+          </ScrollReveal>
           {awards.length === 0 ? (
-            <EmptyState message={t.banksPage.profileNoAwards} />
+            <ScrollReveal variant="copy">
+              <EmptyState message={t.banksPage.profileNoAwards} />
+            </ScrollReveal>
           ) : (
             <>
               {/* Desktop & Tablet Awards Table */}
-              <div className="hidden sm:block">
+              <ScrollReveal variant="panel" delayMs={160} className="hidden sm:block">
                 <DataTableWrap>
                   <DataTable>
                     <thead>
@@ -194,38 +206,43 @@ export default async function BankDetailPage({
                     </tbody>
                   </DataTable>
                 </DataTableWrap>
-              </div>
+              </ScrollReveal>
 
               {/* Mobile Awards Cards (0px overflow) */}
               <div className="flex flex-col gap-2 sm:hidden">
-                {awards.map((award) => (
-                  <Link
+                {awards.map((award, idx) => (
+                  <ScrollReveal
                     key={award.id}
-                    href={`/tournaments/${award.tournamentId}`}
-                    className="bsl-card-interactive group flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3"
+                    variant="card"
+                    staggerIndex={idx % 3}
                   >
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-sm font-semibold text-foreground">
-                        {award.tournamentName}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {award.seasonName}
-                      </span>
-                      <span className="tabular-nums-mono text-[11px] text-subtle-foreground">
-                        #{award.placement} ·{" "}
-                        {formatTashkentDate(award.awardedAt, locale)}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="tabular-nums-mono text-sm font-extrabold text-foreground">
-                        +{award.pointsAwarded}
-                      </span>
-                      <ChevronRight
-                        className="size-4 text-subtle-foreground group-hover:text-primary"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </Link>
+                    <Link
+                      href={`/tournaments/${award.tournamentId}`}
+                      className="bsl-card-interactive group flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3"
+                    >
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="truncate text-sm font-semibold text-foreground">
+                          {award.tournamentName}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {award.seasonName}
+                        </span>
+                        <span className="tabular-nums-mono text-[11px] text-subtle-foreground">
+                          #{award.placement} ·{" "}
+                          {formatTashkentDate(award.awardedAt, locale)}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="tabular-nums-mono text-sm font-extrabold text-foreground">
+                          +{award.pointsAwarded}
+                        </span>
+                        <ChevronRight
+                          className="size-4 text-subtle-foreground group-hover:text-primary"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </Link>
+                  </ScrollReveal>
                 ))}
               </div>
             </>

@@ -7,6 +7,7 @@ import { formatTashkentDate } from "@/lib/format";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { TournamentStatusBadge } from "@/components/league/status-badges";
 import type { TournamentStatus } from "@/types/domain";
 
@@ -227,8 +228,8 @@ export default async function TournamentsPage({
           actionLabel={hasActiveFilters ? t.common.resetFilters : undefined}
         />
       ) : (
-        <div className="bsl-enter mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          {tournaments.map((trn) => {
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {tournaments.map((trn, index) => {
             const sportLabel =
               locale === "uz" ? trn.sportNameUz : trn.sportNameRu;
             const description =
@@ -240,13 +241,18 @@ export default async function TournamentsPage({
             const actionCue = t.tournamentsPage.ctaByStatus[trn.status];
 
             return (
-              <Link
+              <ScrollReveal
                 key={trn.id}
-                href={`/tournaments/${trn.id}`}
-                className={`bsl-card-interactive group flex cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-5 sm:p-6 ${
-                  trn.status === "ACTIVE" ? "border-l-2 border-l-primary" : ""
-                }`}
+                variant="card"
+                staggerIndex={index % 2}
+                className="h-full"
               >
+                <Link
+                  href={`/tournaments/${trn.id}`}
+                  className={`bsl-card-interactive group flex h-full cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-5 sm:p-6 ${
+                    trn.status === "ACTIVE" ? "border-l-2 border-l-primary" : ""
+                  }`}
+                >
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex flex-wrap items-center gap-2 text-xs text-subtle-foreground sm:text-[13px]">
@@ -350,6 +356,7 @@ export default async function TournamentsPage({
                   </div>
                 </div>
               </Link>
+              </ScrollReveal>
             );
           })}
         </div>

@@ -61,6 +61,20 @@
   --dur-short: 230ms;
   --dur-med: 270ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Scroll Reveal Motion (UX-07: slow, smooth, cinematic fade-up) */
+  --reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-dur-heading: 1150ms;
+  --reveal-dur-copy: 1200ms;
+  --reveal-dur-block: 1250ms;
+  --reveal-dur-card: 1300ms;
+  --reveal-dur-panel: 1380ms;
+  --reveal-y-heading: 26px;
+  --reveal-y-copy: 28px;
+  --reveal-y-block: 30px;
+  --reveal-y-card: 32px;
+  --reveal-y-panel: 30px;
+
   --shadow-accent: 0 8px 22px -8px var(--color-accent);
   --shadow-surface: 0 12px 26px -14px oklch(8% 0.02 262 / 0.75);
   --shadow-floating: 0 18px 40px -14px oklch(6% 0.02 262 / 0.88);
@@ -379,6 +393,58 @@ textarea:focus-visible,
   background-color: currentColor;
 }
 
+/* Slow, smooth, progressive-enhancement scroll reveals (UX-07)
+ * Default SSR/no-JS state is opacity: 1 and transform: none.
+ * Only off-screen elements primed by IntersectionObserver receive data-reveal-state="hidden". */
+[data-reveal] {
+  --reveal-dur: var(--reveal-dur-block);
+  --reveal-y: var(--reveal-y-block);
+  --reveal-delay: 0ms;
+}
+
+[data-reveal="heading"] {
+  --reveal-dur: var(--reveal-dur-heading);
+  --reveal-y: var(--reveal-y-heading);
+}
+
+[data-reveal="copy"] {
+  --reveal-dur: var(--reveal-dur-copy);
+  --reveal-y: var(--reveal-y-copy);
+}
+
+[data-reveal="card"] {
+  --reveal-dur: var(--reveal-dur-card);
+  --reveal-y: var(--reveal-y-card);
+}
+
+[data-reveal="panel"] {
+  --reveal-dur: var(--reveal-dur-panel);
+  --reveal-y: var(--reveal-y-panel);
+}
+
+[data-reveal][data-reveal-state="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, var(--reveal-y), 0);
+  transition: none;
+  will-change: opacity, transform;
+}
+
+[data-reveal][data-reveal-state="revealed"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-property: opacity, transform;
+  transition-duration: var(--reveal-dur);
+  transition-timing-function: var(--reveal-ease);
+  transition-delay: var(--reveal-delay);
+  will-change: opacity, transform;
+}
+
+[data-reveal][data-reveal-state="visible"] {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
 /* Respect reduced motion (Hallmark Gate 27) */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -388,6 +454,16 @@ textarea:focus-visible,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  [data-reveal],
+  [data-reveal][data-reveal-state="hidden"],
+  [data-reveal][data-reveal-state="revealed"],
+  [data-reveal][data-reveal-state="visible"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
   }
 
   .bsl-card-interactive:hover,

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { buttonVariants } from "@/components/ui/button";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function ForOrganizationsPage() {
     <div className="flex flex-col">
       {/* Positioning Hero */}
       <section className="border-b border-border bg-background py-12 lg:py-16">
-        <div className="bsl-container bsl-enter flex flex-col gap-6">
+        <div className="bsl-container flex flex-col gap-6">
           <h1 className="max-w-[22ch] text-balance font-display text-[clamp(2rem,3.8vw,3.15rem)] font-extrabold leading-[1.12] tracking-[-0.025em] text-foreground">
             {copy.heroTitle}
           </h1>
@@ -77,19 +78,24 @@ export default async function ForOrganizationsPage() {
         aria-labelledby="org-benefits-heading"
         className="bsl-container py-14 lg:py-16"
       >
-        <div className="mb-8 border-b border-border pb-4">
+        <ScrollReveal
+          variant="heading"
+          className="mb-8 border-b border-border pb-4"
+        >
           <h2
             id="org-benefits-heading"
             className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl"
           >
             {copy.benefitsHeading}
           </h2>
-        </div>
+        </ScrollReveal>
 
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-10">
-          {copy.benefits.map((item) => (
-            <div
+          {copy.benefits.map((item, index) => (
+            <ScrollReveal
               key={item.title}
+              variant="card"
+              staggerIndex={index % 2}
               className="flex flex-col gap-2 border-t border-border pt-5"
             >
               <h3 className="font-display text-lg font-bold text-foreground sm:text-xl">
@@ -98,7 +104,7 @@ export default async function ForOrganizationsPage() {
               <p className="max-w-[56ch] text-[15px] leading-[1.6] text-muted-foreground">
                 {item.body}
               </p>
-            </div>
+            </ScrollReveal>
           ))}
         </div>
       </section>
@@ -110,19 +116,23 @@ export default async function ForOrganizationsPage() {
       >
         <div className="bsl-container">
           <div className="mb-8 flex flex-col gap-2">
-            <h2
-              id="org-capabilities-heading"
-              className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl"
-            >
-              {copy.capabilitiesHeading}
-            </h2>
-            <p className="max-w-[64ch] text-[15px] text-subtle-foreground">
-              {copy.capabilitiesLead}
-            </p>
+            <ScrollReveal variant="heading">
+              <h2
+                id="org-capabilities-heading"
+                className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl"
+              >
+                {copy.capabilitiesHeading}
+              </h2>
+            </ScrollReveal>
+            <ScrollReveal variant="copy" delayMs={150}>
+              <p className="max-w-[64ch] text-[15px] text-subtle-foreground">
+                {copy.capabilitiesLead}
+              </p>
+            </ScrollReveal>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {copy.workspaces.map((ws) => {
+            {copy.workspaces.map((ws, index) => {
               const Icon =
                 ws.icon === "building"
                   ? Building2
@@ -130,9 +140,11 @@ export default async function ForOrganizationsPage() {
                     ? ClipboardList
                     : Trophy;
               return (
-                <div
+                <ScrollReveal
                   key={ws.title}
-                  className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-background p-6"
+                  variant="card"
+                  staggerIndex={index}
+                  className="flex h-full flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-background p-6"
                 >
                   <div className="flex items-start gap-3">
                     <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground">
@@ -162,7 +174,7 @@ export default async function ForOrganizationsPage() {
                       </li>
                     ))}
                   </ul>
-                </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -176,17 +188,22 @@ export default async function ForOrganizationsPage() {
       >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
           <div className="flex flex-col gap-6 lg:col-span-7">
-            <h2
-              id="org-onboarding-heading"
-              className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl"
-            >
-              {copy.onboardingHeading}
-            </h2>
+            <ScrollReveal variant="heading">
+              <h2
+                id="org-onboarding-heading"
+                className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground sm:text-3xl"
+              >
+                {copy.onboardingHeading}
+              </h2>
+            </ScrollReveal>
 
             <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               {copy.onboardingSteps.map((step, index) => (
-                <li
+                <ScrollReveal
                   key={step.title}
+                  as="li"
+                  variant="card"
+                  staggerIndex={index % 2}
                   className="flex flex-col gap-2 border-t border-border pt-4"
                 >
                   <span className="tabular-nums-mono text-2xl font-bold leading-none text-primary">
@@ -198,12 +215,15 @@ export default async function ForOrganizationsPage() {
                   <p className="text-sm leading-[1.55] text-muted-foreground">
                     {step.body}
                   </p>
-                </li>
+                </ScrollReveal>
               ))}
             </ol>
           </div>
 
-          <aside
+          <ScrollReveal
+            as="aside"
+            variant="panel"
+            delayMs={160}
             aria-labelledby="org-roadmap-heading"
             className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-6 lg:col-span-5"
           >
@@ -247,13 +267,16 @@ export default async function ForOrganizationsPage() {
               </p>
               <TelegramSupportLink t={t} variant="footer" />
             </div>
-          </aside>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Closing CTA Band */}
       <section className="bsl-container pb-4">
-        <div className="flex flex-col gap-6 rounded-[var(--radius-lg)] border border-border bg-surface p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+        <ScrollReveal
+          variant="panel"
+          className="flex flex-col gap-6 rounded-[var(--radius-lg)] border border-border bg-surface p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between"
+        >
           <div className="flex max-w-[58ch] flex-col gap-1.5">
             <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
               {copy.closingTitle}
@@ -280,7 +303,7 @@ export default async function ForOrganizationsPage() {
               <span>{copy.ctaSecondary}</span>
             </Link>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
     </div>
   );

@@ -9,6 +9,7 @@ import { RankBadge } from "@/components/league/rank-badge";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   DataTable,
@@ -216,15 +217,20 @@ export default async function RankingsPage({
                       t.rankingsPage.podiumPlaces[idx] ?? `#${row.rank}`;
 
                     return (
-                      <Link
+                      <ScrollReveal
                         key={row.bankId}
-                        href={`/banks/${row.bankSlug}`}
-                        className={`bsl-card-interactive group flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 lg:p-4 ${
-                          isFirst
-                            ? "border-primary/50 border-t-[3px] border-t-primary"
-                            : "border-border"
-                        }`}
+                        variant="card"
+                        staggerIndex={idx}
+                        className="h-full"
                       >
+                        <Link
+                          href={`/banks/${row.bankSlug}`}
+                          className={`bsl-card-interactive group flex h-full min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 lg:p-4 ${
+                            isFirst
+                              ? "border-primary/50 border-t-[3px] border-t-primary"
+                              : "border-border"
+                          }`}
+                        >
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className={`inline-flex items-center gap-1.5 text-xs font-bold ${
@@ -272,13 +278,14 @@ export default async function RankingsPage({
                           </span>
                         </div>
                       </Link>
+                      </ScrollReveal>
                     );
                   })}
                 </div>
               ) : null}
 
               {/* Desktop & Tablet (>= sm): Modern Analytical Rankings Table */}
-              <div className="hidden sm:block">
+              <ScrollReveal variant="panel" delayMs={120} className="hidden sm:block">
                 <DataTableWrap>
                   <DataTable>
                     <thead>
@@ -392,25 +399,29 @@ export default async function RankingsPage({
                     </tbody>
                   </DataTable>
                 </DataTableWrap>
-              </div>
+              </ScrollReveal>
 
               {/* Mobile (< sm): Compact Zero-Overflow Ranking Cards */}
               <div
                 data-testid="rankings-mobile-cards"
                 className="flex flex-col gap-2.5 sm:hidden"
               >
-                {rankings.map((row) => {
+                {rankings.map((row, idx) => {
                   const isLeader = row.rank === 1;
                   return (
-                    <Link
+                    <ScrollReveal
                       key={row.bankId}
-                      href={`/banks/${row.bankSlug}`}
-                      className={`bsl-card-interactive group flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
-                        isLeader
-                          ? "border-primary/50 border-l-[3px] border-l-primary"
-                          : "border-border border-l-[3px] border-l-border-strong"
-                      }`}
+                      variant="card"
+                      staggerIndex={idx % 3}
                     >
+                      <Link
+                        href={`/banks/${row.bankSlug}`}
+                        className={`bsl-card-interactive group flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
+                          isLeader
+                            ? "border-primary/50 border-l-[3px] border-l-primary"
+                            : "border-border border-l-[3px] border-l-border-strong"
+                        }`}
+                      >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <RankBadge rank={row.rank} />
@@ -480,6 +491,7 @@ export default async function RankingsPage({
                         />
                       </div>
                     </Link>
+                    </ScrollReveal>
                   );
                 })}
               </div>
@@ -489,12 +501,14 @@ export default async function RankingsPage({
           {/* Award History: Hybrid Table (>= sm) + Cards (< sm) */}
           {history.length > 0 ? (
             <div className="mt-4 flex flex-col gap-4">
-              <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
-                {t.rankingsPage.historyTitle}
-              </h2>
+              <ScrollReveal variant="heading">
+                <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
+                  {t.rankingsPage.historyTitle}
+                </h2>
+              </ScrollReveal>
 
               {/* Desktop & Tablet Award History Table */}
-              <div className="hidden sm:block">
+              <ScrollReveal variant="panel" delayMs={140} className="hidden sm:block">
                 <DataTableWrap>
                   <DataTable>
                     <thead>
@@ -556,45 +570,55 @@ export default async function RankingsPage({
                     </tbody>
                   </DataTable>
                 </DataTableWrap>
-              </div>
+              </ScrollReveal>
 
               {/* Mobile Award History Cards */}
               <div className="flex flex-col gap-2 sm:hidden">
-                {history.map((item) => (
-                  <Link
+                {history.map((item, idx) => (
+                  <ScrollReveal
                     key={item.id}
-                    href={`/tournaments/${item.tournamentId}`}
-                    className="bsl-card-interactive group flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3"
+                    variant="card"
+                    staggerIndex={idx % 3}
                   >
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-semibold text-foreground">
-                        {item.bankName}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {item.tournamentName}
-                      </span>
-                      <span className="tabular-nums-mono text-[11px] text-subtle-foreground">
-                        #{item.placement} ·{" "}
-                        {formatTashkentDate(item.awardedAt, locale)}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span className="tabular-nums-mono text-sm font-extrabold text-foreground">
-                        +{item.pointsAwarded}
-                      </span>
-                      <ChevronRight
-                        className="size-4 text-subtle-foreground group-hover:text-primary"
-                        aria-hidden="true"
-                      />
-                    </div>
-                  </Link>
+                    <Link
+                      href={`/tournaments/${item.tournamentId}`}
+                      className="bsl-card-interactive group flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3"
+                    >
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-sm font-semibold text-foreground">
+                          {item.bankName}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {item.tournamentName}
+                        </span>
+                        <span className="tabular-nums-mono text-[11px] text-subtle-foreground">
+                          #{item.placement} ·{" "}
+                          {formatTashkentDate(item.awardedAt, locale)}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="tabular-nums-mono text-sm font-extrabold text-foreground">
+                          +{item.pointsAwarded}
+                        </span>
+                        <ChevronRight
+                          className="size-4 text-subtle-foreground group-hover:text-primary"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </Link>
+                  </ScrollReveal>
                 ))}
               </div>
             </div>
           ) : null}
         </section>
 
-        <aside className="flex flex-col gap-5 lg:col-span-4">
+        <ScrollReveal
+          as="aside"
+          variant="panel"
+          delayMs={180}
+          className="flex flex-col gap-5 lg:col-span-4"
+        >
           <div className="rounded-[var(--radius-md)] border border-border bg-surface p-5 sm:p-6">
             <h2 className="font-display text-lg font-bold text-foreground sm:text-xl">
               {t.rankingsPage.methodologyTitle}
@@ -620,7 +644,7 @@ export default async function RankingsPage({
               ))}
             </dl>
           </div>
-        </aside>
+        </ScrollReveal>
       </div>
     </div>
   );

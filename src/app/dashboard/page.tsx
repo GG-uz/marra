@@ -6,6 +6,7 @@ import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBankDashboardData } from "@/lib/db/queries";
 import { Badge } from "@/components/ui/badge";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { BankProfilePanel } from "@/components/dashboard/bank-profile-panel";
@@ -89,67 +90,73 @@ export default async function DashboardPage() {
       <DashboardNav active="profile" t={t} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Link
-          href="/dashboard/teams"
-          className="bsl-card-interactive group flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
-              <Shield className="size-4 text-primary" aria-hidden="true" />
-              {t.banksPage.teamsCount}
-            </span>
-            <ArrowUpRight
-              className="size-4 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
-              aria-hidden="true"
-            />
-          </div>
-          <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
-            {data.teams.length}
-          </p>
-        </Link>
-
-        <Link
-          href="/dashboard/teams"
-          className="bsl-card-interactive group flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
-              <Users className="size-4 text-primary" aria-hidden="true" />
-              {t.dashboard.playersLabel}
-            </span>
-            <ArrowUpRight
-              className="size-4 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
-              aria-hidden="true"
-            />
-          </div>
-          <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
-            {data.players.length}
-          </p>
-        </Link>
-
-        <Link
-          href="/dashboard/applications"
-          className="bsl-card-interactive group flex flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
-              <ClipboardList className="size-4 text-primary" aria-hidden="true" />
-              {t.nav.applications}
-            </span>
-            <div className="flex items-center gap-2">
-              {pendingEntriesCount > 0 ? (
-                <Badge variant="warning">{pendingEntriesCount}</Badge>
-              ) : null}
+        <ScrollReveal variant="card" staggerIndex={0} className="h-full">
+          <Link
+            href="/dashboard/teams"
+            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
+                <Shield className="size-4 text-primary" aria-hidden="true" />
+                {t.banksPage.teamsCount}
+              </span>
               <ArrowUpRight
                 className="size-4 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                 aria-hidden="true"
               />
             </div>
-          </div>
-          <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
-            {data.entries.length}
-          </p>
-        </Link>
+            <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
+              {data.teams.length}
+            </p>
+          </Link>
+        </ScrollReveal>
+
+        <ScrollReveal variant="card" staggerIndex={1} className="h-full">
+          <Link
+            href="/dashboard/teams"
+            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
+                <Users className="size-4 text-primary" aria-hidden="true" />
+                {t.dashboard.playersLabel}
+              </span>
+              <ArrowUpRight
+                className="size-4 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
+              {data.players.length}
+            </p>
+          </Link>
+        </ScrollReveal>
+
+        <ScrollReveal variant="card" staggerIndex={2} className="h-full">
+          <Link
+            href="/dashboard/applications"
+            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
+                <ClipboardList className="size-4 text-primary" aria-hidden="true" />
+                {t.nav.applications}
+              </span>
+              <div className="flex items-center gap-2">
+                {pendingEntriesCount > 0 ? (
+                  <Badge variant="warning">{pendingEntriesCount}</Badge>
+                ) : null}
+                <ArrowUpRight
+                  className="size-4 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+            <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
+              {data.entries.length}
+            </p>
+          </Link>
+        </ScrollReveal>
       </div>
 
       <BankProfilePanel bank={data.bank} t={t} />

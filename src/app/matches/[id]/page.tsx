@@ -7,6 +7,7 @@ import { getMatchDetail } from "@/lib/db/queries";
 import { formatTashkentDateTime } from "@/lib/format";
 import { MatchStatusBadge } from "@/components/league/status-badges";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 
 export const dynamic = "force-dynamic";
 
@@ -148,39 +149,45 @@ export default async function MatchDetailPage({
 
       {/* Match Events Timeline */}
       <section className="mt-12 flex flex-col gap-5">
-        <h2 className="font-display text-2xl font-bold text-foreground">
-          {t.matchPage.eventsTitle}
-        </h2>
+        <ScrollReveal variant="heading">
+          <h2 className="font-display text-2xl font-bold text-foreground">
+            {t.matchPage.eventsTitle}
+          </h2>
+        </ScrollReveal>
         {events.length === 0 ? (
-          <EmptyState message={t.matchPage.eventsEmpty} />
+          <ScrollReveal variant="copy">
+            <EmptyState message={t.matchPage.eventsEmpty} />
+          </ScrollReveal>
         ) : (
-          <ol className="divide-y divide-border border-y border-border">
-            {events.map((ev) => (
-              <li
-                key={ev.id}
-                className="flex flex-wrap items-center justify-between gap-4 py-3.5"
-              >
-                <div className="flex items-center gap-4">
-                  <span className="tabular-nums-mono w-14 font-bold text-primary">
-                    {ev.minute}
-                    {ev.extraMinute ? `+${ev.extraMinute}` : ""}&apos;
-                  </span>
-                  <div className="flex flex-col">
-                    <span className="font-semibold text-foreground">
-                      {t.eventType[ev.eventType]}
-                      {ev.playerName ? ` — ${ev.playerName}` : ""}
+          <ScrollReveal variant="panel" delayMs={140}>
+            <ol className="divide-y divide-border border-y border-border">
+              {events.map((ev) => (
+                <li
+                  key={ev.id}
+                  className="flex flex-wrap items-center justify-between gap-4 py-3.5"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="tabular-nums-mono w-14 font-bold text-primary">
+                      {ev.minute}
+                      {ev.extraMinute ? `+${ev.extraMinute}` : ""}&apos;
                     </span>
-                    <span className="text-sm text-subtle-foreground">
-                      {ev.teamName}
-                    </span>
+                    <div className="flex flex-col">
+                      <span className="font-semibold text-foreground">
+                        {t.eventType[ev.eventType]}
+                        {ev.playerName ? ` — ${ev.playerName}` : ""}
+                      </span>
+                      <span className="text-sm text-subtle-foreground">
+                        {ev.teamName}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                {ev.note ? (
-                  <span className="text-sm text-muted-foreground">{ev.note}</span>
-                ) : null}
-              </li>
-            ))}
-          </ol>
+                  {ev.note ? (
+                    <span className="text-sm text-muted-foreground">{ev.note}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          </ScrollReveal>
         )}
       </section>
     </div>

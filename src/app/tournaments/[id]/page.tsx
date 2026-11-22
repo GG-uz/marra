@@ -15,6 +15,7 @@ import {
 import { StandingsTable } from "@/components/league/standings-table";
 import { KnockoutBracket } from "@/components/league/knockout-bracket";
 import { MatchRow } from "@/components/league/match-row";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { Tooltip } from "@/components/ui/tooltip";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +89,7 @@ export default async function TournamentDetailPage({
 
   return (
     <div className="bsl-container py-10 sm:py-12">
-      <div className="bsl-enter flex flex-col gap-5 border-b border-border pb-8">
+      <div className="flex flex-col gap-5 border-b border-border pb-8">
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex items-center gap-1.5">
             <TournamentStatusBadge status={tournament.status} t={t} />
@@ -233,19 +234,22 @@ export default async function TournamentDetailPage({
           id="standings"
           className="mt-10 flex scroll-mt-24 flex-col gap-6 sm:mt-12 sm:gap-8"
         >
-          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
-            {t.tournamentsPage.standings}
-          </h2>
+          <ScrollReveal variant="heading">
+            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+              {t.tournamentsPage.standings}
+            </h2>
+          </ScrollReveal>
           <div className="flex flex-col gap-10">
             {groups.map((group) => (
-              <StandingsTable
-                key={group.id}
-                groupName={group.name}
-                advancingCount={group.advancingCount}
-                rows={group.standings}
-                hasUnresolvedTie={group.hasUnresolvedTie}
-                t={t}
-              />
+              <ScrollReveal key={group.id} variant="panel" delayMs={120}>
+                <StandingsTable
+                  groupName={group.name}
+                  advancingCount={group.advancingCount}
+                  rows={group.standings}
+                  hasUnresolvedTie={group.hasUnresolvedTie}
+                  t={t}
+                />
+              </ScrollReveal>
             ))}
           </div>
         </section>
@@ -257,15 +261,19 @@ export default async function TournamentDetailPage({
           id="bracket"
           className="mt-12 flex scroll-mt-24 flex-col gap-6 sm:mt-14"
         >
-          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
-            {t.tournamentsPage.bracket}
-          </h2>
-          <KnockoutBracket
-            matches={knockoutMatches}
-            championTeamName={tournament.championTeamName}
-            championBankName={tournament.championBankName}
-            t={t}
-          />
+          <ScrollReveal variant="heading">
+            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+              {t.tournamentsPage.bracket}
+            </h2>
+          </ScrollReveal>
+          <ScrollReveal variant="panel" delayMs={120}>
+            <KnockoutBracket
+              matches={knockoutMatches}
+              championTeamName={tournament.championTeamName}
+              championBankName={tournament.championBankName}
+              t={t}
+            />
+          </ScrollReveal>
         </section>
       ) : null}
 
@@ -274,7 +282,10 @@ export default async function TournamentDetailPage({
         id="schedule"
         className="mt-12 flex scroll-mt-24 flex-col gap-5 sm:mt-14"
       >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <ScrollReveal
+          variant="heading"
+          className="flex flex-wrap items-baseline justify-between gap-2"
+        >
           <div className="flex flex-wrap items-baseline gap-3">
             <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
               {t.tournamentsPage.schedule}
@@ -288,15 +299,17 @@ export default async function TournamentDetailPage({
           <span className="text-xs text-subtle-foreground sm:text-sm">
             {t.common.tashkentTime}
           </span>
-        </div>
+        </ScrollReveal>
 
         {matches.length === 0 ? (
-          <p className="rounded-[var(--radius-md)] border border-border bg-surface px-4 py-6 text-sm text-muted-foreground">
-            {t.common.noData}
-          </p>
+          <ScrollReveal variant="copy">
+            <p className="rounded-[var(--radius-md)] border border-border bg-surface px-4 py-6 text-sm text-muted-foreground">
+              {t.common.noData}
+            </p>
+          </ScrollReveal>
         ) : hasBothMatchGroups ? (
           <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2.5">
+            <ScrollReveal variant="panel" delayMs={120} className="flex flex-col gap-2.5">
               <h3 className="text-xs font-bold tracking-[0.02em] text-muted-foreground sm:text-sm">
                 {t.tournamentsPage.liveUpcomingMatches}
               </h3>
@@ -310,9 +323,9 @@ export default async function TournamentDetailPage({
                   />
                 ))}
               </div>
-            </div>
+            </ScrollReveal>
 
-            <div className="flex flex-col gap-2.5">
+            <ScrollReveal variant="panel" delayMs={140} className="flex flex-col gap-2.5">
               <h3 className="text-xs font-bold tracking-[0.02em] text-muted-foreground sm:text-sm">
                 {t.tournamentsPage.finishedMatches}
               </h3>
@@ -326,14 +339,16 @@ export default async function TournamentDetailPage({
                   />
                 ))}
               </div>
-            </div>
+            </ScrollReveal>
           </div>
         ) : (
-          <div className={matchListClass}>
-            {matches.map((match) => (
-              <MatchRow key={match.id} match={match} locale={locale} t={t} />
-            ))}
-          </div>
+          <ScrollReveal variant="panel" delayMs={120}>
+            <div className={matchListClass}>
+              {matches.map((match) => (
+                <MatchRow key={match.id} match={match} locale={locale} t={t} />
+              ))}
+            </div>
+          </ScrollReveal>
         )}
       </section>
 
@@ -343,39 +358,49 @@ export default async function TournamentDetailPage({
           id="teams"
           className="flex scroll-mt-24 flex-col gap-4 lg:col-span-7"
         >
-          <h2 className="font-display text-2xl font-bold text-foreground">
-            {t.tournamentsPage.teams} ({approvedEntries.length})
-          </h2>
+          <ScrollReveal variant="heading">
+            <h2 className="font-display text-2xl font-bold text-foreground">
+              {t.tournamentsPage.teams} ({approvedEntries.length})
+            </h2>
+          </ScrollReveal>
           {approvedEntries.length === 0 ? (
-            <p className="rounded-[var(--radius-md)] border border-border bg-surface px-4 py-6 text-sm text-muted-foreground">
-              {t.common.noData}
-            </p>
+            <ScrollReveal variant="copy">
+              <p className="rounded-[var(--radius-md)] border border-border bg-surface px-4 py-6 text-sm text-muted-foreground">
+                {t.common.noData}
+              </p>
+            </ScrollReveal>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {approvedEntries.map((entry) => (
-                <Link
+              {approvedEntries.map((entry, index) => (
+                <ScrollReveal
                   key={entry.id}
-                  href={`/banks/${entry.bankSlug}`}
-                  className="bsl-card-interactive group flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5"
+                  variant="card"
+                  staggerIndex={index % 2}
+                  className="h-full"
                 >
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate font-semibold text-foreground">
-                      {entry.teamName}
-                    </span>
-                    <span className="truncate text-sm text-subtle-foreground">
-                      {entry.bankName}
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="tabular-nums-mono text-xs text-muted-foreground">
-                      {entry.shortCode}
-                    </span>
-                    <ArrowUpRight
-                      className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
-                      aria-hidden="true"
-                    />
-                  </div>
-                </Link>
+                  <Link
+                    href={`/banks/${entry.bankSlug}`}
+                    className="bsl-card-interactive group flex h-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5"
+                  >
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate font-semibold text-foreground">
+                        {entry.teamName}
+                      </span>
+                      <span className="truncate text-sm text-subtle-foreground">
+                        {entry.bankName}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="tabular-nums-mono text-xs text-muted-foreground">
+                        {entry.shortCode}
+                      </span>
+                      <ArrowUpRight
+                        className="size-4 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </Link>
+                </ScrollReveal>
               ))}
             </div>
           )}
@@ -385,17 +410,25 @@ export default async function TournamentDetailPage({
           id="overview"
           className="flex scroll-mt-24 flex-col gap-4 lg:col-span-5"
         >
-          <h2 className="font-display text-2xl font-bold text-foreground">
-            {t.tournamentsPage.overview}
-          </h2>
-          <div className="rounded-[var(--radius-md)] border border-border bg-surface p-5 text-[15px] leading-relaxed text-muted-foreground">
-            {(locale === "uz"
-              ? tournament.rulesUz || tournament.rulesRu
-              : tournament.rulesRu) || t.common.noData}
-          </div>
+          <ScrollReveal variant="heading">
+            <h2 className="font-display text-2xl font-bold text-foreground">
+              {t.tournamentsPage.overview}
+            </h2>
+          </ScrollReveal>
+          <ScrollReveal variant="panel" delayMs={120}>
+            <div className="rounded-[var(--radius-md)] border border-border bg-surface p-5 text-[15px] leading-relaxed text-muted-foreground">
+              {(locale === "uz"
+                ? tournament.rulesUz || tournament.rulesRu
+                : tournament.rulesRu) || t.common.noData}
+            </div>
+          </ScrollReveal>
 
           {awards.length > 0 ? (
-            <div className="mt-4 flex flex-col gap-2">
+            <ScrollReveal
+              variant="panel"
+              delayMs={180}
+              className="mt-4 flex flex-col gap-2"
+            >
               <h3 className="font-display text-lg font-bold text-foreground">
                 {t.rankingsPage.title}
               </h3>
@@ -417,7 +450,7 @@ export default async function TournamentDetailPage({
                   </div>
                 ))}
               </div>
-            </div>
+            </ScrollReveal>
           ) : null}
         </section>
       </div>
