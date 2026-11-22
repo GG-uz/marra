@@ -1,30 +1,45 @@
-# Bank Sports League (BSL) — Project Agent Instructions
+# MARRA — Project Agent Instructions
 
-## Product Scope
-- **Name:** Bank Sports League (BSL)
-- **Tagline:** ONE LEAGUE. MANY BANKS. ONE CHAMPION.
-- **Market:** Uzbekistan interbank sports competitions ONLY.
+## Product Scope & Official Brand Identity
+- **Official Brand Name:** **MARRA** (multi-sport competition platform).
+- **Initial Market:** Uzbekistan — commercial banks and financial institutions (future expansion planned for insurance companies, corporate leagues, universities, and international competitions — do **not** add unrequested future categories or features prematurely).
 - **Pilot Sport:** Football (architecture extensible to Volleyball, Basketball, Table Tennis, Chess, Futsal).
-- **Strict MVP Boundaries:** No university leagues, no public amateur marketplace, no mobile apps, no automated streaming, no online payments, no venue booking marketplace, no sponsor marketplace, no invented metrics or fake logos.
+- **Strict Scope Boundaries:** No unrequested redesigns, no online payments/billing, no automated video streaming, no venue booking marketplace, no sponsor marketplace, no invented statistics, testimonials, fake sponsors, or unlicensed real bank logos.
+
+## Locked Visual Design System (Do Not Redesign Without Explicit Owner Approval)
+- **Official Logo Artwork:** Preserve `public/brand/marra-*.png`, `src/app/icon.png`, `src/app/apple-icon.png`, and `src/app/favicon.ico` **100% unmodified** — never redraw, reinterpret, distort, or regenerate the official MARRA geometric `M` + running athlete + red finish-line ribbon + bold italic `MARRA` + red underline.
+- **Approved Header Lockup (Mission 15.3 Option 1):** Keep the main site header brand lockup in `src/components/layout/header-client.tsx` as unmodified `<MarraLogo />` (`h-[38px] sm:h-[42px]`) with small universal Latin uppercase `SPORT` (`font-sans` [Manrope], `font-bold`, `text-[8.5px] sm:text-[9.5px]`, `tracking-[0.34em]`, `text-muted-foreground/90`) centered directly beneath the red underline. Keep Homepage Hero, Footer, auth pages, and dashboards pure `MARRA` (without `SPORT`).
+- **Approved Color Palette (Dark / Crimson / White):**
+  - Primary background: `#111827` (`--color-paper`)
+  - Secondary surface: `#1A2433` (`--color-paper-2`)
+  - Raised surface: `--color-paper-3`
+  - Brand accent: `#E10600` (`--color-accent`)
+  - Primary ink: `#FFFFFF` (`--color-ink`)
+  - Muted ink: `#CBD5E1` (`--color-muted`)
+  - All colors are defined via OKLCH CSS tokens in `src/app/globals.css`. Preserve this palette across all new UI and UX work.
+- **Approved Typography (Mission 15.2 — Full Manrope + JetBrains Mono):**
+  - **Manrope** (`400`, `500`, `600`, `700`, `800`, `latin` + `latin-ext` + `cyrillic`): used across all headings (`H1: 800`, `H2/H3: 700`), navigation, footer, body copy (`400`/`500`), forms, buttons (`600`), and dashboards.
+  - **JetBrains Mono** (`tabular-nums-mono`): strictly for match scores, standings figures, match codes, and timestamps.
+  - **Never** reintroduce `Tektur` or `Golos Text` (`Golos Text` drops the Uzbek `Ğ`/`ğ` breve diacritic).
+- **UI Quality Floor:**
+  - Preserve dark, restrained, executive corporate-sports restraint: zero cards inside cards, zero `transition: all`, visible `:focus-visible` outlines, `prefers-reduced-motion: reduce` support, `overflow-x: clip` on `html`/`body`, container capped and centered (`max-w-[1360px]`), zero horizontal overflow down to `390px` mobile.
+  - **Never redesign the website, change approved colors, swap fonts, or modify the approved logo/header unless explicitly instructed by the project owner.** Project-level design skills (`.agents/skills/frontend-design`) must refine UX, hierarchy, clarity, and interaction craft strictly *within* these MARRA brand tokens.
 
 ## Architecture & Tech Stack
-- **Framework:** Next.js 16 App Router, React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui conventions.
-- **Database:** PostgreSQL (normalized relational schema, 19 core entities + session table, UUID PKs, FK indexes, unique constraints, RLS SQL migrations in `supabase/migrations/`).
-  - Production / Supabase / Uzbekistan-hosted PostgreSQL via `DATABASE_URL` (`pg`).
-  - Local development & integration tests fall back to persistent embedded PostgreSQL (`@electric-sql/pglite`) stored at `.data/bsl-pg` unless `DATABASE_URL` is configured.
-- **Validation:** `zod` on every API route and mutation boundary.
-- **Security:** Server-side RBAC (`SUPER_ADMIN`, `ORGANIZER`, `BANK_MANAGER`, `GUEST`), bank-level tenant isolation, `scrypt` password hashing, HTTP-only DB-backed sessions, rate limiting on sensitive endpoints, CSRF origin validation, immutable `audit_logs`.
-- **Time & Locale:** Store all timestamps in UTC (`timestamptz`); display local dates/times in `Asia/Tashkent`. Localization dictionaries for Russian (`ru`, default) and Uzbek Latin (`uz`) kept outside UI components in `src/i18n/`.
+- **Framework:** Next.js 16 App Router (`next build --webpack`), React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui conventions.
+- **Database:** PostgreSQL (normalized relational schema, UUID PKs, FK indexes, unique constraints, SQL migrations in `supabase/migrations/0001`–`0006`).
+  - External PostgreSQL (Neon / Uzbekistan PostgreSQL 16+) via `DATABASE_URL` (`pg` with `@vercel/functions` `attachDatabasePool` on Vercel Fluid Compute; PgBouncer-compatible `query_timeout`, least-privilege `bsl_app` role with `NOSUPERUSER NOBYPASSRLS`).
+  - Local development & tests fall back to persistent embedded PostgreSQL (`@electric-sql/pglite`) at `.data/bsl-pg` when `DATABASE_URL` is unset (disabled on Vercel).
+- **Object Storage:** Pluggable `LogoStorageAdapter` (`local`, `s3`, `vercel-blob` private store streamed via `/api/uploads/banks/[filename]`).
+- **Validation & Security:** `zod` on every API route and mutation boundary; server-side RBAC (`SUPER_ADMIN`, `ORGANIZER`, `BANK_MANAGER`, `GUEST`); bank-level tenant isolation enforced in app logic + PostgreSQL RLS (`bsl_app_runtime`); `scrypt` password hashing; HTTP-only DB-backed `bsl_session` cookies (`Secure` on HTTPS); rate limiting; CSRF same-origin validation; immutable append-only `audit_logs`.
+- **Time & Localization:** Store all timestamps in UTC (`timestamptz`); display local dates/times in `Asia/Tashkent` (UTC+5). Maintain full **Russian (`ru`, default)** and **Uzbek Latin (`uz`, Uzbekistan Law `O‘RQ-1184`: `Ö ö Ğ ğ Ş ş Ç ç` + `'`)** dictionaries in `src/i18n/` outside UI components. Keep brand name `MARRA` and header sublabel `SPORT` in universal Latin across both RU and UZ.
 
-## Design System Invariants (Hallmark v2.0.0 + Taste 2.5.1 + shadcn/ui)
-- Palette: `#10151F` primary background, `#1A2433` secondary surface, `#E11D38` crimson accent, `#FFFFFF` / tinted white ink, `#CBD5E1` muted ink — all defined via OKLCH CSS tokens in `src/app/globals.css`.
-- Typography: `Tektur` (display), `Golos Text` (body/UI), `JetBrains Mono` (outlier: tabular scores, match codes, standings figures only).
-- **Hallmark Floor (non-negotiable):**
-  - First lines of `src/app/globals.css` must hold the Hallmark stamp and pre-emit critique.
-  - Zero eyebrows above headings, zero tracked uppercase micro-labels, zero middle-dot-joined meta strings, zero arrows glued to link text, zero decorative pulsing dots.
-  - Zero cards inside cards; zero `transition: all`; instant `:focus-visible`; `prefers-reduced-motion: reduce` fallback; `overflow-x: clip` on `html` and `body`; container capped and centered (`max-w-[1360px]`).
-  - Zero invented statistics, testimonials, fake sponsors, or unlicensed bank logos.
+## Project-Level Agent Skills (`.agents/skills/`)
+- **`frontend-design`** (Anthropic official): Use for UX improvement, layout clarity, hierarchy, forms, empty states, and micro-interactions — strictly bounded by the locked MARRA brand, palette, logo, header, and Manrope typography above.
+- **`agent-browser`** (Vercel Labs official): Use for fast interactive browser inspection, accessibility-tree snapshots (`@eN`), responsive checks, and QA against localhost or protected Vercel previews (keep isolated in headless mode; never attach to personal Chrome profiles with real credentials).
 
-## Verification Standards (ECC Verification Loop + Vercel React Best Practices)
-- Every phase must pass: `npx tsc --noEmit`, `npm run lint`, `npm run test`, `npm run build`, security grep/review, and Playwright browser E2E + responsive verification.
-- Never alter files outside `D:\AI\Bank Sports League`. Never touch `D:\AI\Backups`.
+## Verification & Safety Standards
+- Every code/UI change must pass: `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build`, `npm audit`, and browser verification (Playwright E2E + responsive RU/UZ checks across `390px`, `768px`, `1024px`, `1280px`, `1920px`).
+- Never alter files outside `D:\AI\Bank Sports League`.
+- **Never touch `D:\AI\Backups`.**
+- Never commit secrets, `.env.local`, or real user data. Never deploy or purchase domains/paid services without explicit owner approval.
