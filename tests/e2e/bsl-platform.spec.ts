@@ -120,6 +120,40 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       expect(item.ratioDiff, `Logo aspect distortion on ${item.src}`).toBeLessThan(0.05);
     }
 
+    // Verify Mission 15.3 Option 1 header brand lockup: uppercase SPORT centered directly under MARRA in header ONLY
+    const headerSportAudit = await page.evaluate(() => {
+      const headerBrand = document.querySelector('header a[href="/"]');
+      const headerImg = headerBrand?.querySelector("img");
+      const headerSublabel = headerBrand?.querySelector('[data-brand-sublabel="sport"]');
+      const allSublabels = document.querySelectorAll('[data-brand-sublabel="sport"]');
+      if (!headerImg || !headerSublabel) {
+        return { present: false, count: allSublabels.length };
+      }
+      const imgRect = headerImg.getBoundingClientRect();
+      const labelRect = headerSublabel.getBoundingClientRect();
+      const imgCenterX = imgRect.left + imgRect.width / 2;
+      const labelCenterX = labelRect.left + labelRect.width / 2;
+      const computed = getComputedStyle(headerSublabel);
+      return {
+        present: true,
+        count: allSublabels.length,
+        text: headerSublabel.textContent?.trim(),
+        belowLogo: labelRect.top >= imgRect.bottom - 1,
+        centerOffsetPx: Math.abs(imgCenterX - labelCenterX),
+        smallerThanLogo: labelRect.height < imgRect.height / 3,
+        letterSpacingPx: parseFloat(computed.letterSpacing || "0"),
+        fontFamily: computed.fontFamily,
+      };
+    });
+    expect(headerSportAudit.present).toBe(true);
+    expect(headerSportAudit.count).toBe(1); // Main header only (hero & footer untouched)
+    expect(headerSportAudit.text).toBe("SPORT");
+    expect(headerSportAudit.belowLogo).toBe(true);
+    expect(headerSportAudit.centerOffsetPx).toBeLessThan(3);
+    expect(headerSportAudit.smallerThanLogo).toBe(true);
+    expect(headerSportAudit.letterSpacingPx).toBeGreaterThan(2);
+    expect(headerSportAudit.fontFamily).toMatch(/Manrope/i);
+
     // Verify SEO Open Graph + Favicon assets return HTTP 200
     const metaAudit = await page.evaluate(async () => {
       const ogTitle = document.querySelector('meta[property="og:title"]')?.getAttribute("content") ?? "";
@@ -162,6 +196,9 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     );
     await expect(page.locator("header")).toContainText("Bank arizasi topşiriş");
     await expect(page.locator("header")).toContainText("Kiriş");
+    await expect(
+      page.locator('header [data-brand-sublabel="sport"]')
+    ).toHaveText("SPORT");
     await expect(page.locator("footer")).toContainText(
       "MARRA — Özbekiston"
     );

@@ -2,8 +2,8 @@
 
 **Date:** 2026-11-22  
 **Project:** `D:\AI\Bank Sports League`  
-**Website Baseline Commit:** `396d799` (MARRA v1.0 + Manrope Typography — **unmodified during this comparison stage**)  
-**Status:** **Awaiting Project Owner Approval** — zero changes have been applied to `src/`, logo image files, colors, database, or production layout.
+**Website Baseline Commit:** `396d799` (comparison archived at `b7bc022`)  
+**Status:** **APPROVED & IMPLEMENTED — Option 1 (Header/Navigation Only)** — verified via full TypeScript, ESLint, Vitest, Playwright E2E, `npm audit`, production build, and live Google Chrome responsive audit.
 
 ---
 
@@ -129,15 +129,39 @@ All 24 measured viewport × locale × variant combinations recorded:
 
 ---
 
-## 7. Approval Gate — Please Choose How to Proceed
+## 7. Owner Decision & Final Implementation (Completed)
 
-No production code has been modified yet. Please confirm:
+**Owner Approval:** **Option 1 — Main Website Header / Navigation Only**
 
-1. **Which variant to implement:**
-   - **Option 1** — `SPORT` centered directly under `MARRA`
-   - **Option 2 (Recommended)** — `MARRA | SPORT` horizontal split to the right
-   - **Option 3** — Subtle crimson dash + `SPORT` secondary line flush-left under `MARRA`
-2. **Where to apply it:**
-   - **Header + Homepage Hero** *(shown in the previews above — recommended for top-of-page visual harmony)*
-   - **Header only** *(keep homepage hero pure `MARRA`)*
-   - **Header + Homepage Hero + Footer** *(optional footer consistency)*
+### 7.1 Final Implemented Specification
+- **File modified (application UI):** `src/components/layout/header-client.tsx` (lines 125–147) — **only** the main site header brand lockup was updated.
+- **Unchanged placements:** Homepage Hero (`src/app/page.tsx`), Site Footer (`src/components/layout/site-footer.tsx`), Login/Register/Invite/Password Recovery pages, dashboards, and all `public/brand/marra-*.png` artwork files remain **100% untouched**.
+- **Lockup styling:**
+  - Unmodified `<MarraLogo variant="full" theme="dark" size="header" />` rendered at `h-[38px] sm:h-[42px]` (`56.8×38px` mobile / `62.8×42px` desktop, exact aspect ratio preserved).
+  - Universal Latin uppercase `SPORT` centered directly beneath the MARRA red underline (`font-sans` [Manrope], `font-bold` `700`, `text-[8.5px] sm:text-[9.5px]`, `tracking-[0.34em]` with `pl-[0.34em]` optical centering compensation, `text-muted-foreground/90`, `leading-none`, `aria-hidden="true"` preserving the existing accessible link label).
+  - *CSS cascade note:* Uses `font-sans` (Manrope) rather than `.font-display` so Tailwind v4's unlayered `.font-display` heading rule (`letter-spacing: -0.02em; color: var(--color-ink)`) does not override `SPORT`'s `0.34em` letter-spacing or muted silver color. Verified visually at `2×` Retina and locked via an automated computed-style E2E assertion.
+
+### 7.2 Final Production Screenshots (Real Next.js Production Build · Google Chrome `2×`)
+
+#### Header Brand Lockup Close-Up (`1280px` · `2×` Retina)
+![Final Implemented Header Close-Up](screenshots/marra-m15-3/final-header-closeup-1280.png)
+
+#### Complete Responsive Verification Board (Desktop RU/UZ · `1024px` Super Admin · Mobile `390px` Closed/Open/UZ)
+![Final Implemented Overview](screenshots/marra-m15-3/final-implemented-overview.png)
+
+#### Footer Untouched Verification (`1280px`)
+![Final Footer Unchanged](screenshots/marra-m15-3/final-footer-1280.png)
+
+*(Full-resolution individual final screenshots and raw `final-metrics.json` are stored in `docs/screenshots/marra-m15-3/final-*`.)*
+
+### 7.3 Complete Verification Results
+
+| Check | Result | Measured Details |
+|---|---|---|
+| TypeScript (`npm run typecheck`) | **PASS** | `0` errors |
+| ESLint (`npm run lint`) | **PASS** | `0` errors, `0` warnings |
+| Vitest (`npm run test`) | **PASS** | **9/9 test files, 52/52 tests** (incl. restricted-role RLS 8/8 & recovery drills) |
+| Playwright E2E (`npx playwright test`) | **PASS** | **8/8 tests** (`58.4s`) — includes new Option 1 assertions (`SPORT` centered beneath MARRA, `count === 1` header-only, RU & UZ Latin `SPORT`, Manrope font & `letterSpacing > 2px`) |
+| Production Build (`npm run build`) | **PASS** | Clean build, `0` warnings |
+| Security Audit (`npm audit` & `--omit=dev`) | **PASS** | `0` vulnerabilities |
+| Responsive Geometry (`390 / 768 / 1024 / 1280 / 1920px`, RU & UZ) | **PASS** | Header `73px`, center offset `0.00px`, logo aspect distortion `<= 0.0002`, `0` horizontal overflow, `0` nav wrapping, `1024px` Super Admin clearance `42.4px`, `390px` mobile clearance `205.2px` |

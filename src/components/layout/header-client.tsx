@@ -125,7 +125,7 @@ export function HeaderClient({
           <Link
             href="/"
             aria-label={t.brand.tagline}
-            className="group flex shrink-0 items-center py-1.5"
+            className="group inline-flex shrink-0 flex-col items-center justify-center gap-[2.5px] py-1 transition-opacity duration-[230ms] hover:opacity-90"
           >
             <MarraLogo
               variant="full"
@@ -133,8 +133,15 @@ export function HeaderClient({
               size="header"
               alt={t.brand.name}
               priority
-              className="transition-opacity duration-[230ms] group-hover:opacity-90"
+              className="h-[38px] self-center object-center sm:h-[42px]"
             />
+            <span
+              aria-hidden="true"
+              data-brand-sublabel="sport"
+              className="select-none whitespace-nowrap pl-[0.34em] font-sans text-[8.5px] font-bold uppercase leading-none tracking-[0.34em] text-muted-foreground/90 sm:text-[9.5px]"
+            >
+              SPORT
+            </span>
           </Link>
 
           <nav
