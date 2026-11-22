@@ -174,7 +174,7 @@ export const uz: Dictionary = {
     aboutLead:
       "MARRA — turnirlarni ötkaziş, jamoalarni boşqariş va şaffof reytinglarni yuritiş uçun universal multisport platformasi. U jadvallar va tarqoq çatlar örnini yagona iş jarayoni bilan egallaydi.",
     aboutLaunchNote:
-      "Işga tuşirişning birinçi bosqiçi — Özbekiston banklararo musobaqalari. Platforma arxitekturasi kelajakda kompaniyalar, universitetlar va boşqa sport ligalarini ulaşga möljallangan.",
+      "Işga tuşirişning birinçi bosqiçi — Özbekiston banklararo musobaqalari. Platforma arxitekturasi kelajakda xususiy kompaniyalar, korxonalar va boşqa korporativ taşkilotlarni ulaşga möljallangan.",
     audienceGroups: [
       {
         icon: "clipboard" as const,
@@ -250,7 +250,7 @@ export const uz: Dictionary = {
     joinBody:
       "Birinçi işga tuşiriş bosqiçida platformaga Özbekiston banklari ulanadi: ariza tekşirilgaç jamoalar, tarkiblar va turnirlarda iştirok etiş uçun işçi kabinet oçiladi.",
     joinFutureNote:
-      "Kompaniyalar, universitetlar va boşqa sport taşkilotlari uçun röyxatdan ötiş keyingi bosqiçlarda oçiladi.",
+      "Xususiy kompaniyalar, korxonalar va boşqa korporativ taşkilotlar uçun röyxatdan ötiş keyingi bosqiçlarda oçiladi.",
     joinLearnMore: "Taşkilotlar uçun batafsil",
     profileTeams: "Bank jamoalari",
     profileHistory: "Turnir natijalari va mukofotlar",
@@ -267,7 +267,7 @@ export const uz: Dictionary = {
       "MARRA — turnirlarni ötkaziş, jamoalarni boşqariş va şaffof reytinglarni yuritiş uçun universal multisport platformasi. U jadvallar va tarqoq çatlar örnini taşkilotçilar hamda iştirokçilar uçun yagona tizim bilan egallaydi.",
     stageNoticeTitle: "Birinçi işga tuşiriş bosqiçi — Özbekiston banklari",
     stageNoticeBody:
-      "Hozirda Özbekiston banklari uçun röyxatdan ötiş va tasdiqlaş oçiq. Boşqa kompaniyalar, universitetlar va sport taşkilotlari uçun röyxatdan ötiş hali oçilmagan hamda keyingi bosqiçlarga rejalaştirilgan.",
+      "Hozirda Özbekiston banklari uçun röyxatdan ötiş va tasdiqlaş oçiq. Xususiy kompaniyalar, korxonalar va boşqa korporativ taşkilotlar uçun röyxatdan ötiş hali oçilmagan hamda keyingi bosqiçlarga rejalaştirilgan.",
     ctaPrimary: "Bank arizasi topşiriş",
     ctaSecondary: "Turnirlarni köriş",
     ctaBanksLink: "Iştirokçi banklar",
@@ -355,20 +355,14 @@ export const uz: Dictionary = {
       {
         open: false,
         status: "Oçilmagan",
-        title: "Xususiy kompaniyalar va korporatsiyalar",
-        note: "Röyxatdan ötiş hozirça mavjud emas. Korporativ ligalarni ulaş keyingi bosqiçlarga rejalaştirilgan.",
+        title: "Xususiy kompaniyalar va korxonalar",
+        note: "Röyxatdan ötiş hozirça mavjud emas. Korporativ jamoalarni ulaş keyingi bosqiçlarga rejalaştirilgan.",
       },
       {
         open: false,
         status: "Oçilmagan",
-        title: "Universitetlar va talabalar ligalari",
-        note: "Röyxatdan ötiş hozirça mavjud emas. Platforma arxitekturasi talabalar musobaqalariga möljallangan.",
-      },
-      {
-        open: false,
-        status: "Oçilmagan",
-        title: "Boşqa sport taşkilotlari",
-        note: "Röyxatdan ötiş hozirça mavjud emas. Multisport model bosqiçma-bosqiç kengaytiriladi.",
+        title: "Boşqa korporativ taşkilotlar",
+        note: "Röyxatdan ötiş hozirça mavjud emas. Korporativ multisport model bosqiçma-bosqiç kengaytiriladi.",
       },
     ],
     roadmapSupportNote:
@@ -519,7 +513,7 @@ export const uz: Dictionary = {
       "Bank vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
     registerStageTitle: "1-bosqiç: röyxatdan ötiş Özbekiston banklari uçun oçiq",
     registerStageBody:
-      "Barça arizalar qölda tekşiriladi — kiriş huquqi avtomatik berilmaydi. Boşqa kompaniyalar, universitetlar va sport taşkilotlarini ulaş keyingi bosqiçlarga rejalaştirilgan.",
+      "Barça arizalar qölda tekşiriladi — kiriş huquqi avtomatik berilmaydi. Xususiy kompaniyalar, korxonalar va boşqa korporativ taşkilotlarni ulaş keyingi bosqiçlarga rejalaştirilgan.",
     registerLearnMore: "Taşkilotlar iştiroki haqida batafsil",
     registerStepsHeading: "Ariza yuborilgandan söng nima böladi",
     registerSteps: [

@@ -272,7 +272,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     expect(metaAudit.favStatus).toBe(200);
     expect(metaAudit.ogStatus).toBe(200);
 
-    // Verify ZERO visible old "Bank Sports League" or standalone "BSL" branding on main UI surfaces
+    // Verify ZERO visible old "Bank Sports League" or standalone "BSL" branding AND zero educational (school/university/student) claims on public MARRA surfaces
     for (const checkRoute of ["/", "/for-organizations", "/tournaments", "/banks", "/rankings", "/login", "/register", "/forgot-password"]) {
       await page.goto(checkRoute);
       const visibleText = await page.evaluate(() => {
@@ -283,6 +283,9 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       });
       expect(visibleText.header).not.toMatch(/Bank Sports League|\bBSL\b/);
       expect(visibleText.footer).not.toMatch(/Bank Sports League|\bBSL\b/);
+      expect(visibleText.main).not.toMatch(
+        /университет|студенческ|школ|universitet|talabalar|maktab/i
+      );
       // Exclude seeded demo tournament/bank sample descriptions if any, check headings & chrome strictly
       const h1Text = await page.locator("h1").first().innerText();
       expect(h1Text).not.toMatch(/Bank Sports League|\bBSL\b/);
@@ -322,6 +325,9 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       "Birinçi işga tuşiriş bosqiçi — Özbekiston banklari"
     );
     await expect(page.locator("main")).toContainText("Oçilmagan");
+    await expect(page.locator("main")).not.toContainText(
+      /universitet|talabalar|maktab/i
+    );
 
     await page.goto("/banks");
     await expect(page.locator("main")).not.toContainText("rasmiy katalogi");

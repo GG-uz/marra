@@ -1,8 +1,9 @@
 # MARRA — Project Agent Instructions
 
 ## Product Scope & Official Brand Identity
-- **Official Brand Name:** **MARRA** — a universal multi-sport tournament and ranking platform designed to eventually serve banks, private companies and corporations, universities, and other organizations and sports leagues.
-- **First Launch Market (Not a Permanent Limitation):** **Banks in Uzbekistan** are MARRA's first launch market, not a permanent product limitation. Position the MARRA brand broadly in public-facing copy (including UX Missions 02–06), while keeping the current bank-focused MVP registration and operational workflows unchanged. Do **not** claim companies or universities can already register if that functionality is not implemented, and do **not** expand the database schema or add new organization types prematurely.
+- **Official Brand Name:** **MARRA** — a corporate multi-sport tournament and ranking platform designed to serve banks, private companies, enterprises, and other corporate organizations.
+- **Educational Sports Separation (Strict Product Boundary):** Schools, universities, and student sports leagues belong to a completely separate future project and are **NOT** part of MARRA's product roadmap. Never describe schools, universities, or student leagues as part of MARRA.
+- **First Launch Market (Not a Permanent Limitation):** **Banks in Uzbekistan** are MARRA's first operational launch market, not a permanent product limitation. Position MARRA broadly for corporate sports competitions (including UX Missions 02–06), while keeping the current bank-focused MVP registration and operational workflows unchanged. Do **not** claim non-bank companies or enterprises can already register if that functionality is not implemented, and do **not** expand the database schema or add new organization types prematurely.
 - **Pilot Sport:** Football (architecture extensible to Volleyball, Basketball, Table Tennis, Chess, Futsal).
 - **Strict Scope Boundaries:** No unrequested redesigns, no online payments/billing, no automated video streaming, no venue booking marketplace, no sponsor marketplace, no invented statistics, testimonials, fake sponsors, or unlicensed real bank logos.
 
