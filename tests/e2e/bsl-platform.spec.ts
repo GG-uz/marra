@@ -235,6 +235,23 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page.locator('main a[href="/for-organizations"]')).toBeVisible();
     await expect(page.locator('main a[href="https://t.me/Xabibullayev_007"]')).toBeVisible();
     await expect(page.locator("main")).not.toContainText("@Xabibullayev_007");
+
+    // Verify UX Mission 04A: /tournaments one-click status tabs, preserved filters, non-endorsement copy, and 2x2 cards
+    await page.goto("/tournaments");
+    await expect(page.locator("main")).not.toContainText("Официальные");
+    const statusNav = page.locator('main nav[aria-label="Статус"]');
+    await expect(statusNav).toBeVisible();
+    await expect(statusNav.locator('a[href="/tournaments"]')).toHaveAttribute("aria-current", "page");
+    await statusNav.locator('a[href="/tournaments?status=COMPLETED"]').click();
+    await page.waitForURL("**/tournaments?status=COMPLETED");
+    await expect(statusNav.locator('a[href="/tournaments?status=COMPLETED"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("main")).toContainText("Итоги и сетка");
+    await expect(page.locator('main a[href="/tournaments"]').first()).toBeVisible();
+
+    // Preserve sport & season filters when clicking status tabs
+    await page.goto("/tournaments?sport=football&season=season-2026");
+    await statusNav.locator('a[href*="status=COMPLETED"]').click();
+    await page.waitForURL(/sport=football.*season=season-2026.*status=COMPLETED/);
     await page.goto("/");
 
     // Verify SEO Open Graph + Favicon assets return HTTP 200
@@ -326,6 +343,10 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page.locator("main")).toContainText("Bank ma'lumotlari");
     await expect(page.locator("main")).toContainText("Şahar");
     await expect(page.locator("main")).toContainText("Vakil F.I.Ş.");
+
+    await page.goto("/tournaments");
+    await expect(page.locator("main")).not.toContainText("rasmiy korporativ");
+    await expect(page.locator('main nav[aria-label="Holat"]')).toContainText("Yakunlangan");
 
     await page.goto("/rankings");
     await expect(page.locator("main")).toContainText("Çempionlik");

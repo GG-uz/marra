@@ -377,10 +377,26 @@ export const ru = {
   },
   tournamentsPage: {
     title: "Турниры MARRA",
-    subtitle: "Официальные корпоративные и межбанковские соревнования по футболу и другим видам спорта.",
+    subtitle:
+      "Корпоративные и межбанковские турниры на платформе MARRA: расписание, форматы, таблицы, сетки плей-офф и итоги.",
     sportFilter: "Вид спорта",
     statusFilter: "Статус",
     seasonFilter: "Сезон",
+    statusTabs: {
+      all: "Все",
+      active: "Идут сейчас",
+      registrationOpen: "Регистрация",
+      completed: "Завершённые",
+    },
+    matchesLabel: "Матчи",
+    ctaByStatus: {
+      UPCOMING: "Подробнее",
+      REGISTRATION_OPEN: "Регламент и заявка",
+      REGISTRATION_CLOSED: "Состав и календарь",
+      ACTIVE: "Таблица и матчи",
+      COMPLETED: "Итоги и сетка",
+      CANCELLED: "Подробнее",
+    },
     empty: "По выбранным фильтрам турниры не найдены.",
     overview: "Обзор и регламент",
     teams: "Участники",

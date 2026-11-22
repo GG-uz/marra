@@ -379,10 +379,26 @@ export const uz: Dictionary = {
   },
   tournamentsPage: {
     title: "MARRA turnirlari",
-    subtitle: "Futbol va boşqa sport turlari böyiça rasmiy korporativ va banklararo musobaqalar.",
+    subtitle:
+      "MARRA platformasidagi korporativ va banklararo turnirlar: taqvim, formatlar, jadvallar, pley-off setkalari va yakunlar.",
     sportFilter: "Sport turi",
     statusFilter: "Holat",
     seasonFilter: "Mavsum",
+    statusTabs: {
+      all: "Barçasi",
+      active: "Davom etmoqda",
+      registrationOpen: "Röyxatdan ötiş",
+      completed: "Yakunlangan",
+    },
+    matchesLabel: "Öyinlar",
+    ctaByStatus: {
+      UPCOMING: "Batafsil",
+      REGISTRATION_OPEN: "Reglament va ariza",
+      REGISTRATION_CLOSED: "Tarkib va taqvim",
+      ACTIVE: "Jadval va öyinlar",
+      COMPLETED: "Yakunlar va setka",
+      CANCELLED: "Batafsil",
+    },
     empty: "Tanlangan filtrlar böyiça turnirlar topilmadi.",
     overview: "Umumiy ma'lumot va reglament",
     teams: "Iştirokçilar",
