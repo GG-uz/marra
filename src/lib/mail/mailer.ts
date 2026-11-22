@@ -66,6 +66,22 @@ export function getAppBaseUrl(
     throw new Error("APP_URL must be a valid http:// or https:// origin");
   }
 
+  const vercelHost =
+    env.VERCEL_BRANCH_URL?.trim() || env.VERCEL_URL?.trim();
+  if (vercelHost) {
+    const candidate = vercelHost.startsWith("http")
+      ? vercelHost
+      : `https://${vercelHost}`;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "https:") {
+        return parsed.origin;
+      }
+    } catch {
+      // fall through
+    }
+  }
+
   // Only allow request-derived origin for local loopback / non-production / demo environments
   // to prevent Host header poisoning on password reset and invitation links in production.
   if (request) {
@@ -164,7 +180,7 @@ export async function sendMail(
     mailbox.splice(0, mailbox.length - 100);
   }
 
-  if (env.BSL_MAIL_SINK_DISABLE_DISK !== "true") {
+  if (env.BSL_MAIL_SINK_DISABLE_DISK !== "true" && env.VERCEL !== "1") {
     const dir = getMailSinkDir();
     fs.mkdirSync(dir, { recursive: true });
     const filePath = path.join(dir, `${Date.now()}-${id.slice(0, 8)}.json`);

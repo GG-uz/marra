@@ -33,6 +33,17 @@ function resolveMetadataBase(): URL {
       // fall through to safe local default
     }
   }
+  const vercelHost =
+    process.env.VERCEL_BRANCH_URL?.trim() || process.env.VERCEL_URL?.trim();
+  if (vercelHost) {
+    try {
+      return new URL(
+        vercelHost.startsWith("http") ? vercelHost : `https://${vercelHost}`
+      );
+    } catch {
+      // fall through
+    }
+  }
   return new URL("http://127.0.0.1:3000");
 }
 

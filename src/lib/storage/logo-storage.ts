@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { del as blobDel, get as blobGet, put as blobPut } from "@vercel/blob";
 import { getBankUploadDir } from "@/lib/security/upload";
 
 export const SAFE_LOGO_FILENAME =
@@ -38,7 +39,7 @@ export interface StoredLogoObject {
 }
 
 export interface LogoStorageAdapter {
-  readonly driver: "local" | "s3";
+  readonly driver: "local" | "s3" | "vercel-blob";
   put(
     filename: string,
     bytes: Uint8Array,
@@ -329,12 +330,85 @@ export class S3CompatibleLogoStorage implements LogoStorageAdapter {
   }
 }
 
+/**
+ * Vercel Blob object storage adapter (private store, streamed via `/api/uploads/banks/[filename]`).
+ * Supports both OIDC (`BLOB_STORE_ID`) and token (`BLOB_READ_WRITE_TOKEN`) credentials.
+ */
+export class VercelBlobLogoStorage implements LogoStorageAdapter {
+  readonly driver = "vercel-blob" as const;
+  private readonly keyPrefix: string;
+
+  constructor(keyPrefix = "banks") {
+    this.keyPrefix = keyPrefix.replace(/^\/+|\/+$/g, "");
+  }
+
+  private buildPathname(filename: string): string {
+    if (!isSafeLogoFilename(filename)) {
+      throw new Error("Invalid logo filename");
+    }
+    return this.keyPrefix ? `${this.keyPrefix}/${filename}` : filename;
+  }
+
+  async put(
+    filename: string,
+    bytes: Uint8Array,
+    contentType: string
+  ): Promise<{ filename: string; publicUrl: string }> {
+    const expectedMime = getLogoMimeType(filename);
+    if (!expectedMime || expectedMime !== contentType) {
+      throw new Error("Logo filename extension does not match validated content type");
+    }
+    const pathname = this.buildPathname(filename);
+    await blobPut(pathname, Buffer.from(bytes), {
+      access: "private",
+      contentType,
+      addRandomSuffix: false,
+      allowOverwrite: true,
+    });
+    return {
+      filename,
+      publicUrl: `/api/uploads/banks/${filename}`,
+    };
+  }
+
+  async get(filename: string): Promise<StoredLogoObject | null> {
+    if (!isSafeLogoFilename(filename)) return null;
+    const expectedMime = getLogoMimeType(filename);
+    if (!expectedMime) return null;
+
+    const pathname = this.buildPathname(filename);
+    const result = await blobGet(pathname, { access: "private" });
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return null;
+    }
+    const arrayBuffer = await new Response(result.stream).arrayBuffer();
+    return {
+      bytes: new Uint8Array(arrayBuffer),
+      contentType: expectedMime,
+    };
+  }
+
+  async delete(filename: string): Promise<void> {
+    if (!isSafeLogoFilename(filename)) return;
+    const pathname = this.buildPathname(filename);
+    await blobDel(pathname);
+  }
+}
+
 export function createLogoStorageFromEnv(
   env: NodeJS.ProcessEnv = process.env
 ): LogoStorageAdapter {
-  const driver = (env.BSL_STORAGE_DRIVER?.trim().toLowerCase() || "local") as
-    | "local"
-    | "s3";
+  const configuredDriver = env.BSL_STORAGE_DRIVER?.trim().toLowerCase();
+  const hasVercelBlobEnv = Boolean(
+    env.BLOB_READ_WRITE_TOKEN?.trim() || env.BLOB_STORE_ID?.trim()
+  );
+  const driver = (
+    configuredDriver || (hasVercelBlobEnv ? "vercel-blob" : "local")
+  ) as "local" | "s3" | "vercel-blob";
+
+  if (driver === "vercel-blob") {
+    return new VercelBlobLogoStorage(env.BSL_BLOB_KEY_PREFIX?.trim() || "banks");
+  }
 
   if (driver === "s3") {
     return new S3CompatibleLogoStorage({

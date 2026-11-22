@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   output:
     process.env.NEXT_OUTPUT_STANDALONE === "true" ? "standalone" : undefined,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  outputFileTracingExcludes: {
+    "*": ["./.data/**", "./docs/**", "./test-results/**"],
+  },
   images: {
     unoptimized: true,
   },

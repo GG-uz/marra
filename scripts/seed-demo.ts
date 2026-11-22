@@ -178,7 +178,7 @@ async function main() {
   const demoPgDir = process.env.BSL_PGLITE_DIR?.trim() || DEFAULT_DEMO_PG_DIR;
   process.env.BSL_PGLITE_DIR = demoPgDir;
 
-  if (isReset && demoPgDir !== "memory://") {
+  if (isReset && !process.env.DATABASE_URL?.trim() && demoPgDir !== "memory://") {
     const resolvedPg = path.isAbsolute(demoPgDir)
       ? demoPgDir
       : path.join(process.cwd(), demoPgDir);
@@ -239,7 +239,9 @@ async function main() {
     )
   ).rows[0]!.id;
 
-  const demoPassHash = hashPassword("BslDemo2026!");
+  const demoPassHash = hashPassword(
+    process.env.DEMO_USER_PASSWORD?.trim() || "BslDemo2026!"
+  );
 
   // 1. Demo governance accounts (.example addresses only)
   const adminId = (

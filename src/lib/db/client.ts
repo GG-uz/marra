@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Pool, type PoolClient } from "pg";
 import { PGlite } from "@electric-sql/pglite";
+import { attachDatabasePool } from "@vercel/functions";
 
 export interface QueryResultRow {
   [column: string]: unknown;
@@ -153,13 +154,17 @@ export async function ensureDbReady(options?: {
     dbState.initPromise = (async () => {
       if (databaseUrl) {
         if (!dbState.pgPool) {
+          const isVercel = process.env.VERCEL === "1";
           dbState.pgPool = new Pool({
             connectionString: databaseUrl,
-            max: 10,
+            max: isVercel ? 5 : 10,
             idleTimeoutMillis: 30000,
-            connectionTimeoutMillis: 5000,
-            statement_timeout: 15000,
+            connectionTimeoutMillis: 10000,
+            query_timeout: 15000,
           });
+          if (isVercel) {
+            attachDatabasePool(dbState.pgPool);
+          }
           // Prevent unhandled EventEmitter 'error' crashes when an idle PostgreSQL connection drops
           dbState.pgPool.on("error", (err) => {
             const pgCode = (err as { code?: string }).code ?? "POOL_ERROR";
@@ -173,6 +178,11 @@ export async function ensureDbReady(options?: {
           await dbState.pgPool.query("SELECT 1");
         }
       } else {
+        if (process.env.VERCEL === "1") {
+          throw new Error(
+            "DATABASE_URL must be configured on Vercel (local PGlite filesystem storage is unavailable in serverless runtime)"
+          );
+        }
         if (!dbState.pglite) {
           if (targetPgliteDir === "memory://") {
             dbState.pglite = new PGlite();

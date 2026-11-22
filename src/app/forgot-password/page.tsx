@@ -17,6 +17,8 @@ export default async function ForgotPasswordPage() {
   const isLocalMailSink = !isSmtpTransportEnabled();
   const showSinkPath =
     isLocalMailSink &&
+    process.env.VERCEL !== "1" &&
+    process.env.BSL_MAIL_SINK_DISABLE_DISK !== "true" &&
     (process.env.NODE_ENV !== "production" ||
       process.env.BSL_DEMO_MODE === "true");
   const rawRelPath = showSinkPath
