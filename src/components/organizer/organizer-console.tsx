@@ -3,6 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  ArrowUpRight,
+  Calendar,
+  ClipboardCheck,
+  Layers,
+  Trophy,
+} from "lucide-react";
 import type { Dictionary } from "@/i18n/ru";
 import type {
   MatchStage,
@@ -20,6 +27,7 @@ import type {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
@@ -360,6 +368,13 @@ export function OrganizerConsole({
 
   const approvedEntries =
     selectedDetail?.entries.filter((e) => e.status === "APPROVED") ?? [];
+  const pendingEntriesCount =
+    selectedDetail?.entries.filter((e) => e.status === "PENDING").length ?? 0;
+  const activeOrOpenCount = tournaments.filter(
+    (tr) =>
+      !tr.archivedAt &&
+      (tr.status === "ACTIVE" || tr.status === "REGISTRATION_OPEN")
+  ).length;
   const isArchived = Boolean(selectedDetail?.tournament.archivedAt);
   const isTournamentClosed =
     isArchived ||
@@ -367,7 +382,7 @@ export function OrganizerConsole({
     selectedDetail?.tournament.status === "CANCELLED";
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8 sm:gap-10">
       {error ? (
         <ToastBanner
           kind="error"
@@ -383,14 +398,75 @@ export function OrganizerConsole({
         />
       ) : null}
 
+      {/* Organizer KPI Overview Strip */}
+      <div
+        data-testid="organizer-kpi-strip"
+        className="grid grid-cols-2 gap-3.5 lg:grid-cols-4 sm:gap-4"
+      >
+        <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5">
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-subtle-foreground sm:text-sm">
+            <Trophy className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate">{t.nav.tournaments}</span>
+          </span>
+          <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+            {tournaments.length}
+          </p>
+        </div>
+
+        <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5">
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-subtle-foreground sm:text-sm">
+            <Layers className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate">{t.tournamentsPage.statusTabs.active}</span>
+          </span>
+          <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+            {activeOrOpenCount}
+          </p>
+        </div>
+
+        <div
+          className={`flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border bg-surface p-4 sm:p-5 ${
+            pendingEntriesCount > 0 ? "border-primary/45" : "border-border"
+          }`}
+        >
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-subtle-foreground sm:text-sm">
+            <ClipboardCheck
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span>{t.nav.applications}</span>
+          </span>
+          <div className="flex items-baseline gap-2">
+            <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+              {selectedDetail ? selectedDetail.entries.length : 0}
+            </p>
+            {pendingEntriesCount > 0 ? (
+              <Badge variant="warning">{pendingEntriesCount}</Badge>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5">
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-subtle-foreground sm:text-sm">
+            <Calendar
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span>{t.tournamentsPage.matchesLabel}</span>
+          </span>
+          <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+            {selectedDetail ? selectedDetail.matches.length : 0}
+          </p>
+        </div>
+      </div>
+
       {/* Managed Tournaments Selector + Create Tournament */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <section className="flex flex-col gap-4 lg:col-span-7">
-          <h2 className="font-display text-2xl font-bold text-foreground">
+          <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
             {t.nav.tournaments} ({tournaments.length})
           </h2>
           {tournaments.length === 0 ? (
-            <p className="text-muted-foreground">{t.common.noData}</p>
+            <EmptyState message={t.common.noData} />
           ) : (
             <div className="flex flex-col gap-3">
               {tournaments.map((trn) => {
@@ -399,21 +475,21 @@ export function OrganizerConsole({
                   <Link
                     key={trn.id}
                     href={`/organizer?tournament=${trn.id}`}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4 transition-colors duration-[230ms] ${
+                    className={`bsl-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4 ${
                       isSelected
-                        ? "border-primary bg-surface-raised"
-                        : "border-border bg-surface hover:border-border-strong"
+                        ? "border-primary/60 border-l-[3px] border-l-primary bg-surface-raised"
+                        : "border-border bg-surface"
                     }`}
                   >
-                    <div className="flex flex-col">
-                      <span className="font-display text-lg font-bold text-foreground">
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="font-display text-base font-bold text-foreground sm:text-lg">
                         {trn.name}
                       </span>
-                      <span className="text-sm text-subtle-foreground">
-                        {trn.seasonName} / {t.tournamentFormat[trn.format]}
+                      <span className="text-xs text-subtle-foreground sm:text-sm">
+                        {trn.seasonName} · {t.tournamentFormat[trn.format]}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <TournamentStatusBadge status={trn.status} t={t} />
                       {trn.archivedAt ? (
                         <Badge variant="neutral">{t.organizer.archivedBadge}</Badge>
@@ -469,7 +545,7 @@ export function OrganizerConsole({
               </Select>
             </Field>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label={t.organizer.maxTeamsLabel} htmlFor="org-max-teams">
               <Input
                 id="org-max-teams"
@@ -541,21 +617,26 @@ export function OrganizerConsole({
 
       {/* Selected Tournament Operations */}
       {selectedDetail ? (
-        <div className="flex flex-col gap-10 border-t border-border pt-10">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-col gap-1">
-              <h2 className="font-display text-3xl font-bold text-foreground">
-                {selectedDetail.tournament.name}
-              </h2>
-              <Link
-                href={`/tournaments/${selectedDetail.tournament.id}`}
-                className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-              >
-                {t.organizer.openPublicPage}
-              </Link>
-            </div>
+        <div className="flex flex-col gap-8 border-t border-border pt-8 sm:gap-10 sm:pt-10">
+          <div className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+                  {selectedDetail.tournament.name}
+                </h2>
+                <Link
+                  href={`/tournaments/${selectedDetail.tournament.id}`}
+                  className="group inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-primary"
+                >
+                  <span>{t.organizer.openPublicPage}</span>
+                  <ArrowUpRight
+                    className="size-3.5 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
               {isArchived ? (
                 <>
                   <TournamentStatusBadge
@@ -661,6 +742,32 @@ export function OrganizerConsole({
                 </>
               )}
             </div>
+            </div>
+
+            <nav
+              aria-label={t.tournamentsPage.quickJumpLabel}
+              data-testid="organizer-quick-jump"
+              className="flex flex-wrap items-center gap-2 border-t border-border pt-3.5"
+            >
+              <a
+                href="#org-entries"
+                className="bsl-pill-interactive rounded-[var(--radius-sm)] border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm"
+              >
+                {t.organizer.entriesSection} ({selectedDetail.entries.length})
+              </a>
+              <a
+                href="#org-groups"
+                className="bsl-pill-interactive rounded-[var(--radius-sm)] border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm"
+              >
+                {t.organizer.groupsSection} ({selectedDetail.groups.length})
+              </a>
+              <a
+                href="#org-matches"
+                className="bsl-pill-interactive rounded-[var(--radius-sm)] border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm"
+              >
+                {t.organizer.matchesSection} ({selectedDetail.matches.length})
+              </a>
+            </nav>
           </div>
 
           {isArchived ? (
@@ -789,12 +896,12 @@ export function OrganizerConsole({
           ) : null}
 
           {/* 1. Tournament Entries Review */}
-          <section className="flex flex-col gap-4">
-            <h3 className="font-display text-2xl font-bold text-foreground">
+          <section id="org-entries" className="flex scroll-mt-24 flex-col gap-4">
+            <h3 className="font-display text-xl font-bold text-foreground sm:text-2xl">
               {t.organizer.entriesSection} ({selectedDetail.entries.length})
             </h3>
             {selectedDetail.entries.length === 0 ? (
-              <p className="text-muted-foreground">{t.common.noData}</p>
+              <EmptyState message={t.common.noData} />
             ) : (
               <DataTableWrap>
                 <DataTable>
@@ -988,7 +1095,7 @@ export function OrganizerConsole({
           </section>
 
           {/* 2. Groups & Team Assignment */}
-          <section className="flex flex-col gap-6">
+          <section id="org-groups" className="flex scroll-mt-24 flex-col gap-6">
             {!isTournamentClosed ? (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <form
@@ -1436,13 +1543,13 @@ export function OrganizerConsole({
           ) : null}
 
           {/* 4. Matches Result & Status Management */}
-          <section className="flex flex-col gap-4">
-            <h3 className="font-display text-2xl font-bold text-foreground">
+          <section id="org-matches" className="flex scroll-mt-24 flex-col gap-4">
+            <h3 className="font-display text-xl font-bold text-foreground sm:text-2xl">
               {t.organizer.matchesSection} ({selectedDetail.matches.length})
             </h3>
 
             {selectedDetail.matches.length === 0 ? (
-              <p className="text-muted-foreground">{t.common.noData}</p>
+              <EmptyState message={t.common.noData} />
             ) : (
               <div className="flex flex-col gap-3">
                 {selectedDetail.matches.map((m) => {

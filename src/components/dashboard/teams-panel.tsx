@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import type { PlayerPosition } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
@@ -361,26 +362,39 @@ export function TeamsPanel({
       </div>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-display text-2xl font-bold text-foreground">
-          {t.dashboard.teamsTab} ({players.length})
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
+            {t.dashboard.teamsTab} ({players.length})
+          </h2>
+          {teams.length > 0 ? (
+            <span className="tabular-nums-mono text-xs text-subtle-foreground sm:text-sm">
+              {t.banksPage.teamsCount}: {teams.length}
+            </span>
+          ) : null}
+        </div>
         {players.length === 0 ? (
-          <p className="text-muted-foreground">{t.common.noData}</p>
+          <EmptyState message={t.common.noData} />
         ) : (
           <DataTableWrap>
             <DataTable>
               <thead>
                 <tr>
-                  <DataTh className="w-20">#</DataTh>
+                  <DataTh className="w-12 sm:w-20">#</DataTh>
                   <DataTh>{t.dashboard.fullNameCol}</DataTh>
-                  <DataTh>{t.nav.teams}</DataTh>
-                  <DataTh>{t.dashboard.positionLabel}</DataTh>
+                  <DataTh className="hidden sm:table-cell">{t.nav.teams}</DataTh>
+                  <DataTh className="hidden md:table-cell">
+                    {t.dashboard.positionLabel}
+                  </DataTh>
                   <DataTh align="right">{t.common.actions}</DataTh>
                 </tr>
               </thead>
               <tbody>
                 {players.map((p) => {
                   const isEditing = editingPlayerId === p.id;
+                  const teamLabel = p.primary_team_id
+                    ? teamNameById.get(p.primary_team_id) ?? "-"
+                    : "-";
+
                   return (
                     <tr key={p.id} className="bsl-row-interactive">
                       <DataTd className="tabular-nums-mono font-bold">
@@ -392,7 +406,7 @@ export function TeamsPanel({
                             max={99}
                             value={editJersey}
                             onChange={(e) => setEditJersey(e.target.value)}
-                            className="w-20"
+                            className="w-16 sm:w-20"
                           />
                         ) : (
                           p.jersey_number ?? "-"
@@ -405,7 +419,7 @@ export function TeamsPanel({
                               aria-label="Player full name"
                               value={editFullName}
                               onChange={(e) => setEditFullName(e.target.value)}
-                              className="min-w-[180px]"
+                              className="min-w-[160px] sm:min-w-[180px]"
                             />
                             <Input
                               aria-label="Birth year"
@@ -419,22 +433,29 @@ export function TeamsPanel({
                             />
                           </div>
                         ) : (
-                          <div className="flex flex-col">
-                            <span>{p.full_name}</span>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="leading-snug">{p.full_name}</span>
+                            <span className="text-xs text-subtle-foreground md:hidden">
+                              <span className="sm:hidden">{teamLabel} · </span>
+                              {t.positions[p.position]}
+                              {p.birth_year ? ` · ${p.birth_year}` : ""}
+                            </span>
                             {p.birth_year ? (
-                              <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                              <span className="tabular-nums-mono hidden text-xs text-subtle-foreground md:inline">
                                 {p.birth_year}
                               </span>
                             ) : null}
                           </div>
                         )}
                       </DataTd>
-                      <DataTd className="text-muted-foreground">
-                        {p.primary_team_id
-                          ? teamNameById.get(p.primary_team_id) ?? "-"
-                          : "-"}
+                      <DataTd className="hidden text-muted-foreground sm:table-cell">
+                        {teamLabel}
                       </DataTd>
-                      <DataTd className="text-muted-foreground">
+                      <DataTd
+                        className={`text-muted-foreground ${
+                          isEditing ? "table-cell" : "hidden md:table-cell"
+                        }`}
+                      >
                         {isEditing ? (
                           <Select
                             aria-label="Player position"
@@ -456,7 +477,7 @@ export function TeamsPanel({
                       </DataTd>
                       <DataTd align="right">
                         {isEditing ? (
-                          <div className="flex justify-end gap-2">
+                          <div className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
                             <Button
                               size="sm"
                               variant="primary"
@@ -475,7 +496,7 @@ export function TeamsPanel({
                             </Button>
                           </div>
                         ) : (
-                          <div className="flex justify-end gap-2">
+                          <div className="flex flex-wrap justify-end gap-1.5 sm:gap-2">
                             <Button
                               size="sm"
                               variant="secondary"

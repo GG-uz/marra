@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import type { EntryStatus } from "@/types/domain";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
@@ -231,23 +232,30 @@ export function ApplicationsPanel({
             </p>
           ) : (
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {teamFilteredPlayers.map((p) => (
-                <label
-                  key={p.id}
-                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-background px-3 py-2 text-sm text-foreground"
-                >
-                  <input
-                    type="checkbox"
-                    checked={activeSelectedPlayers.includes(p.id)}
-                    onChange={() => togglePlayer(p.id)}
-                    className="size-4 accent-[var(--color-accent)]"
-                  />
-                  <span className="tabular-nums-mono text-xs text-subtle-foreground">
-                    {p.jersey_number ?? "-"}
-                  </span>
-                  <span className="truncate">{p.full_name}</span>
-                </label>
-              ))}
+              {teamFilteredPlayers.map((p) => {
+                const checked = activeSelectedPlayers.includes(p.id);
+                return (
+                  <label
+                    key={p.id}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border px-3 py-2 text-sm text-foreground transition-colors duration-[200ms] ${
+                      checked
+                        ? "border-primary/50 bg-primary/[0.06]"
+                        : "border-border bg-background hover:border-border-strong hover:bg-surface-raised/50"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => togglePlayer(p.id)}
+                      className="size-4 accent-[var(--color-accent)]"
+                    />
+                    <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                      {p.jersey_number ?? "-"}
+                    </span>
+                    <span className="truncate">{p.full_name}</span>
+                  </label>
+                );
+              })}
             </div>
           )}
         </fieldset>
@@ -264,20 +272,20 @@ export function ApplicationsPanel({
       </form>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-display text-2xl font-bold text-foreground">
-          {t.dashboard.applicationsTab}
+        <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
+          {t.dashboard.applicationsTab} ({entries.length})
         </h2>
         {entries.length === 0 ? (
-          <p className="text-muted-foreground">{t.common.noData}</p>
+          <EmptyState message={t.common.noData} />
         ) : (
           <DataTableWrap>
             <DataTable>
               <thead>
                 <tr>
                   <DataTh>{t.nav.tournaments}</DataTh>
-                  <DataTh>{t.nav.teams}</DataTh>
+                  <DataTh className="hidden sm:table-cell">{t.nav.teams}</DataTh>
                   <DataTh>{t.tournamentsPage.statusFilter}</DataTh>
-                  <DataTh>{t.common.notes}</DataTh>
+                  <DataTh className="hidden md:table-cell">{t.common.notes}</DataTh>
                   <DataTh align="right">{t.common.actions}</DataTh>
                 </tr>
               </thead>
@@ -285,16 +293,26 @@ export function ApplicationsPanel({
                 {entries.map((entry) => (
                   <tr key={entry.id} className="bsl-row-interactive">
                     <DataTd className="font-medium text-foreground">
-                      {entry.tournament_name}
+                      <div className="flex flex-col gap-0.5">
+                        <span className="leading-snug">{entry.tournament_name}</span>
+                        <span className="text-xs text-subtle-foreground sm:hidden">
+                          {entry.team_name}
+                        </span>
+                        {entry.review_notes ? (
+                          <span className="text-xs text-subtle-foreground md:hidden">
+                            {entry.review_notes}
+                          </span>
+                        ) : null}
+                      </div>
                     </DataTd>
-                    <DataTd className="text-muted-foreground">
+                    <DataTd className="hidden text-muted-foreground sm:table-cell">
                       {entry.team_name}
                     </DataTd>
                     <DataTd>
                       <EntryStatusBadge status={entry.status} t={t} />
                     </DataTd>
-                    <DataTd className="text-sm text-subtle-foreground">
-                      {entry.review_notes ?? "-"}
+                    <DataTd className="hidden text-sm text-subtle-foreground md:table-cell">
+                      {entry.review_notes ?? "—"}
                     </DataTd>
                     <DataTd align="right">
                       {entry.status === "PENDING" ? (

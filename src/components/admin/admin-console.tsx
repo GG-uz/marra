@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Building2, ClipboardList, Trophy, Users } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type { BankStatus, RoleCode } from "@/types/domain";
@@ -11,6 +12,7 @@ import { formatTashkentDateTime } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -201,8 +203,13 @@ export function AdminConsole({
     }
   }
 
+  const pendingApplicationsCount = applications.filter(
+    (a) => a.status === "PENDING"
+  ).length;
+  const activeUsersCount = users.filter((u) => u.is_active).length;
+
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
       {error ? (
         <ToastBanner
           kind="error"
@@ -218,13 +225,139 @@ export function AdminConsole({
         />
       ) : null}
 
+      {/* Admin KPI Overview Strip */}
+      <div
+        data-testid="admin-kpi-strip"
+        className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4"
+      >
+        <a
+          href="#admin-applications"
+          className={`bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border bg-surface p-4 sm:p-5 ${
+            pendingApplicationsCount > 0
+              ? "border-primary/50 border-l-[3px] border-l-primary"
+              : "border-border"
+          }`}
+        >
+          <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
+            <ClipboardList
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span>{t.nav.applications}</span>
+          </span>
+          <div className="flex items-baseline gap-2">
+            <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+              {pendingApplicationsCount}
+            </p>
+            <span className="tabular-nums-mono text-xs text-subtle-foreground">
+              / {applications.length}
+            </span>
+          </div>
+        </a>
+
+        <a
+          href="#admin-banks"
+          className="bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
+        >
+          <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
+            <Building2
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span>{t.nav.banks}</span>
+          </span>
+          <div className="flex items-baseline gap-2">
+            <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+              {verifiedBanks.length}
+            </p>
+            <span className="tabular-nums-mono text-xs text-subtle-foreground">
+              / {banks.length}
+            </span>
+          </div>
+        </a>
+
+        <a
+          href="#admin-tournaments"
+          className="bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
+        >
+          <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
+            <Trophy
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span>{t.nav.tournaments}</span>
+          </span>
+          <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+            {tournaments.length}
+          </p>
+        </a>
+
+        <a
+          href="#admin-users"
+          className="bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
+        >
+          <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
+            <Users
+              className="size-4 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span>{t.admin.usersSection}</span>
+          </span>
+          <div className="flex items-baseline gap-2">
+            <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
+              {activeUsersCount}
+            </p>
+            <span className="tabular-nums-mono text-xs text-subtle-foreground">
+              / {users.length}
+            </span>
+          </div>
+        </a>
+      </div>
+
+      {/* Admin Quick-Jump Navigation */}
+      <nav
+        aria-label={t.admin.title}
+        data-testid="admin-quick-jump"
+        className="flex flex-wrap items-center gap-2 border-b border-border pb-4"
+      >
+        {[
+          {
+            href: "#admin-applications",
+            label: `${t.admin.applicationsSection} (${applications.length})`,
+          },
+          { href: "#admin-banks", label: `${t.nav.banks} (${banks.length})` },
+          {
+            href: "#admin-tournaments",
+            label: `${t.admin.tournamentsSection} (${tournaments.length})`,
+          },
+          { href: "#admin-users", label: `${t.admin.usersSection} (${users.length})` },
+          {
+            href: "#admin-invitations",
+            label: `${t.admin.invitationsSection} (${invitations.length})`,
+          },
+          { href: "#admin-seasons-venues", label: `${t.admin.seasonsSection}` },
+          { href: "#admin-audit", label: t.admin.auditSection },
+        ].map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            className="bsl-pill-interactive rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
       {/* Bank Verification Queue */}
-      <section className="flex flex-col gap-4">
-        <h2 className="font-display text-2xl font-bold text-foreground">
+      <section
+        id="admin-applications"
+        className="flex scroll-mt-24 flex-col gap-4"
+      >
+        <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
           {t.admin.applicationsSection} ({applications.length})
         </h2>
         {applications.length === 0 ? (
-          <p className="text-muted-foreground">{t.common.noData}</p>
+          <EmptyState message={t.common.noData} />
         ) : (
           <DataTableWrap>
             <DataTable>
@@ -340,7 +473,10 @@ export function AdminConsole({
       </section>
 
       {/* Direct Bank Creation & Bank Registry Management */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <section
+        id="admin-banks"
+        className="grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-12"
+      >
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -383,7 +519,7 @@ export function AdminConsole({
               required
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label={t.auth.shortName} htmlFor="adm-bank-short" required>
               <Input
                 id="adm-bank-short"
@@ -517,12 +653,15 @@ export function AdminConsole({
       </section>
 
       {/* Super Admin Tournament Management */}
-      <section className="flex flex-col gap-4">
-        <h2 className="font-display text-2xl font-bold text-foreground">
+      <section
+        id="admin-tournaments"
+        className="flex scroll-mt-24 flex-col gap-4"
+      >
+        <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
           {t.admin.tournamentsSection} ({tournaments.length})
         </h2>
         {tournaments.length === 0 ? (
-          <p className="text-muted-foreground">{t.common.noData}</p>
+          <EmptyState message={t.common.noData} />
         ) : (
           <DataTableWrap>
             <DataTable>
@@ -658,8 +797,8 @@ export function AdminConsole({
       </section>
 
       {/* Users & Roles Management */}
-      <section className="flex flex-col gap-4">
-        <h2 className="font-display text-2xl font-bold text-foreground">
+      <section id="admin-users" className="flex scroll-mt-24 flex-col gap-4">
+        <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
           {t.admin.usersSection} ({users.length})
         </h2>
         <DataTableWrap>
@@ -824,7 +963,10 @@ export function AdminConsole({
       </section>
 
       {/* Invitations Management */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      <section
+        id="admin-invitations"
+        className="grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-12"
+      >
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -993,7 +1135,10 @@ export function AdminConsole({
       </section>
 
       {/* Seasons & Venues */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section
+        id="admin-seasons-venues"
+        className="grid scroll-mt-24 grid-cols-1 gap-6 lg:grid-cols-2"
+      >
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -1016,11 +1161,11 @@ export function AdminConsole({
           <h2 className="font-display text-xl font-bold text-foreground">
             {t.admin.seasonsSection} ({seasons.length})
           </h2>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field
               label={t.admin.seasonNameLabel}
               htmlFor="sea-name"
-              className="col-span-2"
+              className="sm:col-span-2"
             >
               <Input
                 id="sea-name"
@@ -1100,8 +1245,8 @@ export function AdminConsole({
       </section>
 
       {/* Immutable Audit Logs */}
-      <section className="flex flex-col gap-4">
-        <h2 className="font-display text-2xl font-bold text-foreground">
+      <section id="admin-audit" className="flex scroll-mt-24 flex-col gap-4">
+        <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
           {t.admin.auditSection}
         </h2>
         <DataTableWrap>

@@ -49,6 +49,11 @@ export function SiteFooter({
                   {t.nav.rankings}
                 </Link>
               </li>
+              <li>
+                <Link href="/for-organizations" className="hover:text-foreground">
+                  {t.nav.forOrganizations}
+                </Link>
+              </li>
             </ul>
           </div>
 

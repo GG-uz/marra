@@ -159,7 +159,7 @@ export const uz: Dictionary = {
     ctaSecondary: "Turnirlarni köriş",
     scoreboardTitle: "MARRA öyin markazi",
     scoreboardEmpty:
-      "Rasmiy mavsum iştirokçilarni röyxatdan ötkaziş uçun oçiq. Öyinlar taqvimi taşkilotçilar tomonidan tasdiqlangaç çiqadi.",
+      "Mavsum iştirokçilarni röyxatdan ötkaziş uçun oçiq. Öyinlar taqvimi taşkilotçilar tomonidan tasdiqlangaç çiqadi.",
     tournamentsHeading: "Joriy va yaqinlaşayotgan turnirlar",
     tournamentsEmpty: "Faol turnirlar taşkilotçi e'lon qilgaç paydo böladi.",
     resultsHeading: "Sönggi natijalar",
@@ -580,6 +580,7 @@ export const uz: Dictionary = {
   },
   dashboard: {
     title: "Bank vakili kabineti",
+    openBankProfile: "Bankning ommaviy profili",
     profileTab: "Bank profili",
     teamsTab: "Jamoalar va futbolçilar",
     applicationsTab: "Turnir arizalari",
@@ -789,6 +790,6 @@ export const uz: Dictionary = {
     linksTitle: "Platforma bölimlari",
     governanceTitle: "Boşqaruv",
     complianceNote:
-      "Özbekistondagi rasmiy sport musobaqalari platformasi. Vaqt Asia/Tashkent mintaqasida körsatiladi.",
+      "Özbekistondagi korporativ va banklararo sport musobaqalari platformasi. Vaqt Asia/Tashkent mintaqasida körsatiladi.",
   },
 };

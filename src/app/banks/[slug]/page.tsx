@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getPublicBankBySlug } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
@@ -41,7 +42,7 @@ export default async function BankDetailPage({
       : bank.descriptionRu;
 
   return (
-    <div className="bsl-container py-12">
+    <div className="bsl-container py-10 sm:py-12">
       <div className="flex flex-col gap-6 border-b border-border pb-8 md:flex-row md:items-start md:justify-between">
         <div className="flex items-start gap-5">
           <BankEmblem
@@ -134,51 +135,100 @@ export default async function BankDetailPage({
           {awards.length === 0 ? (
             <EmptyState message={t.banksPage.profileNoAwards} />
           ) : (
-            <DataTableWrap>
-              <DataTable>
-                <thead>
-                  <tr>
-                    <DataTh>{t.rankingsPage.tournamentCol}</DataTh>
-                    <DataTh>{t.rankingsPage.seasonSelect}</DataTh>
-                    <DataTh align="right">#</DataTh>
-                    <DataTh align="right">{t.rankingsPage.cols.points}</DataTh>
-                    <DataTh align="right">{t.rankingsPage.awardDate}</DataTh>
-                  </tr>
-                </thead>
-                <tbody>
-                  {awards.map((award) => (
-                    <tr key={award.id} className="bsl-row-interactive">
-                      <DataTd>
-                        <Link
-                          href={`/tournaments/${award.tournamentId}`}
-                          className="font-semibold text-foreground hover:text-primary"
-                        >
-                          {award.tournamentName}
-                        </Link>
-                      </DataTd>
-                      <DataTd className="text-muted-foreground">
+            <>
+              {/* Desktop & Tablet Awards Table */}
+              <div className="hidden sm:block">
+                <DataTableWrap>
+                  <DataTable>
+                    <thead>
+                      <tr>
+                        <DataTh>{t.rankingsPage.tournamentCol}</DataTh>
+                        <DataTh>{t.rankingsPage.seasonSelect}</DataTh>
+                        <DataTh align="right">
+                          {t.rankingsPage.placementCol}
+                        </DataTh>
+                        <DataTh align="right" className="text-foreground">
+                          {t.rankingsPage.cols.points}
+                        </DataTh>
+                        <DataTh align="right">{t.rankingsPage.awardDate}</DataTh>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {awards.map((award) => (
+                        <tr key={award.id} className="bsl-row-interactive">
+                          <DataTd>
+                            <Link
+                              href={`/tournaments/${award.tournamentId}`}
+                              className="group inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary"
+                            >
+                              <span>{award.tournamentName}</span>
+                              <ArrowUpRight
+                                className="size-3.5 shrink-0 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          </DataTd>
+                          <DataTd className="text-sm text-muted-foreground">
+                            {award.seasonName}
+                          </DataTd>
+                          <DataTd
+                            align="right"
+                            className="tabular-nums-mono text-sm text-muted-foreground"
+                          >
+                            #{award.placement}
+                          </DataTd>
+                          <DataTd
+                            align="right"
+                            className="tabular-nums-mono text-sm font-bold text-foreground"
+                          >
+                            +{award.pointsAwarded}
+                          </DataTd>
+                          <DataTd
+                            align="right"
+                            className="tabular-nums-mono whitespace-nowrap text-xs text-subtle-foreground"
+                          >
+                            {formatTashkentDate(award.awardedAt, locale)}
+                          </DataTd>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </DataTable>
+                </DataTableWrap>
+              </div>
+
+              {/* Mobile Awards Cards (0px overflow) */}
+              <div className="flex flex-col gap-2 sm:hidden">
+                {awards.map((award) => (
+                  <Link
+                    key={award.id}
+                    href={`/tournaments/${award.tournamentId}`}
+                    className="bsl-card-interactive group flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3"
+                  >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate text-sm font-semibold text-foreground">
+                        {award.tournamentName}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
                         {award.seasonName}
-                      </DataTd>
-                      <DataTd align="right" className="tabular-nums-mono font-bold">
-                        {award.placement}
-                      </DataTd>
-                      <DataTd
-                        align="right"
-                        className="tabular-nums-mono font-bold text-primary"
-                      >
-                        +{award.pointsAwarded}
-                      </DataTd>
-                      <DataTd
-                        align="right"
-                        className="tabular-nums-mono text-sm text-subtle-foreground"
-                      >
+                      </span>
+                      <span className="tabular-nums-mono text-[11px] text-subtle-foreground">
+                        #{award.placement} ·{" "}
                         {formatTashkentDate(award.awardedAt, locale)}
-                      </DataTd>
-                    </tr>
-                  ))}
-                </tbody>
-              </DataTable>
-            </DataTableWrap>
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span className="tabular-nums-mono text-sm font-extrabold text-foreground">
+                        +{award.pointsAwarded}
+                      </span>
+                      <ChevronRight
+                        className="size-4 text-subtle-foreground group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </>
           )}
         </section>
       </div>

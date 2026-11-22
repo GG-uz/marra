@@ -177,7 +177,7 @@ export default async function TournamentDetailPage({
             <a
               key={item.href}
               href={item.href}
-              className="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-raised hover:text-foreground sm:text-sm"
+              className="bsl-pill-interactive rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm"
             >
               {item.label}
             </a>

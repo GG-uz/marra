@@ -88,6 +88,7 @@ html {
   color: var(--color-ink);
   font-family: var(--font-body);
   overflow-x: clip;
+  scroll-behavior: smooth;
   scroll-padding-top: calc(var(--nav-height) + var(--space-lg));
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
@@ -163,6 +164,7 @@ textarea {
 /* Instant accessible focus ring across all interactive elements (Hallmark Gates 15 & 26a) */
 a:focus-visible,
 button:focus-visible,
+summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
@@ -330,6 +332,26 @@ textarea:focus-visible,
   background-color: color-mix(in oklch, var(--color-paper-3) 65%, transparent);
 }
 
+/* Lightweight interactive pill / anchor tab hover & press feedback */
+.bsl-pill-interactive {
+  transition:
+    color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.bsl-pill-interactive:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-rule-strong);
+  background-color: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+.bsl-pill-interactive:active {
+  transform: translateY(0);
+}
+
 /* Broadcast live dot indicator */
 .bsl-live-dot {
   position: relative;
@@ -369,7 +391,9 @@ textarea:focus-visible,
   }
 
   .bsl-card-interactive:hover,
-  .bsl-card-interactive:active {
+  .bsl-card-interactive:active,
+  .bsl-pill-interactive:hover,
+  .bsl-pill-interactive:active {
     transform: none !important;
   }
 }
