@@ -154,6 +154,21 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     expect(headerSportAudit.letterSpacingPx).toBeGreaterThan(2);
     expect(headerSportAudit.fontFamily).toMatch(/Manrope/i);
 
+    // Verify UX Mission 01: Public header discoverability (For Banks popover, How It Works anchor, zero broken links)
+    await expect(page.locator("#how-it-works")).toBeVisible();
+    await expect(page.locator('header nav[aria-label="Primary"]')).toContainText("Как это работает");
+    const forBanksBtn = page.getByRole("button", { name: "Для банков" });
+    await expect(forBanksBtn).toBeVisible();
+    await forBanksBtn.click();
+    await expect(forBanksBtn).toHaveAttribute("aria-expanded", "true");
+    const forBanksMenu = page.locator('header [role="menu"]');
+    await expect(forBanksMenu).toBeVisible();
+    await expect(forBanksMenu.locator('a[href="/banks"]')).toBeVisible();
+    await expect(forBanksMenu.locator('a[href="/register"]')).toBeVisible();
+    await expect(forBanksMenu.locator('a[href="/#how-it-works"]')).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(forBanksMenu).toBeHidden();
+
     // Verify SEO Open Graph + Favicon assets return HTTP 200
     const metaAudit = await page.evaluate(async () => {
       const ogTitle = document.querySelector('meta[property="og:title"]')?.getAttribute("content") ?? "";
@@ -194,6 +209,8 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page.locator("h1")).toContainText(
       "MARRA — sport musobaqalari platformasi"
     );
+    await expect(page.locator("header")).toContainText("Banklar uçun");
+    await expect(page.locator("header")).toContainText("Qanday işlaydi");
     await expect(page.locator("header")).toContainText("Bank arizasi topşiriş");
     await expect(page.locator("header")).toContainText("Kiriş");
     await expect(

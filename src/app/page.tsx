@@ -391,7 +391,7 @@ export default async function HomePage() {
       </section>
 
       {/* League Competition Structure (Genuine <ol> process) */}
-      <section className="bsl-container pb-8 pt-6">
+      <section id="how-it-works" className="bsl-container scroll-mt-24 pb-8 pt-6">
         <div className="border-t border-border pt-12">
           <div className="mb-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
             <h2 className="font-display text-3xl font-bold text-foreground sm:text-4xl lg:col-span-5">

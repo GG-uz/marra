@@ -8,7 +8,7 @@
 
 ## Locked Visual Design System (Do Not Redesign Without Explicit Owner Approval)
 - **Official Logo Artwork:** Preserve `public/brand/marra-*.png`, `src/app/icon.png`, `src/app/apple-icon.png`, and `src/app/favicon.ico` **100% unmodified** — never redraw, reinterpret, distort, or regenerate the official MARRA geometric `M` + running athlete + red finish-line ribbon + bold italic `MARRA` + red underline.
-- **Approved Header Lockup (Mission 15.3 Option 1):** Keep the main site header brand lockup in `src/components/layout/header-client.tsx` as unmodified `<MarraLogo />` (`h-[38px] sm:h-[42px]`) with small universal Latin uppercase `SPORT` (`font-sans` [Manrope], `font-bold`, `text-[8.5px] sm:text-[9.5px]`, `tracking-[0.34em]`, `text-muted-foreground/90`) centered directly beneath the red underline. Keep Homepage Hero, Footer, auth pages, and dashboards pure `MARRA` (without `SPORT`).
+- **Current Header Lockup (Mission 15.3 Option 1 — Provisional):** The small universal Latin uppercase `SPORT` subtitle (`font-sans` [Manrope], `font-bold`, `text-[8.5px] sm:text-[9.5px]`, `tracking-[0.34em]`, `text-muted-foreground/90`) centered directly beneath the MARRA header logo's red underline in `src/components/layout/header-client.tsx` is **provisional** (used to clarify domain alignment with `marrasport.uz`, not a permanent brand-name change). **Preserve its current appearance** unless the project owner explicitly asks to revise or remove it. Keep Homepage Hero, Footer, auth pages, and dashboards pure `MARRA` (without `SPORT`).
 - **Approved Color Palette (Dark / Crimson / White):**
   - Primary background: `#111827` (`--color-paper`)
   - Secondary surface: `#1A2433` (`--color-paper-2`)

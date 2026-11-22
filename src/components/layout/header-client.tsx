@@ -1,17 +1,21 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Menu,
   X,
   LogOut,
+  LogIn,
   Shield,
   Trophy,
   Building2,
   Users,
   ClipboardList,
+  ClipboardCheck,
+  Compass,
+  ChevronDown,
   User as UserIcon,
 } from "lucide-react";
 import type { Locale } from "@/i18n/config";
@@ -34,12 +38,109 @@ export function HeaderClient({
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [banksMenuOpen, setBanksMenuOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const publicLinks = [
+  const banksMenuId = useId();
+  const banksMenuRootRef = useRef<HTMLDivElement>(null);
+  const banksTriggerRef = useRef<HTMLButtonElement>(null);
+  const banksPanelRef = useRef<HTMLDivElement>(null);
+  const mobileToggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!banksMenuOpen) return;
+
+    function handleClickOutside(e: MouseEvent) {
+      if (
+        banksMenuRootRef.current &&
+        !banksMenuRootRef.current.contains(e.target as Node)
+      ) {
+        setBanksMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setBanksMenuOpen(false);
+        banksTriggerRef.current?.focus();
+        return;
+      }
+      const focusables = Array.from(
+        banksPanelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ??
+          []
+      );
+      if (focusables.length === 0) return;
+
+      const idx = focusables.indexOf(document.activeElement as HTMLElement);
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        focusables[(idx + 1) % focusables.length]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        focusables[(idx - 1 + focusables.length) % focusables.length]?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        focusables[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        focusables[focusables.length - 1]?.focus();
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [banksMenuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleMobileEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        mobileToggleRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleMobileEscape);
+    return () => window.removeEventListener("keydown", handleMobileEscape);
+  }, [menuOpen]);
+
+  const authenticatedPublicLinks = [
     { href: "/tournaments", label: t.nav.tournaments },
     { href: "/banks", label: t.nav.banks },
     { href: "/rankings", label: t.nav.rankings },
+  ];
+
+  const forBanksMenuItems = [
+    {
+      href: "/banks",
+      label: t.nav.participatingBanks,
+      description: t.nav.participatingBanksDesc,
+      icon: (
+        <Building2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+      ),
+    },
+    {
+      href: "/register",
+      label: t.nav.register,
+      description: t.nav.applyBankDesc,
+      icon: (
+        <ClipboardCheck
+          className="mt-0.5 size-4 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+      ),
+    },
+    {
+      href: "/#how-it-works",
+      label: t.nav.aboutPlatform,
+      description: t.nav.aboutSectionDesc,
+      icon: (
+        <Compass className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+      ),
+    },
   ];
 
   const roleLinks: { href: string; label: string; icon: "bank" | "org" | "admin" }[] = [];
@@ -115,8 +216,33 @@ export function HeaderClient({
       credentials: "same-origin",
     });
     setMenuOpen(false);
+    setBanksMenuOpen(false);
     window.location.assign(window.location.origin);
   }
+
+  function handleBanksTriggerKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    if (e.key === "ArrowDown" && !banksMenuOpen) {
+      e.preventDefault();
+      setBanksMenuOpen(true);
+      requestAnimationFrame(() => {
+        banksPanelRef.current
+          ?.querySelector<HTMLElement>('[role="menuitem"]')
+          ?.focus();
+      });
+    }
+  }
+
+  const isTournamentsActive =
+    pathname === "/tournaments" ||
+    pathname.startsWith("/tournaments/") ||
+    pathname.startsWith("/matches/");
+  const isRankingsActive =
+    pathname === "/rankings" || pathname.startsWith("/rankings/");
+  const isBanksGroupActive =
+    pathname === "/banks" ||
+    pathname.startsWith("/banks/") ||
+    pathname === "/register";
+  const isLoginActive = pathname === "/login";
 
   return (
     <header className="sticky top-0 z-300 border-b border-border bg-background/95 backdrop-blur-sm">
@@ -125,6 +251,10 @@ export function HeaderClient({
           <Link
             href="/"
             aria-label={t.brand.tagline}
+            onClick={() => {
+              setBanksMenuOpen(false);
+              setMenuOpen(false);
+            }}
             className="group inline-flex shrink-0 flex-col items-center justify-center gap-[2.5px] py-1 transition-opacity duration-[230ms] hover:opacity-90"
           >
             <MarraLogo
@@ -148,55 +278,158 @@ export function HeaderClient({
             aria-label="Primary"
             className="hidden items-center gap-0.5 lg:flex xl:gap-1"
           >
-            {publicLinks.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
+            {user ? (
+              <>
+                {authenticatedPublicLinks.map((item) => {
+                  const active =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
+                        active
+                          ? "bg-surface/80 text-foreground"
+                          : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+                {roleLinks.map((item) => {
+                  const active =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "bsl-nav-link inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
+                        active
+                          ? "bg-surface-raised/85 text-foreground"
+                          : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
+                      )}
+                    >
+                      {item.icon === "admin" ? (
+                        <Shield className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                      ) : item.icon === "org" ? (
+                        <Trophy className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                      ) : (
+                        <Building2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                      )}
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </>
+            ) : (
+              <>
                 <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
+                  href="/tournaments"
+                  aria-current={isTournamentsActive ? "page" : undefined}
+                  onClick={() => setBanksMenuOpen(false)}
                   className={cn(
                     "bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
-                    active
+                    isTournamentsActive
                       ? "bg-surface/80 text-foreground"
                       : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
                   )}
                 >
-                  {item.label}
+                  {t.nav.tournaments}
                 </Link>
-              );
-            })}
-            {roleLinks.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
+
                 <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
+                  href="/rankings"
+                  aria-current={isRankingsActive ? "page" : undefined}
+                  onClick={() => setBanksMenuOpen(false)}
                   className={cn(
-                    "bsl-nav-link inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
-                    active
-                      ? "bg-surface-raised/85 text-foreground"
+                    "bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
+                    isRankingsActive
+                      ? "bg-surface/80 text-foreground"
                       : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
                   )}
                 >
-                  {item.icon === "admin" ? (
-                    <Shield className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  ) : item.icon === "org" ? (
-                    <Trophy className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  ) : (
-                    <Building2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  )}
-                  {item.label}
+                  {t.nav.rankings}
                 </Link>
-              );
-            })}
+
+                <div ref={banksMenuRootRef} className="relative">
+                  <button
+                    ref={banksTriggerRef}
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={banksMenuOpen}
+                    aria-controls={banksMenuId}
+                    onClick={() => setBanksMenuOpen((prev) => !prev)}
+                    onKeyDown={handleBanksTriggerKeyDown}
+                    className={cn(
+                      "bsl-nav-link inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-2.5 xl:text-[15px] 2xl:px-3",
+                      isBanksGroupActive || banksMenuOpen
+                        ? "bg-surface/80 text-foreground"
+                        : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
+                    )}
+                  >
+                    <span>{t.nav.forBanks}</span>
+                    <ChevronDown
+                      className={cn(
+                        "size-4 shrink-0 text-subtle-foreground transition-transform duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)]",
+                        banksMenuOpen ? "rotate-180 text-foreground" : ""
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {banksMenuOpen ? (
+                    <div
+                      id={banksMenuId}
+                      ref={banksPanelRef}
+                      role="menu"
+                      aria-label={t.nav.forBanks}
+                      className="bsl-enter absolute left-0 top-[calc(100%+10px)] z-50 w-[312px] rounded-[var(--radius-md)] border border-border-strong bg-surface p-1.5 shadow-[var(--shadow-floating)]"
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        {forBanksMenuItems.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => setBanksMenuOpen(false)}
+                            className="group flex items-start gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-left transition-colors duration-[200ms] hover:bg-surface-raised"
+                          >
+                            {item.icon}
+                            <span className="flex min-w-0 flex-col gap-0.5">
+                              <span className="text-sm font-semibold text-foreground">
+                                {item.label}
+                              </span>
+                              <span className="text-xs leading-snug text-subtle-foreground group-hover:text-muted-foreground">
+                                {item.description}
+                              </span>
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                <Link
+                  href="/#how-it-works"
+                  onClick={() => setBanksMenuOpen(false)}
+                  className="bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2 py-2 text-sm font-medium text-muted-foreground transition-colors duration-[230ms] hover:bg-surface/50 hover:text-foreground xl:px-2.5 xl:text-[15px] 2xl:px-3"
+                >
+                  {t.nav.howItWorks}
+                </Link>
+              </>
+            )}
           </nav>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-3 lg:flex">
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex xl:gap-3">
           <div
             role="group"
             aria-label="Language"
@@ -232,6 +465,8 @@ export function HeaderClient({
             </button>
           </div>
 
+          <span className="h-5 w-px bg-border" aria-hidden="true" />
+
           {user ? (
             <div className="flex items-center gap-2">
               <DropdownMenu
@@ -257,13 +492,21 @@ export function HeaderClient({
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
+                aria-current={isLoginActive ? "page" : undefined}
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "sm" }),
+                  isLoginActive ? "bg-surface text-foreground" : ""
+                )}
               >
+                <LogIn className="size-4 shrink-0 text-subtle-foreground" aria-hidden="true" />
                 {t.nav.login}
               </Link>
               <Link
                 href="/register"
-                className={buttonVariants({ variant: "secondary", size: "sm" })}
+                className={cn(
+                  buttonVariants({ variant: "secondary", size: "sm" }),
+                  "border-primary/45 bg-primary/10 text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground"
+                )}
               >
                 {t.nav.register}
               </Link>
@@ -282,6 +525,7 @@ export function HeaderClient({
             {locale === "ru" ? "UZ" : "RU"}
           </button>
           <button
+            ref={mobileToggleRef}
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen}
@@ -299,50 +543,98 @@ export function HeaderClient({
           id="mobile-navigation"
           className="bsl-enter border-t border-border bg-surface lg:hidden"
         >
-          <div className="bsl-container flex flex-col gap-2 py-4">
-            {publicLinks.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setMenuOpen(false)}
-                  className={cn(
-                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
-                    active
-                      ? "bg-surface-raised text-foreground"
-                      : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            {roleLinks.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => setMenuOpen(false)}
-                  className={cn(
-                    "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
-                    active
-                      ? "bg-surface-raised text-foreground"
-                      : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
+          <div className="bsl-container flex flex-col gap-4 py-4">
+            <div className="flex flex-col gap-1">
+              <p className="px-3 text-xs font-medium text-subtle-foreground">
+                {t.nav.groupCompetitions}
+              </p>
+              <Link
+                href="/tournaments"
+                aria-current={isTournamentsActive ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
+                  isTournamentsActive
+                    ? "bg-surface-raised text-foreground"
+                    : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+                )}
+              >
+                {t.nav.tournaments}
+              </Link>
+              <Link
+                href="/rankings"
+                aria-current={isRankingsActive ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
+                  isRankingsActive
+                    ? "bg-surface-raised text-foreground"
+                    : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+                )}
+              >
+                {t.nav.rankings}
+              </Link>
+            </div>
+
+            <div className="flex flex-col gap-1 border-t border-border pt-3">
+              <p className="px-3 text-xs font-medium text-subtle-foreground">
+                {t.nav.groupPlatform}
+              </p>
+              <Link
+                href="/#how-it-works"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-11 items-center gap-2.5 rounded-[var(--radius-md)] px-3 text-base font-medium text-muted-foreground transition-colors duration-[230ms] hover:bg-surface-raised hover:text-foreground"
+              >
+                <Compass className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{t.nav.howItWorks}</span>
+              </Link>
+              <Link
+                href="/banks"
+                aria-current={
+                  pathname === "/banks" || pathname.startsWith("/banks/")
+                    ? "page"
+                    : undefined
+                }
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  "flex min-h-11 items-center gap-2.5 rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
+                  pathname === "/banks" || pathname.startsWith("/banks/")
+                    ? "bg-surface-raised text-foreground"
+                    : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+                )}
+              >
+                <Building2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{t.nav.participatingBanks}</span>
+              </Link>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <p className="px-3 text-xs font-medium text-subtle-foreground">
+                {t.nav.groupAccount}
+              </p>
               {user ? (
                 <>
+                  {roleLinks.map((item) => {
+                    const active =
+                      pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setMenuOpen(false)}
+                        className={cn(
+                          "flex min-h-11 items-center rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
+                          active
+                            ? "bg-surface-raised text-foreground"
+                            : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
                   <p className="px-3 text-sm text-muted-foreground">
                     {user.fullName}
                   </p>
@@ -364,6 +656,7 @@ export function HeaderClient({
                       "w-full"
                     )}
                   >
+                    <LogIn className="size-4 shrink-0" aria-hidden="true" />
                     {t.nav.login}
                   </Link>
                   <Link
