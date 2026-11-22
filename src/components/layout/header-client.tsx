@@ -16,6 +16,7 @@ import {
   ClipboardCheck,
   Compass,
   Info,
+  Layers,
   ChevronDown,
   User as UserIcon,
 } from "lucide-react";
@@ -115,6 +116,14 @@ export function HeaderClient({
   ];
 
   const forBanksMenuItems = [
+    {
+      href: "/for-organizations",
+      label: t.nav.forOrganizations,
+      description: t.nav.forOrganizationsDesc,
+      icon: (
+        <Layers className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+      ),
+    },
     {
       href: "/banks",
       label: t.nav.participatingBanks,
@@ -233,6 +242,25 @@ export function HeaderClient({
     }
   }
 
+  function handleBanksMenuKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    const items = banksPanelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    if (!items || items.length === 0) return;
+    const currentIndex = Array.from(items).indexOf(document.activeElement as HTMLElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      items[(currentIndex + 1) % items.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(currentIndex - 1 + items.length) % items.length]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  }
+
   const isTournamentsActive =
     pathname === "/tournaments" ||
     pathname.startsWith("/tournaments/") ||
@@ -240,6 +268,7 @@ export function HeaderClient({
   const isRankingsActive =
     pathname === "/rankings" || pathname.startsWith("/rankings/");
   const isBanksGroupActive =
+    pathname === "/for-organizations" ||
     pathname === "/banks" ||
     pathname.startsWith("/banks/") ||
     pathname === "/register";
@@ -391,6 +420,7 @@ export function HeaderClient({
                       ref={banksPanelRef}
                       role="menu"
                       aria-label={t.nav.forBanks}
+                      onKeyDown={handleBanksMenuKeyDown}
                       className="bsl-enter absolute left-0 top-[calc(100%+10px)] z-50 w-[312px] rounded-[var(--radius-md)] border border-border-strong bg-surface p-1.5 shadow-[var(--shadow-floating)]"
                     >
                       <div className="flex flex-col gap-0.5">
@@ -581,6 +611,20 @@ export function HeaderClient({
               <p className="px-3 text-xs font-medium text-subtle-foreground">
                 {t.nav.groupPlatform}
               </p>
+              <Link
+                href="/for-organizations"
+                aria-current={pathname === "/for-organizations" ? "page" : undefined}
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  "flex min-h-11 items-center gap-2.5 rounded-[var(--radius-md)] px-3 text-base font-medium transition-colors duration-[230ms]",
+                  pathname === "/for-organizations"
+                    ? "bg-surface-raised text-foreground"
+                    : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"
+                )}
+              >
+                <Layers className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <span>{t.nav.forOrganizations}</span>
+              </Link>
               <Link
                 href="/#about-marra"
                 onClick={() => setMenuOpen(false)}

@@ -185,18 +185,19 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     expect(howScrollCheck.hash).toBe("#how-it-works");
     expect(howScrollCheck.top).toBeGreaterThanOrEqual(howScrollCheck.headerBottom - 2);
 
-    const forBanksBtn = page.getByRole("button", { name: "Для банков" });
-    await expect(forBanksBtn).toBeVisible();
-    await forBanksBtn.click();
-    await expect(forBanksBtn).toHaveAttribute("aria-expanded", "true");
-    const forBanksMenu = page.locator('header [role="menu"]');
-    await expect(forBanksMenu).toBeVisible();
-    await expect(forBanksMenu.locator('a[href="/banks"]')).toBeVisible();
-    await expect(forBanksMenu.locator('a[href="/register"]')).toBeVisible();
-    const aboutMenuLink = forBanksMenu.locator('a[href="/#about-marra"]');
+    const forOrgsBtn = page.getByRole("button", { name: "Организациям" });
+    await expect(forOrgsBtn).toBeVisible();
+    await forOrgsBtn.click();
+    await expect(forOrgsBtn).toHaveAttribute("aria-expanded", "true");
+    const forOrgsMenu = page.locator('header [role="menu"]');
+    await expect(forOrgsMenu).toBeVisible();
+    await expect(forOrgsMenu.locator('a[href="/for-organizations"]')).toBeVisible();
+    await expect(forOrgsMenu.locator('a[href="/banks"]')).toBeVisible();
+    await expect(forOrgsMenu.locator('a[href="/register"]')).toBeVisible();
+    const aboutMenuLink = forOrgsMenu.locator('a[href="/#about-marra"]');
     await expect(aboutMenuLink).toBeVisible();
     await aboutMenuLink.click();
-    await expect(forBanksMenu).toBeHidden();
+    await expect(forOrgsMenu).toBeHidden();
     await page.waitForTimeout(200);
     const aboutScrollCheck = await page.evaluate(() => {
       const header = document.querySelector("header")!.getBoundingClientRect();
@@ -205,6 +206,22 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     });
     expect(aboutScrollCheck.hash).toBe("#about-marra");
     expect(aboutScrollCheck.top).toBeGreaterThanOrEqual(aboutScrollCheck.headerBottom - 2);
+
+    // Verify UX Mission 03B.1: /for-organizations landing page (RU + keyboard menu nav + CTAs + honest Stage 1 positioning)
+    await forOrgsBtn.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(forOrgsMenu).toBeVisible();
+    await expect(forOrgsMenu.locator('a[href="/for-organizations"]')).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/for-organizations");
+    await expect(page.locator("h1")).toContainText("Участие организаций на платформе MARRA");
+    await expect(page.locator("main")).toContainText("Первый этап запуска — банки Узбекистана");
+    await expect(page.locator("main")).toContainText("Регистрация пока недоступна");
+    await expect(page.locator('main a[href="/register"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="/tournaments"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="/banks"]').first()).toBeVisible();
+    await expect(page.locator('main a[href="https://t.me/Xabibullayev_007"]')).toBeVisible();
+    await page.goto("/");
 
     // Verify SEO Open Graph + Favicon assets return HTTP 200
     const metaAudit = await page.evaluate(async () => {
@@ -225,7 +242,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     expect(metaAudit.ogStatus).toBe(200);
 
     // Verify ZERO visible old "Bank Sports League" or standalone "BSL" branding on main UI surfaces
-    for (const checkRoute of ["/", "/tournaments", "/banks", "/rankings", "/login", "/register", "/forgot-password"]) {
+    for (const checkRoute of ["/", "/for-organizations", "/tournaments", "/banks", "/rankings", "/login", "/register", "/forgot-password"]) {
       await page.goto(checkRoute);
       const visibleText = await page.evaluate(() => {
         const header = document.querySelector("header")?.innerText ?? "";
@@ -255,7 +272,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page.locator("#how-it-works")).toContainText(
       "Musobaqa sikli qanday ötadi"
     );
-    await expect(page.locator("header")).toContainText("Banklar uçun");
+    await expect(page.locator("header")).toContainText("Taşkilotlarga");
     await expect(page.locator("header")).toContainText("Qanday işlaydi");
     await expect(page.locator("header")).toContainText("Bank arizasi topşiriş");
     await expect(page.locator("header")).toContainText("Kiriş");
@@ -265,6 +282,15 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page.locator("footer")).toContainText(
       "MARRA — Özbekiston"
     );
+
+    await page.goto("/for-organizations");
+    await expect(page.locator("h1")).toContainText(
+      "MARRA platformasida taşkilotlar iştiroki"
+    );
+    await expect(page.locator("main")).toContainText(
+      "Birinçi işga tuşiriş bosqiçi — Özbekiston banklari"
+    );
+    await expect(page.locator("main")).toContainText("Oçilmagan");
 
     await page.goto("/register");
     await expect(page.locator("h1")).toContainText(
@@ -292,7 +318,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       { width: 1920, height: 1080 },
     ]) {
       await page.setViewportSize(vp);
-      for (const route of ["/", "/banks", "/tournaments", "/rankings"]) {
+      for (const route of ["/", "/for-organizations", "/banks", "/tournaments", "/rankings"]) {
         await page.goto(route);
         const noOverflow = await page.evaluate(
           () =>

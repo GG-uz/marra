@@ -13,15 +13,17 @@ export const uz: Dictionary = {
     tournaments: "Turnirlar",
     banks: "Banklar",
     rankings: "Reyting",
-    forBanks: "Banklar uçun",
+    forBanks: "Taşkilotlarga",
+    forOrganizations: "Taşkilotlar uçun",
+    forOrganizationsDesc: "Iştirok afzalliklari, kabinet va işga tuşiriş bosqiçlari",
     howItWorks: "Qanday işlaydi",
     aboutPlatform: "MARRA haqida",
     participatingBanks: "Iştirokçi banklar",
     participatingBanksDesc: "Tasdiqlangan banklar va jamoalar reyestri",
-    applyBankDesc: "Vakilni tasdiqlaş va kabinetga kiriş",
+    applyBankDesc: "1-bosqiç: bank vakilini tasdiqlaş",
     aboutSectionDesc: "MARRA nima, kimlar uçun va qanday imkoniyatlar beradi",
     groupCompetitions: "Musobaqalar",
-    groupPlatform: "MARRA va banklar uçun",
+    groupPlatform: "MARRA va taşkilotlar uçun",
     groupAccount: "Akkaunt",
     login: "Kiriş",
     register: "Bank arizasi topşiriş",
@@ -251,6 +253,123 @@ export const uz: Dictionary = {
     profileNoTeams: "Jamoalar hali röyxatdan ötkazilmagan.",
     website: "Rasmiy sayt",
     license: "Litsenziya",
+  },
+  forOrganizationsPage: {
+    metaTitle: "Taşkilotlar uçun",
+    heroTitle: "MARRA platformasida taşkilotlar iştiroki",
+    heroLead:
+      "MARRA — turnirlarni ötkaziş, jamoalarni boşqariş va şaffof reytinglarni yuritiş uçun universal multisport platformasi. U jadvallar va tarqoq çatlar örnini taşkilotçilar hamda iştirokçilar uçun yagona tizim bilan egallaydi.",
+    stageNoticeTitle: "Birinçi işga tuşiriş bosqiçi — Özbekiston banklari",
+    stageNoticeBody:
+      "Hozirda Özbekiston banklari uçun röyxatdan ötiş va tasdiqlaş oçiq. Boşqa kompaniyalar, universitetlar va sport taşkilotlari uçun röyxatdan ötiş hali oçilmagan hamda keyingi bosqiçlarga rejalaştirilgan.",
+    ctaPrimary: "Bank arizasi topşiriş",
+    ctaSecondary: "Turnirlarni köriş",
+    ctaBanksLink: "Iştirokçi banklar",
+    benefitsHeading: "Taşkilotlar uçun MARRA afzalliklari",
+    benefits: [
+      {
+        title: "Qöl mehnati va tartibsizliksiz jarayon",
+        body: "Messenjerlarda jadval va röyxat yuboriş örniga arizalar, tarkiblar, öyinlar taqvimi hamda natijalar uçun yagona makon.",
+      },
+      {
+        title: "Tasdiqlangan taşkilot profili",
+        body: "Logotip, jamoalar röyxati, musobaqalar tarixi va turnir yakunlari böyiça mukofotlarga ega alohida oçiq sahifa.",
+      },
+      {
+        title: "Şaffof mavsumiy reyting",
+        body: "Har bir turnir yakunlangaç oçkolar tasdiqlangan şkala böyiça avtomatik hisoblanadi va umumiy mavsum jadvalida aks etadi.",
+      },
+      {
+        title: "Xavfsiz kiriş va yagona tartib",
+        body: "Mas'ul vakil uçun himoyalangan işçi kabinet, taşkilot ma'lumotlarining ajratilganligi va barça jamoalar uçun yagona reglament.",
+      },
+    ],
+    capabilitiesHeading: "Platformada hozir nimalar mavjud",
+    capabilitiesLead:
+      "Iştirokçi banklar, musobaqa taşkilotçilari va tomoşabinlar uçun amalda işlayotgan imkoniyatlar.",
+    workspaces: [
+      {
+        icon: "building" as const,
+        label: "Taşkilot kabineti",
+        title: "Jamoalar, tarkiblar va arizalar",
+        points: [
+          "Logotip, şahar va sport dasturi tavsifiga ega taşkilot profili",
+          "Jamoalar yaratiş, öyinçilarni pozitsiyalari bilan yuritiş va arxivlaş",
+          "Turnirlarga ariza yuboriş, holatni kuzatiş va xavfsiz qaytarib oliş",
+        ],
+      },
+      {
+        icon: "clipboard" as const,
+        label: "Taşkilotçi paneli",
+        title: "Turnirlar, taqvim va natijalar",
+        points: [
+          "Formatlar: guruh bosqiçi va pley-off, doiraviy tizim, çiqib ketiş",
+          "Jamoa arizalarini tasdiqlaş, guruhlarga böliş va öyinlar taqvimi (UTC+5)",
+          "Jonli hisob, gollar, kartoçkalar, penaltilar va tenglikni hal qiliş",
+        ],
+      },
+      {
+        icon: "trophy" as const,
+        label: "Oçiq bölim",
+        title: "Öyin markazi, jadvallar va reytinglar",
+        points: [
+          "Öyinlar taqvimi, maydonlar, öyin holatlari va voqealar xronologiyasi",
+          "Avtomatik guruh jadvallari va pley-off turnir setkasi",
+          "Mavsumiy reyting va iştirokçilar profillari rus hamda özbek tillarida",
+        ],
+      },
+    ],
+    onboardingHeading: "Ulaniş va iştirok qanday ötadi",
+    onboardingSteps: [
+      {
+        title: "Bank arizasini yuboriş",
+        body: "Bank vakili taşkilot rekvizitlari va aloqa ma'lumotlari bilan röyxatdan ötiş formasini töldiradi.",
+      },
+      {
+        title: "Administrator tekşiruvi",
+        body: "MARRA administratori vakilning vakolatini tekşiradi va taşkilot kabinetiga kirişni faollaştiradi.",
+      },
+      {
+        title: "Jamoalar va tarkiblar",
+        body: "Işçi kabinetda jamoalar yaratiladi, öyinçilar pozitsiyalari bilan qöşiladi va oçiq turnirlarga arizalar tuziladi.",
+      },
+      {
+        title: "Turnirlar, natijalar va reyting",
+        body: "Ariza taşkilotçi tomonidan tasdiqlangaç jamoa taqvim böyiça öynaydi, turnir yakunida esa oçkolar mavsumiy reytingga qöşiladi.",
+      },
+    ],
+    roadmapHeading: "Taşkilot turlari böyiça bosqiçlar",
+    roadmapItems: [
+      {
+        open: true,
+        status: "Hozir oçiq",
+        title: "Özbekiston banklari",
+        note: "1-bosqiç: röyxatdan ötiş, tasdiqlaş, bank kabineti, turnirlarda iştirok va mavsumiy reyting mavjud.",
+      },
+      {
+        open: false,
+        status: "Oçilmagan",
+        title: "Xususiy kompaniyalar va korporatsiyalar",
+        note: "Röyxatdan ötiş hozirça mavjud emas. Korporativ ligalarni ulaş keyingi bosqiçlarga rejalaştirilgan.",
+      },
+      {
+        open: false,
+        status: "Oçilmagan",
+        title: "Universitetlar va talabalar ligalari",
+        note: "Röyxatdan ötiş hozirça mavjud emas. Platforma arxitekturasi talabalar musobaqalariga möljallangan.",
+      },
+      {
+        open: false,
+        status: "Oçilmagan",
+        title: "Boşqa sport taşkilotlari",
+        note: "Röyxatdan ötiş hozirça mavjud emas. Multisport model bosqiçma-bosqiç kengaytiriladi.",
+      },
+    ],
+    roadmapSupportNote:
+      "Bankni ulaş yoki keyingi işga tuşiriş bosqiçlari böyiça savollar bormi?",
+    closingTitle: "Özbekistondagi bank vakilisizmi?",
+    closingBody:
+      "Bank kabinetiga kiriş va yaqinlaşayotgan turnirlarga jamoalar topşiriş uçun vakilni tasdiqlaş arizasini yuboring.",
   },
   tournamentsPage: {
     title: "MARRA turnirlari",
