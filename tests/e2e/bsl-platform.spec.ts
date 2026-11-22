@@ -221,6 +221,20 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page.locator('main a[href="/tournaments"]').first()).toBeVisible();
     await expect(page.locator('main a[href="/banks"]').first()).toBeVisible();
     await expect(page.locator('main a[href="https://t.me/Xabibullayev_007"]')).toBeVisible();
+
+    // Verify UX Mission 03B.2: /banks & /register clarity, non-endorsement copy, CTAs, and Telegram support
+    await page.goto("/banks");
+    await expect(page.locator("main")).not.toContainText("Официальный реестр");
+    await expect(page.locator("main")).toContainText("Ваш банк ещё не участвует в MARRA?");
+    await expect(page.locator('main a[href="/register"]')).toBeVisible();
+    await expect(page.locator('main a[href="/for-organizations"]')).toBeVisible();
+
+    await page.goto("/register");
+    await expect(page.locator("main")).toContainText("Этап 1: регистрация открыта для банков Узбекистана");
+    await expect(page.locator("main")).toContainText("доступ не выдаётся автоматически");
+    await expect(page.locator('main a[href="/for-organizations"]')).toBeVisible();
+    await expect(page.locator('main a[href="https://t.me/Xabibullayev_007"]')).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("@Xabibullayev_007");
     await page.goto("/");
 
     // Verify SEO Open Graph + Favicon assets return HTTP 200
@@ -292,9 +306,22 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     );
     await expect(page.locator("main")).toContainText("Oçilmagan");
 
+    await page.goto("/banks");
+    await expect(page.locator("main")).not.toContainText("rasmiy katalogi");
+    await expect(page.locator("main")).toContainText(
+      "Bankingiz hali MARRA platformasida emasmi?"
+    );
+    await expect(page.locator('main a[href="/for-organizations"]')).toBeVisible();
+
     await page.goto("/register");
     await expect(page.locator("h1")).toContainText(
       "Bankni tasdiqlaş uçun ariza"
+    );
+    await expect(page.locator("main")).toContainText(
+      "1-bosqiç: röyxatdan ötiş Özbekiston banklari uçun oçiq"
+    );
+    await expect(page.locator("main")).toContainText(
+      "Ariza yuborilgandan söng nima böladi"
     );
     await expect(page.locator("main")).toContainText("Bank ma'lumotlari");
     await expect(page.locator("main")).toContainText("Şahar");
@@ -318,7 +345,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       { width: 1920, height: 1080 },
     ]) {
       await page.setViewportSize(vp);
-      for (const route of ["/", "/for-organizations", "/banks", "/tournaments", "/rankings"]) {
+      for (const route of ["/", "/for-organizations", "/banks", "/register", "/tournaments", "/rankings"]) {
         await page.goto(route);
         const noOverflow = await page.evaluate(
           () =>

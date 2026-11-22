@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { listPublicBanks } from "@/lib/db/queries";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
@@ -129,6 +129,47 @@ export default async function BanksDirectoryPage({
           ))}
         </div>
       )}
+
+      <section
+        aria-labelledby="banks-join-heading"
+        className="mt-12 rounded-[var(--radius-lg)] border border-border border-l-2 border-l-primary bg-surface p-6 sm:p-7"
+      >
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex max-w-[62ch] flex-col gap-1.5">
+            <h2
+              id="banks-join-heading"
+              className="font-display text-xl font-bold text-foreground sm:text-2xl"
+            >
+              {t.banksPage.joinHeading}
+            </h2>
+            <p className="text-[15px] leading-[1.55] text-muted-foreground">
+              {t.banksPage.joinBody}
+            </p>
+            <p className="text-xs leading-[1.5] text-subtle-foreground sm:text-[13px]">
+              {t.banksPage.joinFutureNote}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center lg:shrink-0">
+            <Link
+              href="/register"
+              className={`${buttonVariants({ variant: "primary", size: "md" })} w-full sm:w-auto`}
+            >
+              <span>{t.nav.register}</span>
+              <ArrowRight
+                className="size-4 shrink-0 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+            <Link
+              href="/for-organizations"
+              className={`${buttonVariants({ variant: "secondary", size: "md" })} w-full sm:w-auto`}
+            >
+              <span>{t.banksPage.joinLearnMore}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

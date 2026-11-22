@@ -240,12 +240,18 @@ export const uz: Dictionary = {
   },
   banksPage: {
     title: "Iştirokçi banklar",
-    subtitle: "MARRA platformasida tasdiqlangan Özbekiston banklarining rasmiy katalogi.",
+    subtitle: "MARRA platformasida tasdiqlangan iştirokçi banklar, ularning jamoalari va natijalari.",
     searchPlaceholder: "Bank nomi yoki şahar böyiça qidiriş",
     teamsCount: "Jamoalar",
     tournamentsCount: "Turnirlar",
     pointsLabel: "Reyting oçkolari",
     empty: "Tasdiqlangan banklar hali qöşilmagan.",
+    joinHeading: "Bankingiz hali MARRA platformasida emasmi?",
+    joinBody:
+      "Birinçi işga tuşiriş bosqiçida platformaga Özbekiston banklari ulanadi: ariza tekşirilgaç jamoalar, tarkiblar va turnirlarda iştirok etiş uçun işçi kabinet oçiladi.",
+    joinFutureNote:
+      "Kompaniyalar, universitetlar va boşqa sport taşkilotlari uçun röyxatdan ötiş keyingi bosqiçlarda oçiladi.",
+    joinLearnMore: "Taşkilotlar uçun batafsil",
     profileTeams: "Bank jamoalari",
     profileHistory: "Turnir natijalari va mukofotlar",
     profileSports: "Sport turlari",
@@ -495,6 +501,16 @@ export const uz: Dictionary = {
     registerTitle: "Bankni tasdiqlaş uçun ariza",
     registerSubtitle:
       "Bank vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
+    registerStageTitle: "1-bosqiç: röyxatdan ötiş Özbekiston banklari uçun oçiq",
+    registerStageBody:
+      "Barça arizalar qölda tekşiriladi — kiriş huquqi avtomatik berilmaydi. Boşqa kompaniyalar, universitetlar va sport taşkilotlarini ulaş keyingi bosqiçlarga rejalaştirilgan.",
+    registerLearnMore: "Taşkilotlar iştiroki haqida batafsil",
+    registerStepsHeading: "Ariza yuborilgandan söng nima böladi",
+    registerSteps: [
+      "Ariza «Körib çiqilmoqda» holatini oladi va ID raqami bilan saqlanadi.",
+      "MARRA administratori bank ma'lumotlari hamda vakil vakolatini tekşiradi.",
+      "Tasdiqlangaç körsatilgan email va parol orqali bank kabinetiga kiriş oçiladi.",
+    ],
     bankSection: "Bank ma'lumotlari",
     bankName: "Bankning rasmiy nomi",
     shortName: "Qisqa nomi",
