@@ -48,7 +48,12 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await expect(page).toHaveTitle(/MARRA/);
     const h1 = page.locator("h1").first();
     await expect(h1).toBeVisible();
-    await expect(h1).toContainText("MARRA — платформа спортивных соревнований");
+    await expect(h1).toContainText(
+      "Спортивные турниры и рейтинги — на одной платформе"
+    );
+    await expect(page.locator("main section").first()).toContainText(
+      "Первый этап — межбанковские соревнования Узбекистана."
+    );
     const h1Box = await h1.boundingBox();
     expect(h1Box).not.toBeNull();
     expect(h1Box!.y + h1Box!.height).toBeLessThan(800);
@@ -207,7 +212,10 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     // Language switch RU -> UZ (Law O'RQ-1184 alphabet + tutuq sign) -> RU
     await page.getByRole("button", { name: "UZ", exact: true }).click();
     await expect(page.locator("h1")).toContainText(
-      "MARRA — sport musobaqalari platformasi"
+      "Sport turnirlari va reytinglar — yagona platformada"
+    );
+    await expect(page.locator("main section").first()).toContainText(
+      "Birinçi bosqiç — Özbekiston banklararo musobaqalari."
     );
     await expect(page.locator("header")).toContainText("Banklar uçun");
     await expect(page.locator("header")).toContainText("Qanday işlaydi");
@@ -235,7 +243,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "RU", exact: true }).click();
     await expect(page.locator("h1")).toContainText(
-      "MARRA — платформа спортивных соревнований"
+      "Спортивные турниры и рейтинги — на одной платформе"
     );
 
     // Check all 4 viewports across key public routes

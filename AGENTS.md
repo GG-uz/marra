@@ -1,8 +1,8 @@
 # MARRA — Project Agent Instructions
 
 ## Product Scope & Official Brand Identity
-- **Official Brand Name:** **MARRA** (multi-sport competition platform).
-- **Initial Market:** Uzbekistan — commercial banks and financial institutions (future expansion planned for insurance companies, corporate leagues, universities, and international competitions — do **not** add unrequested future categories or features prematurely).
+- **Official Brand Name:** **MARRA** — a universal multi-sport tournament and ranking platform designed to eventually serve banks, private companies and corporations, universities, and other organizations and sports leagues.
+- **First Launch Market (Not a Permanent Limitation):** **Banks in Uzbekistan** are MARRA's first launch market, not a permanent product limitation. Position the MARRA brand broadly in public-facing copy (including UX Missions 02–06), while keeping the current bank-focused MVP registration and operational workflows unchanged. Do **not** claim companies or universities can already register if that functionality is not implemented, and do **not** expand the database schema or add new organization types prematurely.
 - **Pilot Sport:** Football (architecture extensible to Volleyball, Basketball, Table Tennis, Chess, Futsal).
 - **Strict Scope Boundaries:** No unrequested redesigns, no online payments/billing, no automated video streaming, no venue booking marketplace, no sponsor marketplace, no invented statistics, testimonials, fake sponsors, or unlicensed real bank logos.
 

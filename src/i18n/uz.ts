@@ -144,9 +144,15 @@ export const uz: Dictionary = {
     UNIVERSAL: "Universal",
   },
   home: {
-    heroTitle: "MARRA — sport musobaqalari platformasi",
+    heroTitle: "Sport turnirlari va reytinglar — yagona platformada",
     heroLead:
-      "Özbekistondagi rasmiy korporativ va banklararo turnirlar: tasdiqlangan taşkilotlar, jamoalar, taqvim, jadvallar va mavsumiy reyting.",
+      "Musobaqalarni taşkil eting, jamoalarni boşqaring, natijalar va reytinglarni yagona tizimda kuzating.",
+    heroLaunchStage: "Birinçi bosqiç — Özbekiston banklararo musobaqalari.",
+    heroCapabilities: [
+      "Turnirlar va taqvim",
+      "Jamoalar va tarkiblar",
+      "Kabinetlar va reytinglar",
+    ],
     ctaPrimary: "Bank arizasi topşiriş",
     ctaSecondary: "Turnirlarni köriş",
     scoreboardTitle: "MARRA öyin markazi",

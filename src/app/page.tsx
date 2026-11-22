@@ -43,7 +43,7 @@ export default async function HomePage() {
                 priority
               />
 
-              <h1 className="max-w-[18ch] font-display text-[clamp(2.15rem,4.1vw,3.6rem)] font-extrabold leading-[1.12] tracking-[-0.025em] text-foreground">
+              <h1 className="max-w-[20ch] text-balance font-display text-[clamp(2.15rem,4.1vw,3.6rem)] font-extrabold leading-[1.12] tracking-[-0.025em] text-foreground">
                 {t.home.heroTitle}
               </h1>
 
@@ -73,12 +73,21 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-l-2 border-primary pl-4 text-sm text-subtle-foreground">
+              <div className="flex flex-col gap-1.5 border-l-2 border-primary pl-4 text-sm text-subtle-foreground">
                 <span className="font-medium text-foreground">
-                  {t.brand.market}
+                  {t.home.heroLaunchStage}
                 </span>
-                <span>{t.common.pilotFootball}</span>
-                <span>{t.common.tashkentTime}</span>
+                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  {t.home.heroCapabilities.map((item) => (
+                    <li key={item} className="inline-flex items-center gap-2">
+                      <span
+                        className="h-1 w-1 shrink-0 rounded-full bg-subtle-foreground/60"
+                        aria-hidden="true"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
 
