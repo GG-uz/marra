@@ -11,7 +11,7 @@ export function DataTableWrap({
   return (
     <div
       className={cn(
-        "w-full overflow-x-auto border-t border-b border-border",
+        "w-full overflow-x-auto rounded-[var(--radius-md)] border border-border bg-background",
         className
       )}
     >
@@ -28,7 +28,12 @@ export function DataTable({
   className?: string;
 }) {
   return (
-    <table className={cn("w-full border-collapse text-left", className)}>
+    <table
+      className={cn(
+        "w-full border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0",
+        className
+      )}
+    >
       {children}
     </table>
   );
@@ -47,7 +52,7 @@ export function DataTh({
     <th
       scope="col"
       className={cn(
-        "relative border-b border-border px-3 py-3.5 text-sm font-medium text-subtle-foreground whitespace-nowrap [&:has([role=tooltip])]:z-30",
+        "relative border-b border-border-strong bg-surface/85 px-3 py-3 text-xs font-semibold tracking-[0.03em] text-subtle-foreground whitespace-nowrap [&:has([role=tooltip])]:z-30",
         align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left",
         className
       )}

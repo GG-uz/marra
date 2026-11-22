@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { ArrowUpRight, Trophy } from "lucide-react";
 import type { Dictionary } from "@/i18n/ru";
 import type { MatchStage, MatchSummary } from "@/types/domain";
 import { MatchStatusBadge } from "@/components/league/status-badges";
@@ -29,21 +29,19 @@ export function KnockoutBracket({
   })).filter((col) => col.items.length > 0);
 
   if (columns.length === 0) {
-    return (
-      <p className="text-muted-foreground">{t.common.noData}</p>
-    );
+    return <p className="text-muted-foreground">{t.common.noData}</p>;
   }
 
   return (
     <div className="flex flex-col gap-6">
       {championTeamName ? (
-        <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-md)] border border-primary/50 bg-surface px-5 py-4">
+        <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-md)] border border-primary/50 border-l-[3px] border-l-primary bg-surface px-5 py-4">
           <Trophy className="size-6 shrink-0 text-primary" aria-hidden="true" />
           <div className="flex flex-col">
-            <span className="text-sm text-muted-foreground">
+            <span className="text-xs font-semibold text-muted-foreground">
               {t.tournamentsPage.champion}
             </span>
-            <span className="font-display text-2xl font-bold text-foreground">
+            <span className="font-display text-xl font-bold text-foreground sm:text-2xl">
               {championTeamName}
               {championBankName ? ` (${championBankName})` : ""}
             </span>
@@ -59,57 +57,102 @@ export function KnockoutBracket({
             </h3>
             <div className="flex flex-col gap-3">
               {col.items.map((m) => {
-                const homeName = m.homeTeamName ?? m.homePlaceholder ?? t.common.tba;
-                const awayName = m.awayTeamName ?? m.awayPlaceholder ?? t.common.tba;
-                const hasPen = m.homePenalties !== null && m.awayPenalties !== null;
+                const homeName =
+                  m.homeTeamName ?? m.homePlaceholder ?? t.common.tba;
+                const awayName =
+                  m.awayTeamName ?? m.awayPlaceholder ?? t.common.tba;
+                const isLive = m.status === "LIVE";
+                const isFinished = m.status === "FINISHED";
+                const hasPen =
+                  m.homePenalties !== null && m.awayPenalties !== null;
+                const homeWon =
+                  isFinished &&
+                  Boolean(m.winnerTeamId) &&
+                  m.winnerTeamId === m.homeTeamId;
+                const awayWon =
+                  isFinished &&
+                  Boolean(m.winnerTeamId) &&
+                  m.winnerTeamId === m.awayTeamId;
 
                 return (
                   <Link
                     key={m.id}
                     href={`/matches/${m.id}`}
-                    className={`bsl-card-interactive group flex cursor-pointer flex-col gap-2 rounded-[var(--radius-md)] border bg-surface p-4 ${
-                      col.stage === "FINAL"
-                        ? "border-primary/45"
-                        : "border-border"
+                    className={`bsl-card-interactive group flex cursor-pointer flex-col gap-2.5 rounded-[var(--radius-md)] border bg-surface p-4 ${
+                      isLive
+                        ? "border-primary/65 border-l-[3px] border-l-primary"
+                        : col.stage === "FINAL"
+                          ? "border-primary/45"
+                          : "border-border"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-subtle-foreground">
+                      <span className="truncate text-xs text-subtle-foreground">
                         {m.roundName}
                       </span>
-                      <MatchStatusBadge status={m.status} t={t} />
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <MatchStatusBadge status={m.status} t={t} />
+                        <ArrowUpRight
+                          className="size-3.5 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                          aria-hidden="true"
+                        />
+                      </div>
                     </div>
 
                     <div className="flex flex-col gap-1.5 pt-1">
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`truncate text-[15px] ${
-                            m.winnerTeamId && m.winnerTeamId === m.homeTeamId
+                            homeWon
                               ? "font-bold text-foreground"
-                              : "text-muted-foreground"
+                              : isFinished && awayWon
+                                ? "font-normal text-subtle-foreground"
+                                : "font-medium text-foreground"
                           }`}
                         >
                           {homeName}
                         </span>
-                        <span className="tabular-nums-mono font-bold text-foreground">
-                          {m.homeScore ?? "-"}
-                          {hasPen ? ` (${m.homePenalties})` : ""}
+                        <span
+                          className={`tabular-nums-mono shrink-0 font-bold ${
+                            homeWon || isLive
+                              ? "text-foreground"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          {m.homeScore ?? "–"}
+                          {hasPen ? (
+                            <span className="ml-1 text-xs font-medium text-subtle-foreground">
+                              ({m.homePenalties})
+                            </span>
+                          ) : null}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`truncate text-[15px] ${
-                            m.winnerTeamId && m.winnerTeamId === m.awayTeamId
+                            awayWon
                               ? "font-bold text-foreground"
-                              : "text-muted-foreground"
+                              : isFinished && homeWon
+                                ? "font-normal text-subtle-foreground"
+                                : "font-medium text-foreground"
                           }`}
                         >
                           {awayName}
                         </span>
-                        <span className="tabular-nums-mono font-bold text-foreground">
-                          {m.awayScore ?? "-"}
-                          {hasPen ? ` (${m.awayPenalties})` : ""}
+                        <span
+                          className={`tabular-nums-mono shrink-0 font-bold ${
+                            awayWon || isLive
+                              ? "text-foreground"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          {m.awayScore ?? "–"}
+                          {hasPen ? (
+                            <span className="ml-1 text-xs font-medium text-subtle-foreground">
+                              ({m.awayPenalties})
+                            </span>
+                          ) : null}
                         </span>
                       </div>
                     </div>

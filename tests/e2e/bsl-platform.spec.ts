@@ -1762,4 +1762,128 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     );
     expect(replayStatus).toBe(409);
   });
+
+  test("9. UX-04B: Hybrid rankings & standings tables/cards, Quick-Jump navigation, match states, zero mobile overflow (RU & UZ)", async ({
+    page,
+  }) => {
+    const viewports = [
+      { width: 1280, height: 800, mobile: false },
+      { width: 1024, height: 800, mobile: false },
+      { width: 768, height: 900, mobile: false },
+      { width: 390, height: 844, mobile: true },
+    ];
+
+    // Check /rankings across RU & UZ and all 4 viewports
+    for (const locale of ["ru", "uz"] as const) {
+      await page.goto("/");
+      await page.evaluate(async (loc) => {
+        await fetch("/api/locale", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ locale: loc }),
+        });
+      }, locale);
+
+      for (const vp of viewports) {
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto("/rankings");
+
+        const mainText = (await page.locator("main").textContent()) ?? "";
+        expect(mainText).not.toMatch(/Официальный сезонный|rasmiy mavsumiy/i);
+        await expect(page.getByTestId("rankings-scope-bar")).toBeVisible();
+
+        const audit = await page.evaluate(() => {
+          const docOverflow =
+            document.documentElement.scrollWidth > window.innerWidth;
+          const visibleTables = Array.from(
+            document.querySelectorAll("main table")
+          ).filter((el) => el.getBoundingClientRect().width > 0);
+          const maxTableOverflow = visibleTables.reduce((acc, tbl) => {
+            const wrap = tbl.parentElement || tbl;
+            return Math.max(
+              acc,
+              Math.max(0, Math.round(wrap.scrollWidth - wrap.clientWidth))
+            );
+          }, 0);
+          return { docOverflow, maxTableOverflow };
+        });
+        expect(audit.docOverflow).toBe(false);
+        expect(audit.maxTableOverflow).toBe(0);
+
+        if (vp.mobile) {
+          await expect(page.getByTestId("rankings-mobile-cards")).toBeVisible();
+          await expect(page.getByTestId("rankings-leader-strip")).toBeHidden();
+        } else {
+          await expect(page.getByTestId("rankings-mobile-cards")).toBeHidden();
+        }
+      }
+
+      // Filtered empty state on /rankings shows clean reset action
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/rankings?season=nonexistent-ux04b-season");
+      await expect(page.locator('main a[href="/rankings"]').first()).toBeVisible();
+    }
+
+    // Check /tournaments/[id] Quick-Jump, standings & match cards across RU & UZ
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.evaluate(async () => {
+      await fetch("/api/locale", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale: "ru" }),
+      });
+    });
+    await page.goto("/tournaments");
+    const trnHref = await page
+      .locator('main a[href^="/tournaments/"]')
+      .first()
+      .getAttribute("href");
+    expect(trnHref).toBeTruthy();
+
+    for (const vp of [
+      { width: 1280, height: 800 },
+      { width: 768, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto(trnHref!);
+      await expect(page.getByTestId("tournament-quick-jump")).toBeVisible();
+
+      // Every Quick-Jump anchor must point to a real target section on the page
+      const jumpCheck = await page.evaluate(() => {
+        const links = Array.from(
+          document.querySelectorAll('[data-testid="tournament-quick-jump"] a[href^="#"]')
+        );
+        const missing = links
+          .map((a) => a.getAttribute("href"))
+          .filter((h) => !h || !document.querySelector(h));
+        const docOverflow =
+          document.documentElement.scrollWidth > window.innerWidth;
+        const visibleTables = Array.from(
+          document.querySelectorAll("main table")
+        ).filter((el) => el.getBoundingClientRect().width > 0);
+        const maxTableOverflow = visibleTables.reduce((acc, tbl) => {
+          const wrap = tbl.parentElement || tbl;
+          return Math.max(
+            acc,
+            Math.max(0, Math.round(wrap.scrollWidth - wrap.clientWidth))
+          );
+        }, 0);
+        return { count: links.length, missing, docOverflow, maxTableOverflow };
+      });
+      expect(jumpCheck.count).toBeGreaterThanOrEqual(3);
+      expect(jumpCheck.missing).toEqual([]);
+      expect(jumpCheck.docOverflow).toBe(false);
+      expect(jumpCheck.maxTableOverflow).toBe(0);
+    }
+
+    // Verify /matches/[id] removes unsupported "Официальный результат" wording
+    const matchLink = page.locator('main a[href^="/matches/"]').first();
+    if ((await matchLink.count()) > 0) {
+      await matchLink.click();
+      await expect(page).toHaveURL(/\/matches\/.+/);
+      const matchText = (await page.locator("main").textContent()) ?? "";
+      expect(matchText).not.toMatch(/Официальный результат|Rasmiy natija/i);
+    }
+  });
 });

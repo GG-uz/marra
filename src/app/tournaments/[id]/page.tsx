@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Trophy } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTournamentDetail } from "@/lib/db/queries";
 import { formatTashkentDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { TournamentStatusBadge } from "@/components/league/status-badges";
+import {
+  MatchStatusBadge,
+  TournamentStatusBadge,
+} from "@/components/league/status-badges";
 import { StandingsTable } from "@/components/league/standings-table";
 import { KnockoutBracket } from "@/components/league/knockout-bracket";
 import { MatchRow } from "@/components/league/match-row";
@@ -42,8 +45,49 @@ export default async function TournamentDetailPage({
     !tournament.archivedAt &&
     tournament.status === "REGISTRATION_OPEN";
 
+  const hasBracket =
+    knockoutMatches.length > 0 || Boolean(tournament.championTeamName);
+  const liveUpcomingMatches = matches.filter(
+    (m) =>
+      m.status === "LIVE" ||
+      m.status === "SCHEDULED" ||
+      m.status === "POSTPONED"
+  );
+  const finishedMatches = matches.filter(
+    (m) => m.status === "FINISHED" || m.status === "CANCELLED"
+  );
+  const hasBothMatchGroups =
+    liveUpcomingMatches.length > 0 && finishedMatches.length > 0;
+  const hasLiveMatch = matches.some((m) => m.status === "LIVE");
+
+  const firstGroup = groups[0] ?? null;
+  const firstGroupLeader =
+    firstGroup &&
+    firstGroup.standings[0] &&
+    firstGroup.standings[0].points > 0
+      ? firstGroup.standings[0]
+      : null;
+
+  const quickJumpLinks = [
+    ...(groups.length > 0
+      ? [{ href: "#standings", label: t.tournamentsPage.standings }]
+      : []),
+    ...(hasBracket
+      ? [{ href: "#bracket", label: t.tournamentsPage.bracket }]
+      : []),
+    { href: "#schedule", label: t.tournamentsPage.schedule },
+    {
+      href: "#teams",
+      label: `${t.tournamentsPage.teams} (${approvedEntries.length})`,
+    },
+    { href: "#overview", label: t.tournamentsPage.overview },
+  ];
+
+  const matchListClass =
+    "flex flex-col gap-2.5 sm:gap-0 sm:overflow-hidden sm:rounded-[var(--radius-md)] sm:border sm:border-border sm:bg-background [&>a:last-child>div:first-child]:sm:border-b-0";
+
   return (
-    <div className="bsl-container py-12">
+    <div className="bsl-container py-10 sm:py-12">
       <div className="bsl-enter flex flex-col gap-5 border-b border-border pb-8">
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex items-center gap-1.5">
@@ -79,13 +123,13 @@ export default async function TournamentDetailPage({
           ) : null}
         </div>
 
-        <p className="max-w-[70ch] text-base text-muted-foreground">
+        <p className="max-w-[70ch] text-[15px] leading-relaxed text-muted-foreground sm:text-base">
           {locale === "uz"
             ? tournament.descriptionUz || tournament.descriptionRu
             : tournament.descriptionRu}
         </p>
 
-        <dl className="mt-2 grid grid-cols-2 gap-6 border-t border-border pt-6 text-sm sm:grid-cols-4">
+        <dl className="mt-2 grid grid-cols-2 gap-5 border-t border-border pt-6 text-sm sm:grid-cols-4 sm:gap-6">
           <div className="flex flex-col gap-1">
             <dt className="text-subtle-foreground">
               {t.tournamentsPage.formatLabel}
@@ -122,10 +166,74 @@ export default async function TournamentDetailPage({
         </dl>
       </div>
 
+      {/* Quick-Jump Section Navigation & Live/Leader Snapshot */}
+      <nav
+        aria-label={t.tournamentsPage.quickJumpLabel}
+        data-testid="tournament-quick-jump"
+        className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {quickJumpLinks.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-raised hover:text-foreground sm:text-sm"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+
+        {tournament.championTeamName || firstGroupLeader || hasLiveMatch ? (
+          <div className="hidden items-center gap-3 text-xs text-muted-foreground md:inline-flex">
+            {tournament.championTeamName ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Trophy
+                  className="size-3.5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span>{t.tournamentsPage.champion}:</span>
+                <strong className="font-semibold text-foreground">
+                  {tournament.championTeamName}
+                </strong>
+              </span>
+            ) : firstGroupLeader && firstGroup ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Trophy
+                  className="size-3.5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span>{firstGroup.name}:</span>
+                <strong className="font-semibold text-foreground">
+                  {firstGroupLeader.teamName}
+                </strong>
+                <span className="tabular-nums-mono font-bold text-foreground">
+                  ({firstGroupLeader.points} {t.common.pointsShort})
+                </span>
+              </span>
+            ) : null}
+
+            {hasLiveMatch ? (
+              <>
+                {tournament.championTeamName || firstGroupLeader ? (
+                  <span className="text-border-strong" aria-hidden="true">
+                    |
+                  </span>
+                ) : null}
+                <MatchStatusBadge status="LIVE" t={t} />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+      </nav>
+
       {/* Group Standings */}
       {groups.length > 0 ? (
-        <section className="mt-12 flex flex-col gap-8">
-          <h2 className="font-display text-3xl font-bold text-foreground">
+        <section
+          id="standings"
+          className="mt-10 flex scroll-mt-24 flex-col gap-6 sm:mt-12 sm:gap-8"
+        >
+          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
             {t.tournamentsPage.standings}
           </h2>
           <div className="flex flex-col gap-10">
@@ -144,9 +252,12 @@ export default async function TournamentDetailPage({
       ) : null}
 
       {/* Knockout Bracket */}
-      {knockoutMatches.length > 0 || tournament.championTeamName ? (
-        <section className="mt-14 flex flex-col gap-6">
-          <h2 className="font-display text-3xl font-bold text-foreground">
+      {hasBracket ? (
+        <section
+          id="bracket"
+          className="mt-12 flex scroll-mt-24 flex-col gap-6 sm:mt-14"
+        >
+          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
             {t.tournamentsPage.bracket}
           </h2>
           <KnockoutBracket
@@ -159,20 +270,66 @@ export default async function TournamentDetailPage({
       ) : null}
 
       {/* Schedule & Results */}
-      <section className="mt-14 flex flex-col gap-5">
+      <section
+        id="schedule"
+        className="mt-12 flex scroll-mt-24 flex-col gap-5 sm:mt-14"
+      >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-3xl font-bold text-foreground">
-            {t.tournamentsPage.schedule}
-          </h2>
-          <span className="text-sm text-subtle-foreground">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+              {t.tournamentsPage.schedule}
+            </h2>
+            {matches.length > 0 ? (
+              <span className="tabular-nums-mono text-xs font-medium text-subtle-foreground sm:text-sm">
+                {t.tournamentsPage.matchesLabel}: {matches.length}
+              </span>
+            ) : null}
+          </div>
+          <span className="text-xs text-subtle-foreground sm:text-sm">
             {t.common.tashkentTime}
           </span>
         </div>
 
         {matches.length === 0 ? (
-          <p className="text-muted-foreground">{t.common.noData}</p>
+          <p className="rounded-[var(--radius-md)] border border-border bg-surface px-4 py-6 text-sm text-muted-foreground">
+            {t.common.noData}
+          </p>
+        ) : hasBothMatchGroups ? (
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2.5">
+              <h3 className="text-xs font-bold tracking-[0.02em] text-muted-foreground sm:text-sm">
+                {t.tournamentsPage.liveUpcomingMatches}
+              </h3>
+              <div className={matchListClass}>
+                {liveUpcomingMatches.map((match) => (
+                  <MatchRow
+                    key={match.id}
+                    match={match}
+                    locale={locale}
+                    t={t}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <h3 className="text-xs font-bold tracking-[0.02em] text-muted-foreground sm:text-sm">
+                {t.tournamentsPage.finishedMatches}
+              </h3>
+              <div className={matchListClass}>
+                {finishedMatches.map((match) => (
+                  <MatchRow
+                    key={match.id}
+                    match={match}
+                    locale={locale}
+                    t={t}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
         ) : (
-          <div className="border-t border-border">
+          <div className={matchListClass}>
             {matches.map((match) => (
               <MatchRow key={match.id} match={match} locale={locale} t={t} />
             ))}
@@ -181,13 +338,18 @@ export default async function TournamentDetailPage({
       </section>
 
       {/* Participating Teams & Rules */}
-      <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
-        <section className="flex flex-col gap-4 lg:col-span-7">
+      <div className="mt-12 grid grid-cols-1 gap-10 sm:mt-14 lg:grid-cols-12 lg:gap-12">
+        <section
+          id="teams"
+          className="flex scroll-mt-24 flex-col gap-4 lg:col-span-7"
+        >
           <h2 className="font-display text-2xl font-bold text-foreground">
             {t.tournamentsPage.teams} ({approvedEntries.length})
           </h2>
           {approvedEntries.length === 0 ? (
-            <p className="text-muted-foreground">{t.common.noData}</p>
+            <p className="rounded-[var(--radius-md)] border border-border bg-surface px-4 py-6 text-sm text-muted-foreground">
+              {t.common.noData}
+            </p>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {approvedEntries.map((entry) => (
@@ -204,7 +366,7 @@ export default async function TournamentDetailPage({
                       {entry.bankName}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     <span className="tabular-nums-mono text-xs text-muted-foreground">
                       {entry.shortCode}
                     </span>
@@ -219,7 +381,10 @@ export default async function TournamentDetailPage({
           )}
         </section>
 
-        <section className="flex flex-col gap-4 lg:col-span-5">
+        <section
+          id="overview"
+          className="flex scroll-mt-24 flex-col gap-4 lg:col-span-5"
+        >
           <h2 className="font-display text-2xl font-bold text-foreground">
             {t.tournamentsPage.overview}
           </h2>
@@ -234,19 +399,19 @@ export default async function TournamentDetailPage({
               <h3 className="font-display text-lg font-bold text-foreground">
                 {t.rankingsPage.title}
               </h3>
-              <div className="divide-y divide-border border-y border-border">
+              <div className="divide-y divide-border rounded-[var(--radius-md)] border border-border bg-surface px-4">
                 {awards.map((a) => (
                   <div
                     key={a.bankId}
-                    className="flex items-center justify-between py-2.5 text-sm"
+                    className="flex items-center justify-between gap-3 py-3 text-sm"
                   >
                     <Link
                       href={`/banks/${a.bankSlug}`}
-                      className="font-medium text-foreground hover:text-primary"
+                      className="truncate font-medium text-foreground hover:text-primary"
                     >
                       {a.placement}. {a.bankName}
                     </Link>
-                    <span className="tabular-nums-mono font-bold text-primary">
+                    <span className="tabular-nums-mono shrink-0 font-bold text-foreground">
                       +{a.pointsAwarded} {t.common.pointsShort}
                     </span>
                   </div>

@@ -77,13 +77,13 @@ export const uz: Dictionary = {
   },
   tooltips: {
     rankingPoints:
-      "Mavsumiy reyting oçkolari turnir rasman yakunlangaç tasdiqlangan şkala böyiça bankka bir marta beriladi (öyin oçkolaridan alohida).",
+      "Mavsumiy reyting oçkolari turnir yakunlangaç tasdiqlangan şkala böyiça bankka bir marta beriladi (öyin oçkolaridan alohida).",
     goalDifference:
       "Guruh bosqiçidagi tasdiqlangan öyinlarda urilgan va ötkazib yuborilgan gollar farqi (U − Ötk).",
     qualificationCriteria:
       "Oçkolar, özaro uçraşuvlar va töplar farqi böyiça pley-off bosqiçiga çiqadigan eng yaxşi jamoalar soni.",
     tournamentStatus:
-      "Turnirning joriy bosqiçi: röyxatdan ötiş oçiq, musobaqa davom etmoqda yoki reyting bilan rasman yakunlangan.",
+      "Turnirning joriy bosqiçi: röyxatdan ötiş oçiq, musobaqa davom etmoqda yoki reyting bilan yakunlangan.",
   },
   demoBanner: {
     label: "Demo muhit",
@@ -166,7 +166,7 @@ export const uz: Dictionary = {
     resultsEmpty: "Tasdiqlangan natijalar hali mavjud emas.",
     rankingsHeading: "Mavsumiy banklar reytingi",
     rankingsEmpty:
-      "Reyting oçkolari har bir turnir rasman yakunlangandan söng hisoblanadi.",
+      "Reyting oçkolari har bir turnir yakunlangandan söng hisoblanadi.",
     banksHeading: "Tasdiqlangan iştirokçi banklar",
     banksEmpty:
       "Banklar reyestri rasmiy vakillar arizalari tekşirilgaç şakllanadi.",
@@ -409,6 +409,12 @@ export const uz: Dictionary = {
       "Körsatkiçlar tengligi aniqlandi. Reglament böyiça taşkilotçi qarori talab etiladi.",
     advancingPrefix: "Top-",
     advancingSuffix: " çiqadi",
+    advancingZoneLabel: "Pley-off zonasi",
+    quickJumpLabel: "Turnir bölimlari",
+    liveUpcomingMatches: "Jonli va yaqinlaşayotgan öyinlar",
+    finishedMatches: "Yakunlangan natijalar",
+    groupLeaderLabel: "Yetakçi",
+    penShort: "pen.",
     applyFromBank: "Bank nomidan ariza topşiriş",
     standingsCols: {
       pos: "#",
@@ -428,7 +434,7 @@ export const uz: Dictionary = {
     venue: "Maydon",
     kickoff: "Boşlaniş vaqti",
     penalties: "Penaltilar seriyasi",
-    officialResult: "Rasmiy natija tasdiqlangan",
+    officialResult: "Natija taşkilotçi tomonidan tasdiqlangan",
     confirmedBy: "Tasdiqlagan",
     pendingResult: "Natija taşkilotçi tasdiğini kutmoqda",
     eventsTitle: "Öyin voqealari",
@@ -438,9 +444,17 @@ export const uz: Dictionary = {
   rankingsPage: {
     title: "Banklar reytingi",
     subtitle:
-      "Özbekiston banklarining rasmiy mavsumiy reytingi. Reyting oçkolari öyin oçkolaridan alohida hisoblanadi.",
+      "MARRA platformasidagi Özbekiston banklarining mavsumiy reytingi. Reyting ballari yakunlangan turnirlar natijalariga köra öyin oçkolaridan alohida beriladi.",
     seasonSelect: "Mavsum",
     sportSelect: "Sport turi",
+    scopeSeason: "Mavsum",
+    scopeSport: "Sport",
+    scopeCount: "Reytingda",
+    scopeLeader: "Yetakçi",
+    leaderLabel: "Mavsum yetakçisi",
+    podiumPlaces: ["1-örin · Yetakçi", "2-örin", "3-örin"],
+    titlesShort: "çemp.",
+    podiumsShort: "sovr.",
     empty: "Uşbu mavsumda reyting oçkolari hali berilmagan.",
     methodologyTitle: "Hisoblaş metodologiyasi (pilot qoidalar)",
     methodologyNote:
@@ -462,6 +476,7 @@ export const uz: Dictionary = {
     ],
     historyTitle: "Oçkolar tarixi",
     awardDate: "Berilgan sana",
+    placementCol: "Örin",
     tournamentCol: "Turnir",
   },
   auth: {

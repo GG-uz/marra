@@ -17,6 +17,7 @@ import {
   DataTh,
 } from "@/components/ui/table";
 import { BankEmblem } from "@/components/league/bank-emblem";
+import { RankBadge } from "@/components/league/rank-badge";
 import { MatchStatusBadge, TournamentStatusBadge } from "@/components/league/status-badges";
 import { MatchRow } from "@/components/league/match-row";
 import { MarraLogo } from "@/components/brand/marra-logo";
@@ -267,7 +268,7 @@ export default async function HomePage() {
             {data.recentResults.length === 0 ? (
               <p className="text-muted-foreground">{t.home.resultsEmpty}</p>
             ) : (
-              <div className="border-t border-border">
+              <div className="flex flex-col gap-2.5 sm:gap-0 sm:overflow-hidden sm:rounded-[var(--radius-md)] sm:border sm:border-border sm:bg-background [&>a:last-child>div:first-child]:sm:border-b-0">
                 {data.recentResults.map((match) => (
                   <MatchRow
                     key={match.id}
@@ -301,48 +302,70 @@ export default async function HomePage() {
                 <DataTable>
                   <thead>
                     <tr>
-                      <DataTh className="w-10">{t.rankingsPage.cols.rank}</DataTh>
+                      <DataTh className="w-12">{t.rankingsPage.cols.rank}</DataTh>
                       <DataTh>{t.rankingsPage.cols.bank}</DataTh>
-                      <DataTh align="right">{t.rankingsPage.cols.titles}</DataTh>
-                      <DataTh align="right">{t.rankingsPage.cols.points}</DataTh>
+                      <DataTh align="right" className="hidden sm:table-cell">
+                        {t.rankingsPage.cols.titles}
+                      </DataTh>
+                      <DataTh align="right" className="text-foreground">
+                        {t.rankingsPage.cols.points}
+                      </DataTh>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.rankings.map((row) => (
-                      <tr
-                        key={row.bankId}
-                        className="bsl-row-interactive"
-                      >
-                        <DataTd className="tabular-nums-mono font-bold text-foreground">
-                          {row.rank}
-                        </DataTd>
-                        <DataTd>
-                          <Link
-                            href={`/banks/${row.bankSlug}`}
-                            className="flex items-center gap-3 hover:text-primary"
-                          >
-                            <BankEmblem
-                              name={row.bankName}
-                              shortName={row.shortName}
-                              logoUrl={row.logoUrl}
-                              size="sm"
-                            />
-                            <span className="font-medium text-foreground">
-                              {row.bankName}
-                            </span>
-                          </Link>
-                        </DataTd>
-                        <DataTd align="right" className="tabular-nums-mono">
-                          {row.championships}
-                        </DataTd>
-                        <DataTd
-                          align="right"
-                          className="tabular-nums-mono font-bold text-foreground"
+                    {data.rankings.map((row) => {
+                      const isLeader = row.rank === 1;
+                      return (
+                        <tr
+                          key={row.bankId}
+                          className={`bsl-row-interactive ${
+                            isLeader ? "bg-primary/[0.06]" : ""
+                          }`}
                         >
-                          {row.totalPoints}
-                        </DataTd>
-                      </tr>
-                    ))}
+                          <DataTd
+                            className={
+                              isLeader
+                                ? "border-l-[3px] border-l-primary"
+                                : "border-l-[3px] border-l-transparent"
+                            }
+                          >
+                            <RankBadge rank={row.rank} />
+                          </DataTd>
+                          <DataTd>
+                            <Link
+                              href={`/banks/${row.bankSlug}`}
+                              className="group inline-flex items-center gap-2.5 hover:text-primary"
+                            >
+                              <BankEmblem
+                                name={row.bankName}
+                                shortName={row.shortName}
+                                logoUrl={row.logoUrl}
+                                size="sm"
+                              />
+                              <span
+                                className={`text-sm text-foreground transition-colors group-hover:text-primary sm:text-[15px] ${
+                                  isLeader ? "font-bold" : "font-medium"
+                                }`}
+                              >
+                                {row.bankName}
+                              </span>
+                            </Link>
+                          </DataTd>
+                          <DataTd
+                            align="right"
+                            className="tabular-nums-mono hidden text-sm text-muted-foreground sm:table-cell"
+                          >
+                            {row.championships}
+                          </DataTd>
+                          <DataTd
+                            align="right"
+                            className="tabular-nums-mono font-extrabold text-foreground"
+                          >
+                            {row.totalPoints}
+                          </DataTd>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </DataTable>
               </DataTableWrap>

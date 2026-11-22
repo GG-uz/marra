@@ -42,7 +42,13 @@ export default async function MatchDetailPage({
       </div>
 
       {/* Match Scoreboard */}
-      <section className="rounded-[var(--radius-lg)] border border-border bg-surface p-6 sm:p-10">
+      <section
+        className={`rounded-[var(--radius-lg)] border bg-surface p-6 sm:p-10 ${
+          match.status === "LIVE"
+            ? "border-primary/55 border-l-[3px] border-l-primary"
+            : "border-border"
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
           <div className="flex flex-wrap items-center gap-3">
             <MatchStatusBadge status={match.status} t={t} />
@@ -85,7 +91,13 @@ export default async function MatchDetailPage({
           </div>
 
           <div className="flex flex-col items-center">
-            <div className="tabular-nums-mono rounded-[var(--radius-md)] border border-border-strong bg-background px-6 py-3 font-display text-4xl font-bold text-foreground sm:text-5xl">
+            <div
+              className={`tabular-nums-mono rounded-[var(--radius-md)] border px-6 py-3 font-display text-4xl font-bold text-foreground sm:text-5xl ${
+                match.status === "LIVE"
+                  ? "border-primary/70 bg-[var(--color-accent-subtle)]"
+                  : "border-border-strong bg-background"
+              }`}
+            >
               {hasScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
             </div>
             {hasPenalties ? (
@@ -97,7 +109,7 @@ export default async function MatchDetailPage({
           </div>
 
           <div className="flex flex-col items-center gap-1 md:items-start md:text-left">
-            <p className="font-display text-2xl font-bold text-foreground sm:text-4xl">
+            <p className="font-display text-2xl font-extrabold text-foreground sm:text-4xl">
               {awayLabel}
             </p>
             {match.awayBankName && match.awayBankSlug ? (
