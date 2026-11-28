@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { DemoBanner } from "@/components/layout/demo-banner";
+import { resolveSiteBaseUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -21,41 +22,15 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-function resolveMetadataBase(): URL {
-  const configured = process.env.APP_URL?.trim();
-  if (configured) {
-    try {
-      const parsed = new URL(configured);
-      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-        return parsed;
-      }
-    } catch {
-      // fall through to safe local default
-    }
-  }
-  const vercelHost =
-    process.env.VERCEL_BRANCH_URL?.trim() || process.env.VERCEL_URL?.trim();
-  if (vercelHost) {
-    try {
-      return new URL(
-        vercelHost.startsWith("http") ? vercelHost : `https://${vercelHost}`
-      );
-    } catch {
-      // fall through
-    }
-  }
-  return new URL("http://127.0.0.1:3000");
-}
-
 export const metadata: Metadata = {
-  metadataBase: resolveMetadataBase(),
+  metadataBase: resolveSiteBaseUrl(),
   applicationName: "MARRA",
   title: {
-    default: "MARRA — Платформа спортивных соревнований",
+    default: "MARRA — Единая соревновательная платформа для организаций",
     template: "%s — MARRA",
   },
   description:
-    "MARRA — платформа спортивных соревнований. Корпоративные и межбанковские турниры Узбекистана: команды, расписание, таблицы и сезонный рейтинг.",
+    "MARRA — единая соревновательная платформа для университетов, компаний, банков и школ: официальные спортивные лиги (Elo), академические олимпиады, турниры и прозрачный M-рейтинг.",
   icons: {
     icon: [
       { url: "/brand/marra-favicon-32.png", sizes: "32x32", type: "image/png" },
@@ -64,9 +39,9 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "MARRA — Платформа спортивных соревнований",
+    title: "MARRA — Единая соревновательная платформа для организаций",
     description:
-      "MARRA — платформа спортивных соревнований. Корпоративные и межбанковские турниры Узбекистана: команды, расписание, таблицы и сезонный рейтинг.",
+      "Официальные спортивные и академические соревнования для университетов, компаний, банков и школ под единым прозрачным M-рейтингом.",
     siteName: "MARRA",
     locale: "ru_RU",
     alternateLocale: ["uz_UZ"],
@@ -76,15 +51,15 @@ export const metadata: Metadata = {
         url: "/brand/marra-og.png",
         width: 1200,
         height: 630,
-        alt: "MARRA — Платформа спортивных соревнований",
+        alt: "MARRA — Единая соревновательная платформа для организаций",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "MARRA — Платформа спортивных соревнований",
+    title: "MARRA — Единая соревновательная платформа для организаций",
     description:
-      "MARRA — платформа спортивных соревнований. Корпоративные и межбанковские турниры Узбекистана.",
+      "Единая соревновательная платформа для университетов, компаний, банков и школ: спорт, академические олимпиады и M-рейтинг.",
     images: ["/brand/marra-og.png"],
   },
 };

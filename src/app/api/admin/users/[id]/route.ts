@@ -4,7 +4,12 @@ import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { updateUserRoleSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function PATCH(
   request: Request,
@@ -14,7 +19,7 @@ export async function PATCH(
     assertSameOrigin(request);
     const actor = await requireRole(["SUPER_ADMIN"]);
     const { id: targetUserId } = await context.params;
-    const input = updateUserRoleSchema.parse(await request.json());
+    const input = updateUserRoleSchema.parse(await readBoundedJson(request));
 
     if (targetUserId === actor.id && input.roleCode !== "SUPER_ADMIN") {
       throw new HttpError("Super administrator cannot demote own account", 400);
@@ -27,10 +32,10 @@ export async function PATCH(
       const beforeRes = await tx.query<{
         id: string;
         role_code: string;
-        bank_id: string | null;
+        organization_id: string | null;
         is_active: boolean;
       }>(
-        `SELECT u.id, r.code AS role_code, u.bank_id, u.is_active
+        `SELECT u.id, r.code AS role_code, u.organization_id, u.is_active
          FROM users u JOIN roles r ON r.id = u.role_id
          WHERE u.id = $1 FOR UPDATE OF u`,
         [targetUserId]
@@ -39,21 +44,28 @@ export async function PATCH(
       if (!before) throw new HttpError("User not found", 404);
 
       const effectiveBankId =
-        input.bankId !== undefined ? input.bankId : before.bank_id;
+        input.bankId !== undefined ? input.bankId : before.organization_id;
 
-      if (input.roleCode === "BANK_MANAGER") {
+      if (input.roleCode === "ORG_MANAGER") {
         if (!effectiveBankId) {
           throw new HttpError(
-            "A verified bank must be assigned to a BANK_MANAGER user",
+            "A verified organization must be assigned to an ORG_MANAGER user",
             400
           );
         }
-        const bankCheck = await tx.query<{ id: string }>(
-          "SELECT id FROM banks WHERE id = $1 LIMIT 1",
+        const bankCheck = await tx.query<{ id: string; status: string }>(
+          "SELECT id, status FROM organizations WHERE id = $1 LIMIT 1",
           [effectiveBankId]
         );
-        if (bankCheck.rows.length === 0) {
-          throw new HttpError("Assigned bank not found", 400);
+        const bank = bankCheck.rows[0];
+        if (!bank) {
+          throw new HttpError("Assigned organization not found", 400);
+        }
+        if (bank.status !== "VERIFIED") {
+          throw new HttpError(
+            "Assigned organization must be in VERIFIED status",
+            409
+          );
         }
       }
 
@@ -65,12 +77,12 @@ export async function PATCH(
       if (!roleId) throw new HttpError("Role not found", 400);
 
       const nextBankId =
-        input.roleCode === "BANK_MANAGER" ? effectiveBankId : null;
+        input.roleCode === "ORG_MANAGER" ? effectiveBankId : null;
 
       await tx.query(
         `UPDATE users
          SET role_id = $2,
-             bank_id = $3,
+             organization_id = $3,
              is_active = COALESCE($4, is_active),
              updated_at = NOW()
          WHERE id = $1`,
@@ -82,10 +94,21 @@ export async function PATCH(
         ]
       );
 
-      // Immediately revoke active sessions if deactivated or role changed
-      if (input.isActive === false || before.role_code !== input.roleCode) {
+      // Immediately revoke active sessions if deactivated, role changed, OR organization tenant reassigned
+      if (
+        input.isActive === false ||
+        before.role_code !== input.roleCode ||
+        before.organization_id !== nextBankId
+      ) {
         await tx.query(
           "UPDATE user_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL",
+          [targetUserId]
+        );
+      }
+
+      if (input.isActive === false) {
+        await tx.query(
+          "UPDATE password_reset_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL",
           [targetUserId]
         );
       }

@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const created = await withTenantTransaction(actor, async (tx) => {
       let slug = slugify(input.name) || `bank-${Date.now().toString(36)}`;
       const exists = await tx.query<{ id: string }>(
-        "SELECT id FROM banks WHERE slug = $1 LIMIT 1",
+        "SELECT id FROM organizations WHERE slug = $1 LIMIT 1",
         [slug]
       );
       if (exists.rows.length > 0) {
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       }
 
       const bankRes = await tx.query<{ id: string; slug: string; name: string }>(
-        `INSERT INTO banks (
+        `INSERT INTO organizations (
            name, short_name, slug, license_number, city, website_url,
            description_ru, description_uz, status, verified_at, verified_by
          )
@@ -74,13 +74,13 @@ export async function POST(request: Request) {
           throw new HttpError("Representative email is already registered", 409);
         }
         const roleRes = await tx.query<{ id: string }>(
-          "SELECT id FROM roles WHERE code = 'BANK_MANAGER' LIMIT 1"
+          "SELECT id FROM roles WHERE code = 'ORG_MANAGER' LIMIT 1"
         );
         const roleId = roleRes.rows[0]?.id;
-        if (!roleId) throw new Error("BANK_MANAGER role missing");
+        if (!roleId) throw new Error("ORG_MANAGER role missing");
 
         const userRes = await tx.query<{ id: string }>(
-          `INSERT INTO users (email, password_hash, full_name, phone, role_id, bank_id, is_active, email_verified_at)
+          `INSERT INTO users (email, password_hash, full_name, phone, role_id, organization_id, is_active, email_verified_at)
            VALUES (LOWER($1), $2, $3, $4, $5, $6, TRUE, NOW())
            RETURNING id`,
           [

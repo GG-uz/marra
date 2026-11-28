@@ -20,13 +20,14 @@ export function assertSameOrigin(request: Request): void {
 }
 
 /**
- * Safely parses a JSON request body with strict byte-size bounds and clean 400/413 responses.
- * Mitigates oversized collection / memory exhaustion payloads (e.g. CWE-770 / Zod DoS vectors).
+ * Incrementally reads a request body stream up to `maxBytes`, aborting immediately
+ * if cumulative chunk length exceeds `maxBytes` even when `Content-Length` is omitted
+ * or forged (chunked transfer encoding DoS defense).
  */
-export async function readBoundedJson<T = unknown>(
+export async function readBoundedBytes(
   request: Request,
-  maxBytes = DEFAULT_MAX_JSON_BYTES
-): Promise<T> {
+  maxBytes: number
+): Promise<Uint8Array> {
   const contentLengthHeader = request.headers.get("content-length");
   if (contentLengthHeader) {
     const declared = Number(contentLengthHeader);
@@ -35,17 +36,87 @@ export async function readBoundedJson<T = unknown>(
     }
   }
 
-  let rawText: string;
+  if (!request.body) {
+    return new Uint8Array(0);
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
   try {
-    rawText = await request.text();
-  } catch {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new HttpError("Request payload exceeds allowed size limit", 413);
+      }
+      chunks.push(value);
+    }
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
     throw new HttpError("Unable to read request body", 400);
+  } finally {
+    reader.releaseLock();
   }
 
-  if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
-    throw new HttpError("Request payload exceeds allowed size limit", 413);
+  if (chunks.length === 0) {
+    return new Uint8Array(0);
+  }
+  if (chunks.length === 1) {
+    return chunks[0]!;
   }
 
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
+/**
+ * Safely parses a JSON request body with strict streaming byte-size bounds,
+ * Content-Type validation against HTML form CSRF encodings, and clean 400/413/415 responses.
+ */
+export async function readBoundedJson<T = unknown>(
+  request: Request,
+  maxBytes = DEFAULT_MAX_JSON_BYTES
+): Promise<T> {
+  const rawContentType = request.headers.get("content-type")?.trim().toLowerCase();
+  if (rawContentType) {
+    const mediaType = rawContentType.split(";")[0]?.trim() ?? "";
+    const isJsonMediaType =
+      mediaType === "application/json" || mediaType.endsWith("+json");
+
+    if (
+      mediaType === "application/x-www-form-urlencoded" ||
+      mediaType === "multipart/form-data"
+    ) {
+      throw new HttpError("Expected application/json content type", 415);
+    }
+
+    const isBrowserContext = Boolean(
+      request.headers.get("origin") ||
+        request.headers.get("sec-fetch-site") ||
+        request.headers.get("cookie")?.includes("bsl_session=")
+    );
+    if (!isJsonMediaType && isBrowserContext) {
+      throw new HttpError("Expected application/json content type", 415);
+    }
+  }
+
+  const rawBytes = await readBoundedBytes(request, maxBytes);
+  if (rawBytes.byteLength === 0) {
+    throw new HttpError("Request body is empty", 400);
+  }
+
+  const rawText = new TextDecoder("utf-8", { fatal: false }).decode(rawBytes);
   if (!rawText.trim()) {
     throw new HttpError("Request body is empty", 400);
   }
@@ -113,10 +184,12 @@ export function handleApiError(error: unknown): NextResponse {
   }
   if (pgErr?.code === "23505") {
     return NextResponse.json(
-      {
-        error: "Duplicate record conflict",
-        constraint: pgErr.constraint ?? null,
-      },
+      process.env.NODE_ENV === "production"
+        ? { error: "Duplicate record conflict" }
+        : {
+            error: "Duplicate record conflict",
+            constraint: pgErr.constraint ?? null,
+          },
       { status: 409 }
     );
   }

@@ -31,7 +31,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
     );
     const roleMap = new Map(rolesRes.rows.map((r) => [r.code, r.id]));
     const footballId = (
-      await query<{ id: string }>("SELECT id FROM sports WHERE slug = 'football'")
+      await query<{ id: string }>("SELECT id FROM disciplines WHERE slug = 'football'")
     ).rows[0]!.id;
     const passHash = hashPassword("BankManagerUX2026!");
 
@@ -53,7 +53,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     const bankAId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('UX Bank A', 'UXA', 'ux-bank-a', 'Tashkent', 'VERIFIED', NOW(), $1) RETURNING id`,
         [adminId]
       )
@@ -61,7 +61,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     const bankBId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('UX Bank B', 'UXB', 'ux-bank-b', 'Tashkent', 'VERIFIED', NOW(), $1) RETURNING id`,
         [adminId]
       )
@@ -69,27 +69,27 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     const mgrAId = (
       await query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, full_name, role_id, bank_id, is_active, email_verified_at)
+        `INSERT INTO users (email, password_hash, full_name, role_id, organization_id, is_active, email_verified_at)
          VALUES ('ux-mgr-a@test.example', $1, 'UX Manager A', $2, $3, TRUE, NOW()) RETURNING id`,
-        [passHash, roleMap.get("BANK_MANAGER"), bankAId]
+        [passHash, roleMap.get("ORG_MANAGER"), bankAId]
       )
     ).rows[0]!.id;
 
     const mgrBId = (
       await query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, full_name, role_id, bank_id, is_active, email_verified_at)
+        `INSERT INTO users (email, password_hash, full_name, role_id, organization_id, is_active, email_verified_at)
          VALUES ('ux-mgr-b@test.example', $1, 'UX Manager B', $2, $3, TRUE, NOW()) RETURNING id`,
-        [passHash, roleMap.get("BANK_MANAGER"), bankBId]
+        [passHash, roleMap.get("ORG_MANAGER"), bankBId]
       )
     ).rows[0]!.id;
 
-    bankAManager = { id: mgrAId, role: "BANK_MANAGER", bankId: bankAId };
-    bankBManager = { id: mgrBId, role: "BANK_MANAGER", bankId: bankBId };
+    bankAManager = { id: mgrAId, role: "ORG_MANAGER", bankId: bankAId };
+    bankBManager = { id: mgrBId, role: "ORG_MANAGER", bankId: bankBId };
     organizerActor = { id: orgId, role: "ORGANIZER", bankId: null };
 
     teamAId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'UX Alpha FC', 'UXA', $3) RETURNING id`,
         [bankAId, footballId, mgrAId]
       )
@@ -97,7 +97,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     const teamBId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'UX Beta FC', 'UXB', $3) RETURNING id`,
         [bankBId, footballId, mgrBId]
       )
@@ -105,7 +105,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     playerAId = (
       await query<{ id: string }>(
-        `INSERT INTO players (bank_id, primary_team_id, full_name, position, jersey_number, birth_year)
+        `INSERT INTO players (organization_id, primary_team_id, full_name, position, jersey_number, birth_year)
          VALUES ($1, $2, 'Aziz Original', 'MIDFIELDER', 8, 1995) RETURNING id`,
         [bankAId, teamAId]
       )
@@ -120,7 +120,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     tournamentCompletedId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
          VALUES ($1, $2, $3, 'Past Cup', 'past-cup', 'KNOCKOUT', 'COMPLETED') RETURNING id`,
         [seasonId, footballId, orgId]
       )
@@ -128,7 +128,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     tournamentOpenId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
          VALUES ($1, $2, $3, 'Open Cup', 'open-cup', 'GROUP_AND_KNOCKOUT', 'REGISTRATION_OPEN') RETURNING id`,
         [seasonId, footballId, orgId]
       )
@@ -150,9 +150,9 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     const pastMatchId = (
       await query<{ id: string }>(
-        `INSERT INTO matches (tournament_id, stage, round_name, match_number, home_team_id, away_team_id, status, home_score, away_score, winner_team_id, result_confirmed_at)
-         VALUES ($1, 'FINAL', 'Final', 1, $2, $3, 'FINISHED', 1, 0, $2, NOW()) RETURNING id`,
-        [tournamentCompletedId, teamAId, teamBId]
+        `INSERT INTO matches (tournament_id, discipline_id, season_id, stage, round_name, match_number, home_team_id, away_team_id, status, home_score, away_score, winner_team_id, result_confirmed_at)
+         VALUES ($1, $2, $3, 'FINAL', 'Final', 1, $4, $5, 'FINISHED', 1, 0, $4, NOW()) RETURNING id`,
+        [tournamentCompletedId, footballId, seasonId, teamAId, teamBId]
       )
     ).rows[0]!.id;
 
@@ -166,7 +166,7 @@ describe("Bank Manager UX — Safe Player Edit/Archive & Pending Entry Withdrawa
 
     pendingEntryId = (
       await query<{ id: string }>(
-        `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+        `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
          VALUES ($1, $2, $3, $4, 'PENDING') RETURNING id`,
         [tournamentOpenId, teamAId, bankAId, mgrAId]
       )

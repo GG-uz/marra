@@ -3,7 +3,11 @@ import { requireRole } from "@/lib/auth/session";
 import { confirmMatchResultTx } from "@/lib/db/tournament-ops";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { confirmMatchResultSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(
   request: Request,
@@ -13,7 +17,7 @@ export async function POST(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id: matchId } = await context.params;
-    const input = confirmMatchResultSchema.parse(await request.json());
+    const input = confirmMatchResultSchema.parse(await readBoundedJson(request));
 
     const result = await confirmMatchResultTx({
       matchId,

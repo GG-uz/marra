@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ExternalLink, ShieldCheck } from "lucide-react";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
-import type { PlayerPosition } from "@/types/domain";
+import type { DisciplineRecord, PlayerPosition } from "@/types/domain";
+import { isSafeHttpsUrl } from "@/lib/validation/schemas";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -32,11 +36,16 @@ interface PlayerRow {
   position: PlayerPosition;
   jersey_number: number | null;
   birth_year: number | null;
+  hemis_student_id: string | null;
+  hemis_certificate_url: string | null;
+  hemis_verified_at: string | null;
 }
 
 export function TeamsPanel({
   teams,
   players,
+  disciplines = [],
+  locale = "ru",
   t,
 }: {
   teams: {
@@ -44,13 +53,22 @@ export function TeamsPanel({
     name: string;
     short_code: string;
     sport_slug: string;
+    sport_name_ru?: string;
+    sport_name_uz?: string;
     captain_name: string | null;
     coach_name: string | null;
   }[];
   players: PlayerRow[];
+  disciplines?: DisciplineRecord[];
+  locale?: Locale;
   t: Dictionary;
 }) {
   const router = useRouter();
+  const defaultSportSlug =
+    disciplines.find((d) => d.slug === "football")?.slug ??
+    disciplines[0]?.slug ??
+    "football";
+  const [teamSportSlug, setTeamSportSlug] = useState(defaultSportSlug);
   const [teamName, setTeamName] = useState("");
   const [shortCode, setShortCode] = useState("");
   const [captainName, setCaptainName] = useState("");
@@ -60,12 +78,16 @@ export function TeamsPanel({
   const [position, setPosition] = useState<PlayerPosition>("MIDFIELDER");
   const [jerseyNumber, setJerseyNumber] = useState("");
   const [birthYear, setBirthYear] = useState("");
+  const [hemisStudentId, setHemisStudentId] = useState("");
+  const [hemisCertificateUrl, setHemisCertificateUrl] = useState("");
 
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
   const [editFullName, setEditFullName] = useState("");
   const [editPosition, setEditPosition] = useState<PlayerPosition>("MIDFIELDER");
   const [editJersey, setEditJersey] = useState("");
   const [editBirthYear, setEditBirthYear] = useState("");
+  const [editHemisStudentId, setEditHemisStudentId] = useState("");
+  const [editHemisCertificateUrl, setEditHemisCertificateUrl] = useState("");
 
   const [archiveTarget, setArchiveTarget] = useState<PlayerRow | null>(null);
 
@@ -83,7 +105,7 @@ export function TeamsPanel({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          sportSlug: "football",
+          sportSlug: teamSportSlug || "football",
           name: teamName,
           shortCode,
           captainName,
@@ -129,16 +151,22 @@ export function TeamsPanel({
           position,
           jerseyNumber: jerseyNumber ? Number(jerseyNumber) : null,
           birthYear: birthYear ? Number(birthYear) : null,
+          hemisStudentId: hemisStudentId.trim() || null,
+          hemisCertificateUrl: hemisCertificateUrl.trim() || null,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(
+          data.details?.[0]?.message || data.error || t.common.actionFailed
+        );
         return;
       }
       setPlayerName("");
       setJerseyNumber("");
       setBirthYear("");
+      setHemisStudentId("");
+      setHemisCertificateUrl("");
       setNotice(t.dashboard.playerAdded);
       router.refresh();
     } catch {
@@ -154,8 +182,14 @@ export function TeamsPanel({
     setEditingPlayerId(player.id);
     setEditFullName(player.full_name);
     setEditPosition(player.position);
-    setEditJersey(player.jersey_number != null ? String(player.jersey_number) : "");
-    setEditBirthYear(player.birth_year != null ? String(player.birth_year) : "");
+    setEditJersey(
+      player.jersey_number != null ? String(player.jersey_number) : ""
+    );
+    setEditBirthYear(
+      player.birth_year != null ? String(player.birth_year) : ""
+    );
+    setEditHemisStudentId(player.hemis_student_id ?? "");
+    setEditHemisCertificateUrl(player.hemis_certificate_url ?? "");
   }
 
   async function handleSavePlayer(playerId: string) {
@@ -171,11 +205,15 @@ export function TeamsPanel({
           position: editPosition,
           jerseyNumber: editJersey.trim() ? Number(editJersey) : null,
           birthYear: editBirthYear.trim() ? Number(editBirthYear) : null,
+          hemisStudentId: editHemisStudentId.trim() || null,
+          hemisCertificateUrl: editHemisCertificateUrl.trim() || null,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(
+          data.details?.[0]?.message || data.error || t.common.actionFailed
+        );
         return;
       }
       setEditingPlayerId(null);
@@ -243,6 +281,27 @@ export function TeamsPanel({
           <h2 className="font-display text-xl font-bold text-foreground">
             {t.dashboard.createTeamTitle}
           </h2>
+          {disciplines.length > 0 ? (
+            <Field
+              label={t.marra.ops.hemis.disciplineLabel}
+              htmlFor="team-discipline"
+              required
+            >
+              <Select
+                id="team-discipline"
+                value={teamSportSlug}
+                onChange={(e) => setTeamSportSlug(e.target.value)}
+                required
+              >
+                {disciplines.map((d) => (
+                  <option key={d.id} value={d.slug}>
+                    {locale === "uz" ? d.nameUz : d.nameRu} (
+                    {t.marra.categories[d.category]})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
           <Field label={t.dashboard.teamNameLabel} htmlFor="team-name" required>
             <Input
               id="team-name"
@@ -252,7 +311,11 @@ export function TeamsPanel({
             />
           </Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label={t.dashboard.teamCodeLabel} htmlFor="team-code" required>
+            <Field
+              label={t.dashboard.teamCodeLabel}
+              htmlFor="team-code"
+              required
+            >
               <Input
                 id="team-code"
                 required
@@ -299,7 +362,11 @@ export function TeamsPanel({
               )}
             </Select>
           </Field>
-          <Field label={t.dashboard.playerFullNameLabel} htmlFor="player-name" required>
+          <Field
+            label={t.dashboard.playerFullNameLabel}
+            htmlFor="player-name"
+            required
+          >
             <Input
               id="player-name"
               required
@@ -349,13 +416,44 @@ export function TeamsPanel({
                 type="number"
                 min={1950}
                 max={2012}
-                placeholder="1995"
+                placeholder="2004"
                 value={birthYear}
                 onChange={(e) => setBirthYear(e.target.value)}
               />
             </Field>
           </div>
-          <Button type="submit" variant="secondary" disabled={busy || teams.length === 0}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field
+              label={t.marra.ops.hemis.idLabel}
+              htmlFor="player-hemis-id"
+            >
+              <Input
+                id="player-hemis-id"
+                maxLength={64}
+                placeholder={t.marra.ops.hemis.idPlaceholder}
+                value={hemisStudentId}
+                onChange={(e) => setHemisStudentId(e.target.value)}
+              />
+            </Field>
+            <Field
+              label={t.marra.ops.hemis.urlLabel}
+              htmlFor="player-hemis-url"
+            >
+              <Input
+                id="player-hemis-url"
+                type="url"
+                maxLength={500}
+                placeholder={t.marra.ops.hemis.urlPlaceholder}
+                value={hemisCertificateUrl}
+                onChange={(e) => setHemisCertificateUrl(e.target.value)}
+              />
+            </Field>
+          </div>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={busy || teams.length === 0}
+          >
             {t.common.create}
           </Button>
         </form>
@@ -381,10 +479,13 @@ export function TeamsPanel({
                 <tr>
                   <DataTh className="w-12 sm:w-20">#</DataTh>
                   <DataTh>{t.dashboard.fullNameCol}</DataTh>
-                  <DataTh className="hidden sm:table-cell">{t.nav.teams}</DataTh>
+                  <DataTh className="hidden sm:table-cell">
+                    {t.nav.teams}
+                  </DataTh>
                   <DataTh className="hidden md:table-cell">
                     {t.dashboard.positionLabel}
                   </DataTh>
+                  <DataTh>{t.marra.ops.hemis.colHeader}</DataTh>
                   <DataTh align="right">{t.common.actions}</DataTh>
                 </tr>
               </thead>
@@ -392,8 +493,15 @@ export function TeamsPanel({
                 {players.map((p) => {
                   const isEditing = editingPlayerId === p.id;
                   const teamLabel = p.primary_team_id
-                    ? teamNameById.get(p.primary_team_id) ?? "-"
+                    ? (teamNameById.get(p.primary_team_id) ?? "-")
                     : "-";
+                  const hasSafeCertUrl = Boolean(
+                    p.hemis_certificate_url &&
+                      isSafeHttpsUrl(p.hemis_certificate_url)
+                  );
+                  const hasHemisData = Boolean(
+                    p.hemis_student_id || p.hemis_certificate_url
+                  );
 
                   return (
                     <tr key={p.id} className="bsl-row-interactive">
@@ -409,28 +517,34 @@ export function TeamsPanel({
                             className="w-16 sm:w-20"
                           />
                         ) : (
-                          p.jersey_number ?? "-"
+                          (p.jersey_number ?? "-")
                         )}
                       </DataTd>
                       <DataTd className="font-medium text-foreground">
                         {isEditing ? (
-                          <div className="flex flex-col gap-2 sm:flex-row">
-                            <Input
-                              aria-label="Player full name"
-                              value={editFullName}
-                              onChange={(e) => setEditFullName(e.target.value)}
-                              className="min-w-[160px] sm:min-w-[180px]"
-                            />
-                            <Input
-                              aria-label="Birth year"
-                              type="number"
-                              min={1950}
-                              max={2012}
-                              placeholder="1995"
-                              value={editBirthYear}
-                              onChange={(e) => setEditBirthYear(e.target.value)}
-                              className="w-24"
-                            />
+                          <div className="flex flex-col gap-2">
+                            <div className="flex flex-col gap-2 sm:flex-row">
+                              <Input
+                                aria-label="Player full name"
+                                value={editFullName}
+                                onChange={(e) =>
+                                  setEditFullName(e.target.value)
+                                }
+                                className="min-w-[160px] sm:min-w-[180px]"
+                              />
+                              <Input
+                                aria-label="Birth year"
+                                type="number"
+                                min={1950}
+                                max={2012}
+                                placeholder="2004"
+                                value={editBirthYear}
+                                onChange={(e) =>
+                                  setEditBirthYear(e.target.value)
+                                }
+                                className="w-24"
+                              />
+                            </div>
                           </div>
                         ) : (
                           <div className="flex flex-col gap-0.5">
@@ -473,6 +587,73 @@ export function TeamsPanel({
                           </Select>
                         ) : (
                           t.positions[p.position]
+                        )}
+                      </DataTd>
+                      <DataTd>
+                        {isEditing ? (
+                          <div className="flex min-w-[200px] flex-col gap-1.5">
+                            <Input
+                              aria-label={t.marra.ops.hemis.idLabel}
+                              placeholder={t.marra.ops.hemis.idPlaceholder}
+                              value={editHemisStudentId}
+                              onChange={(e) =>
+                                setEditHemisStudentId(e.target.value)
+                              }
+                            />
+                            <Input
+                              aria-label={t.marra.ops.hemis.urlLabel}
+                              type="url"
+                              placeholder={t.marra.ops.hemis.urlPlaceholder}
+                              value={editHemisCertificateUrl}
+                              onChange={(e) =>
+                                setEditHemisCertificateUrl(e.target.value)
+                              }
+                            />
+                            <span className="text-[11px] text-subtle-foreground">
+                              {t.marra.ops.hemis.urlHint}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-start gap-1">
+                            {p.hemis_verified_at ? (
+                              <Badge variant="success">
+                                <ShieldCheck
+                                  className="mr-1 size-3"
+                                  aria-hidden="true"
+                                />
+                                {t.marra.ops.hemis.verified}
+                              </Badge>
+                            ) : hasHemisData ? (
+                              <Badge variant="warning">
+                                {t.marra.ops.hemis.pending}
+                              </Badge>
+                            ) : (
+                              <Badge variant="neutral">
+                                {t.marra.ops.hemis.notProvided}
+                              </Badge>
+                            )}
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
+                              {p.hemis_student_id ? (
+                                <span className="tabular-nums-mono">
+                                  ID: {p.hemis_student_id}
+                                </span>
+                              ) : null}
+                              {hasSafeCertUrl ? (
+                                <a
+                                  href={p.hemis_certificate_url!}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                >
+                                  <span>{t.marra.ops.hemis.openCert}</span>
+                                  <ExternalLink
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
+                                </a>
+                              ) : null}
+                            </div>
+                          </div>
                         )}
                       </DataTd>
                       <DataTd align="right">

@@ -29,8 +29,8 @@ export async function POST(request: Request) {
 
     const input = createInvitationSchema.parse(await readBoundedJson(request));
 
-    if (input.roleCode === "BANK_MANAGER" && !input.bankId) {
-      throw new HttpError("BANK_MANAGER invitation requires bankId", 400);
+    if (input.roleCode === "ORG_MANAGER" && !input.bankId) {
+      throw new HttpError("ORG_MANAGER invitation requires organizationId/bankId", 400);
     }
 
     const rawToken = generateSecureToken(24);
@@ -55,16 +55,36 @@ export async function POST(request: Request) {
 
       let bankName: string | null = null;
       if (input.bankId) {
-        const bankRes = await tx.query<{ id: string; name: string }>(
-          "SELECT id, name FROM banks WHERE id = $1 LIMIT 1",
-          [input.bankId]
-        );
-        if (!bankRes.rows[0]) throw new HttpError("Target bank not found", 404);
-        bankName = bankRes.rows[0].name;
+        const bankRes = await tx.query<{
+          id: string;
+          name: string;
+          status: string;
+        }>("SELECT id, name, status FROM organizations WHERE id = $1 LIMIT 1", [
+          input.bankId,
+        ]);
+        const bank = bankRes.rows[0];
+        if (!bank) throw new HttpError("Target organization not found", 404);
+        if (input.roleCode === "ORG_MANAGER" && bank.status !== "VERIFIED") {
+          throw new HttpError(
+            "Cannot issue ORG_MANAGER invitation for an unverified or suspended organization",
+            409
+          );
+        }
+        bankName = bank.name;
       }
 
+      // Expire any prior unaccepted invitations for the same email before issuing a fresh link
+      await tx.query(
+        `UPDATE invitations
+         SET expires_at = NOW()
+         WHERE LOWER(email) = LOWER($1)
+           AND accepted_at IS NULL
+           AND expires_at > NOW()`,
+        [input.email]
+      );
+
       const inserted = await tx.query<{ id: string }>(
-        `INSERT INTO invitations (email, full_name, role_id, bank_id, token_hash, invited_by, expires_at)
+        `INSERT INTO invitations (email, full_name, role_id, organization_id, token_hash, invited_by, expires_at)
          VALUES (LOWER($1), $2, $3, $4, $5, $6, $7)
          RETURNING id`,
         [
@@ -126,15 +146,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const allowDevInvitePath =
+      !isSmtpTransportEnabled() &&
+      (process.env.NODE_ENV !== "production" ||
+        process.env.BSL_DEMO_MODE === "true");
+
     return NextResponse.json(
       {
         id: created.id,
         expiresAt: expiresAt.toISOString(),
         deliveryTransport: delivery.transport,
-        // Expose one-time invite path only when using local dev sink (never leak token when SMTP is live)
-        ...(isSmtpTransportEnabled()
-          ? {}
-          : { invitePath: `/invite/${rawToken}` }),
+        // Expose one-time invite path ONLY in non-production / explicit demo mode when using local sink
+        ...(allowDevInvitePath ? { invitePath: `/invite/${rawToken}` } : {}),
       },
       {
         status: 201,

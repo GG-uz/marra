@@ -35,18 +35,18 @@ export function SiteFooter({
             </h2>
             <ul className="flex flex-col gap-2 text-[15px] text-muted-foreground">
               <li>
+                <Link href="/rankings" className="hover:text-foreground">
+                  {t.nav.rankings}
+                </Link>
+              </li>
+              <li>
                 <Link href="/tournaments" className="hover:text-foreground">
                   {t.nav.tournaments}
                 </Link>
               </li>
               <li>
-                <Link href="/banks" className="hover:text-foreground">
-                  {t.nav.banks}
-                </Link>
-              </li>
-              <li>
-                <Link href="/rankings" className="hover:text-foreground">
-                  {t.nav.rankings}
+                <Link href="/organizations" className="hover:text-foreground">
+                  {t.nav.organizations}
                 </Link>
               </li>
               <li>

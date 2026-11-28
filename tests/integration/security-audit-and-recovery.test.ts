@@ -186,7 +186,7 @@ describe("Mission 13 — Migration Upgrade (0001-0004 -> 0005), Concurrency, SMT
     const rolesRes = await query<{ id: string; code: string }>("SELECT id, code FROM roles");
     const roleMap = new Map(rolesRes.rows.map((r) => [r.code, r.id]));
     const footballId = (
-      await query<{ id: string }>("SELECT id FROM sports WHERE slug = 'football'")
+      await query<{ id: string }>("SELECT id FROM disciplines WHERE slug = 'football'")
     ).rows[0]!.id;
 
     const orgId = (
@@ -233,26 +233,26 @@ describe("Mission 13 — Migration Upgrade (0001-0004 -> 0005), Concurrency, SMT
     // 3. Concurrent tournament completion: exactly 1 succeeds, 0 duplicate awards
     const bank1 = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status)
+        `INSERT INTO organizations (name, short_name, slug, city, status)
          VALUES ('Conc Bank 1', 'CB1', 'conc-bank-1', 'Tashkent', 'VERIFIED') RETURNING id`
       )
     ).rows[0]!.id;
     const bank2 = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status)
+        `INSERT INTO organizations (name, short_name, slug, city, status)
          VALUES ('Conc Bank 2', 'CB2', 'conc-bank-2', 'Tashkent', 'VERIFIED') RETURNING id`
       )
     ).rows[0]!.id;
     const team1 = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code)
          VALUES ($1, $2, 'CB1 FC', 'CB1') RETURNING id`,
         [bank1, footballId]
       )
     ).rows[0]!.id;
     const team2 = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code)
          VALUES ($1, $2, 'CB2 FC', 'CB2') RETURNING id`,
         [bank2, footballId]
       )
@@ -265,21 +265,21 @@ describe("Mission 13 — Migration Upgrade (0001-0004 -> 0005), Concurrency, SMT
     ).rows[0]!.id;
     const trnId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status, max_teams, min_roster_size, max_roster_size)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status, max_teams, min_roster_size, max_roster_size)
          VALUES ($1, $2, $3, 'Concurrency Cup', 'conc-cup', 'KNOCKOUT', 'ACTIVE', 4, 1, 22) RETURNING id`,
         [seasonId, footballId, orgId]
       )
     ).rows[0]!.id;
     await query(
-      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
        VALUES ($1, $2, $3, $4, 'APPROVED'), ($1, $5, $6, $4, 'APPROVED')`,
       [trnId, team1, bank1, orgId, team2, bank2]
     );
     const finalId = (
       await query<{ id: string }>(
-        `INSERT INTO matches (tournament_id, stage, round_name, match_number, home_team_id, away_team_id, status)
-         VALUES ($1, 'FINAL', 'Final', 1, $2, $3, 'SCHEDULED') RETURNING id`,
-        [trnId, team1, team2]
+        `INSERT INTO matches (tournament_id, discipline_id, season_id, stage, round_name, match_number, home_team_id, away_team_id, status)
+         VALUES ($1, $2, $3, 'FINAL', 'Final', 1, $4, $5, 'SCHEDULED') RETURNING id`,
+        [trnId, footballId, seasonId, team1, team2]
       )
     ).rows[0]!.id;
     await confirmMatchResultTx({

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
-import { hashPassword } from "@/lib/auth/password";
+import { hashPasswordAsync } from "@/lib/auth/password";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { writeAuditLog } from "@/lib/security/audit";
 import { bankApplicationSchema } from "@/lib/validation/schemas";
@@ -12,6 +12,9 @@ import {
   readBoundedJson,
 } from "@/lib/http";
 import { slugify } from "@/lib/format";
+
+const UNIFORM_EMAIL_CONFLICT_MESSAGE =
+  "An organization application or account with this email already exists.";
 
 export async function POST(request: Request) {
   try {
@@ -26,33 +29,46 @@ export async function POST(request: Request) {
     }
 
     const input = bankApplicationSchema.parse(await readBoundedJson(request));
+    const normalizedEmail = input.applicantEmail.toLowerCase();
+
+    // Pre-check email availability BEFORE running scrypt KDF to prevent CPU exhaustion on duplicates,
+    // returning a uniform 409 message across both existing users and pending applications (anti-enumeration).
+    const emailUnavailable = await withTenantTransaction(null, async (tx) => {
+      const checkRes = await tx.query<{ unavailable: boolean }>(
+        "SELECT public.bsl_email_unavailable_for_application($1) AS unavailable",
+        [normalizedEmail]
+      );
+      return Boolean(checkRes.rows[0]?.unavailable);
+    });
+
+    if (emailUnavailable) {
+      throw new HttpError(UNIFORM_EMAIL_CONFLICT_MESSAGE, 409);
+    }
 
     const bankSlug = slugify(input.bankName) || `bank-${Date.now().toString(36)}`;
-    const passwordHash = hashPassword(input.password);
+    const passwordHash = await hashPasswordAsync(input.password);
     const applicationId = crypto.randomUUID();
 
     await withTenantTransaction(null, async (tx) => {
-      const existingUser = await tx.query<{ id: string }>(
-        "SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
-        [input.applicantEmail]
+      const recheckRes = await tx.query<{ unavailable: boolean }>(
+        "SELECT public.bsl_email_unavailable_for_application($1) AS unavailable",
+        [normalizedEmail]
       );
-      if (existingUser.rows.length > 0) {
-        throw new HttpError(
-          "An account with this email already exists. Please sign in instead.",
-          409
-        );
+      if (recheckRes.rows[0]?.unavailable) {
+        throw new HttpError(UNIFORM_EMAIL_CONFLICT_MESSAGE, 409);
       }
 
       // Note: Do NOT use RETURNING here — under RLS (`bsl_app_runtime`), GUEST can INSERT PENDING
-      // rows into bank_applications, while SELECT is strictly SUPER_ADMIN-only.
+      // rows into organization_applications, while SELECT is strictly SUPER_ADMIN-only.
       await tx.query(
-        `INSERT INTO bank_applications (
-           id, bank_name, short_name, bank_slug, license_number, city, website_url, description,
+        `INSERT INTO organization_applications (
+           id, organization_type, bank_name, short_name, bank_slug, license_number, city, website_url, description,
            applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, LOWER($10), $11, $12, $13, 'PENDING')`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, LOWER($11), $12, $13, $14, 'PENDING')`,
         [
           applicationId,
+          input.organizationType,
           input.bankName,
           input.shortName,
           bankSlug,
@@ -61,7 +77,7 @@ export async function POST(request: Request) {
           input.websiteUrl || null,
           input.description || "",
           input.applicantName,
-          input.applicantEmail,
+          normalizedEmail,
           input.applicantPhone,
           input.applicantTitle,
           passwordHash,
@@ -76,9 +92,10 @@ export async function POST(request: Request) {
           entityType: "bank_application",
           entityId: applicationId,
           after: {
+            organizationType: input.organizationType,
             bankName: input.bankName,
             city: input.city,
-            applicantEmail: input.applicantEmail.toLowerCase(),
+            applicantEmail: normalizedEmail,
           },
           ipAddress: ip,
         },
@@ -87,7 +104,11 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(
-      { id: applicationId, status: "PENDING" },
+      {
+        id: applicationId,
+        status: "PENDING",
+        organizationType: input.organizationType,
+      },
       { status: 201 }
     );
   } catch (error) {
@@ -96,12 +117,7 @@ export async function POST(request: Request) {
       pgErr?.code === "23505" &&
       pgErr?.constraint === "bank_applications_pending_email_unique_idx"
     ) {
-      return handleApiError(
-        new HttpError(
-          "A pending bank verification application with this email already exists.",
-          409
-        )
-      );
+      return handleApiError(new HttpError(UNIFORM_EMAIL_CONFLICT_MESSAGE, 409));
     }
     return handleApiError(error);
   }

@@ -7,23 +7,39 @@ import {
   ArrowUpRight,
   Calendar,
   ClipboardCheck,
+  ExternalLink,
   Layers,
+  ShieldCheck,
   Trophy,
 } from "lucide-react";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type {
+  DisciplineRecord,
   MatchStage,
   MatchSummary,
   PlayerPosition,
+  ScoringMode,
   TournamentFormat,
   TournamentStatus,
+  TournamentTier,
 } from "@/types/domain";
 import type {
+  ActiveVerifiedTeamOption,
   GroupWithStandings,
   SeasonRecord,
+  StandaloneMatchItem,
   TournamentListItem,
   VenueRecord,
 } from "@/lib/db/queries";
+import { isSafeHttpsUrl } from "@/lib/validation/schemas";
+import {
+  AcademicPlacementsPanel,
+  buildMatchConfirmFeedback,
+  formatTierPreset,
+  StandaloneMatchesPanel,
+  type MatchConfirmFeedback,
+} from "@/components/organizer/marra-organizer-panels";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -58,7 +74,15 @@ interface SelectedTournamentPayload {
   matches: MatchSummary[];
   teamPlayers?: Record<
     string,
-    { id: string; fullName: string; jerseyNumber: number | null; position: string }[]
+    {
+      id: string;
+      fullName: string;
+      jerseyNumber: number | null;
+      position: string;
+      hemisStudentId: string | null;
+      hemisCertificateUrl: string | null;
+      hemisVerifiedAt: string | null;
+    }[]
   >;
 }
 
@@ -85,12 +109,22 @@ export function OrganizerConsole({
   selectedDetail,
   seasons,
   venues,
+  disciplines = [],
+  standaloneMatches = [],
+  verifiedTeams = [],
+  verifiedOrgs = [],
+  locale = "ru",
   t,
 }: {
   tournaments: TournamentListItem[];
   selectedDetail: SelectedTournamentPayload | null;
   seasons: SeasonRecord[];
   venues: VenueRecord[];
+  disciplines?: DisciplineRecord[];
+  standaloneMatches?: StandaloneMatchItem[];
+  verifiedTeams?: ActiveVerifiedTeamOption[];
+  verifiedOrgs?: { id: string; name: string; shortName: string }[];
+  locale?: Locale;
   t: Dictionary;
 }) {
   const router = useRouter();
@@ -99,8 +133,18 @@ export function OrganizerConsole({
   const [busy, setBusy] = useState(false);
 
   // Create tournament state
+  const defaultDiscipline =
+    disciplines.find((d) => d.slug === "football") ?? disciplines[0] ?? null;
   const [newName, setNewName] = useState("");
   const [seasonId, setSeasonId] = useState(seasons[0]?.id ?? "");
+  const [sportSlug, setSportSlug] = useState(
+    defaultDiscipline?.slug ?? "football"
+  );
+  const [scoringMode, setScoringMode] = useState<ScoringMode>(
+    defaultDiscipline?.defaultScoringMode ?? "ELO"
+  );
+  const [tier, setTier] = useState<TournamentTier>("LOCAL");
+  const [isRated, setIsRated] = useState(true);
   const [format, setFormat] = useState<TournamentFormat>("GROUP_AND_KNOCKOUT");
   const [maxTeams, setMaxTeams] = useState("16");
   const [minRoster, setMinRoster] = useState("5");
@@ -109,6 +153,11 @@ export function OrganizerConsole({
   const [endsAtLocal, setEndsAtLocal] = useState("");
   const [rulesRu, setRulesRu] = useState("");
   const [rulesUz, setRulesUz] = useState("");
+
+  // Per-match ELO / anti-farm feedback banners for tournament matches
+  const [matchFeedback, setMatchFeedback] = useState<
+    Record<string, MatchConfirmFeedback>
+  >({});
 
   // Edit selected tournament state (component is keyed by selectedDetail?.tournament.id)
   const [editName, setEditName] = useState(selectedDetail?.tournament.name ?? "");
@@ -234,9 +283,12 @@ export function OrganizerConsole({
       "POST",
       {
         seasonId,
-        sportSlug: "football",
+        sportSlug: sportSlug || "football",
         name: newName,
         format,
+        scoringMode,
+        tier,
+        isRated,
         status: "REGISTRATION_OPEN",
         maxTeams: Number(maxTeams),
         minRosterSize: Number(minRoster),
@@ -486,7 +538,10 @@ export function OrganizerConsole({
                         {trn.name}
                       </span>
                       <span className="text-xs text-subtle-foreground sm:text-sm">
-                        {trn.seasonName} · {t.tournamentFormat[trn.format]}
+                        {trn.seasonName} ·{" "}
+                        {locale === "uz" ? trn.sportNameUz : trn.sportNameRu} ·{" "}
+                        {t.marra.scoringModes[trn.scoringMode]} ·{" "}
+                        {t.marra.tiers[trn.tier]}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -531,19 +586,117 @@ export function OrganizerConsole({
                 ))}
               </Select>
             </Field>
-            <Field label={t.tournamentsPage.formatLabel} htmlFor="org-format">
-              <Select
-                id="org-format"
-                value={format}
-                onChange={(e) => setFormat(e.target.value as TournamentFormat)}
+            {disciplines.length > 0 ? (
+              <Field
+                label={t.marra.ops.organizer.disciplineLabel}
+                htmlFor="org-discipline"
+                required
               >
-                <option value="GROUP_AND_KNOCKOUT">
-                  {t.tournamentFormat.GROUP_AND_KNOCKOUT}
-                </option>
-                <option value="LEAGUE">{t.tournamentFormat.LEAGUE}</option>
-                <option value="KNOCKOUT">{t.tournamentFormat.KNOCKOUT}</option>
+                <Select
+                  id="org-discipline"
+                  value={sportSlug}
+                  onChange={(e) => {
+                    const nextSlug = e.target.value;
+                    setSportSlug(nextSlug);
+                    const matched = disciplines.find(
+                      (d) => d.slug === nextSlug
+                    );
+                    if (matched) {
+                      setScoringMode(matched.defaultScoringMode);
+                    }
+                  }}
+                >
+                  {disciplines.map((d) => (
+                    <option key={d.id} value={d.slug}>
+                      {locale === "uz" ? d.nameUz : d.nameRu} (
+                      {t.marra.categories[d.category]})
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            ) : (
+              <Field label={t.tournamentsPage.formatLabel} htmlFor="org-format">
+                <Select
+                  id="org-format"
+                  value={format}
+                  onChange={(e) =>
+                    setFormat(e.target.value as TournamentFormat)
+                  }
+                >
+                  <option value="GROUP_AND_KNOCKOUT">
+                    {t.tournamentFormat.GROUP_AND_KNOCKOUT}
+                  </option>
+                  <option value="LEAGUE">{t.tournamentFormat.LEAGUE}</option>
+                  <option value="KNOCKOUT">
+                    {t.tournamentFormat.KNOCKOUT}
+                  </option>
+                </Select>
+              </Field>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Field
+              label={t.marra.ops.organizer.scoringModeLabel}
+              htmlFor="org-scoring-mode"
+            >
+              <Select
+                id="org-scoring-mode"
+                value={scoringMode}
+                onChange={(e) => setScoringMode(e.target.value as ScoringMode)}
+              >
+                <option value="ELO">{t.marra.scoringModes.ELO}</option>
+                <option value="NON_ELO">{t.marra.scoringModes.NON_ELO}</option>
               </Select>
             </Field>
+            <Field label={t.marra.ops.organizer.tierLabel} htmlFor="org-tier">
+              <Select
+                id="org-tier"
+                value={tier}
+                onChange={(e) => setTier(e.target.value as TournamentTier)}
+              >
+                <option value="LOCAL">{t.marra.tiers.LOCAL}</option>
+                <option value="CITY">{t.marra.tiers.CITY}</option>
+                <option value="NATIONAL">{t.marra.tiers.NATIONAL}</option>
+              </Select>
+            </Field>
+            {disciplines.length > 0 ? (
+              <Field label={t.tournamentsPage.formatLabel} htmlFor="org-format">
+                <Select
+                  id="org-format"
+                  value={format}
+                  onChange={(e) =>
+                    setFormat(e.target.value as TournamentFormat)
+                  }
+                >
+                  <option value="GROUP_AND_KNOCKOUT">
+                    {t.tournamentFormat.GROUP_AND_KNOCKOUT}
+                  </option>
+                  <option value="LEAGUE">{t.tournamentFormat.LEAGUE}</option>
+                  <option value="KNOCKOUT">
+                    {t.tournamentFormat.KNOCKOUT}
+                  </option>
+                </Select>
+              </Field>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-raised px-3.5 py-2.5 text-xs">
+            <span className="text-muted-foreground">
+              {t.marra.ops.organizer.tierPresetPrefix}{" "}
+              <strong className="tabular-nums-mono text-foreground">
+                {formatTierPreset(tier)}
+              </strong>
+            </span>
+            <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-foreground">
+              <input
+                type="checkbox"
+                checked={isRated}
+                onChange={(e) => setIsRated(e.target.checked)}
+                className="size-4 rounded border-border accent-[var(--color-accent)]"
+              />
+              <span>{t.marra.ops.organizer.isRatedLabel}</span>
+            </label>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label={t.organizer.maxTeamsLabel} htmlFor="org-max-teams">
@@ -1045,46 +1198,123 @@ export function OrganizerConsole({
                           </p>
                         ) : (
                           <ul className="mt-3 flex flex-col divide-y divide-border/60 border-t border-border pt-2">
-                            {roster.map((player) => (
-                              <li
-                                key={player.id}
-                                className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
-                              >
-                                <span className="text-foreground">
-                                  <span className="tabular-nums-mono mr-2 text-subtle-foreground">
-                                    {player.jerseyNumber != null
-                                      ? `#${player.jerseyNumber}`
-                                      : "—"}
-                                  </span>
-                                  <span className="font-medium">
-                                    {player.fullName}
-                                  </span>
-                                  <span className="ml-2 text-xs text-subtle-foreground">
-                                    {t.positions[
-                                      player.position as PlayerPosition
-                                    ] ?? player.position}
-                                  </span>
-                                </span>
-                                {!isTournamentClosed ? (
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      setConfirmAction({
-                                        type: "REMOVE_PARTICIPANT",
-                                        entryId: entry.id,
-                                        playerId: player.id,
-                                        playerName: player.fullName,
-                                        teamName: entry.teamName,
-                                      })
-                                    }
-                                  >
-                                    {t.organizer.removeFromRoster}
-                                  </Button>
-                                ) : null}
-                              </li>
-                            ))}
+                            {roster.map((player) => {
+                              const hasSafeCert = Boolean(
+                                player.hemisCertificateUrl &&
+                                  isSafeHttpsUrl(player.hemisCertificateUrl)
+                              );
+                              const hasHemisData = Boolean(
+                                player.hemisStudentId ||
+                                  player.hemisCertificateUrl
+                              );
+                              return (
+                                <li
+                                  key={player.id}
+                                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                                >
+                                  <div className="flex flex-wrap items-center gap-2 text-foreground">
+                                    <span className="tabular-nums-mono text-subtle-foreground">
+                                      {player.jerseyNumber != null
+                                        ? `#${player.jerseyNumber}`
+                                        : "—"}
+                                    </span>
+                                    <span className="font-medium">
+                                      {player.fullName}
+                                    </span>
+                                    <span className="text-xs text-subtle-foreground">
+                                      {t.positions[
+                                        player.position as PlayerPosition
+                                      ] ?? player.position}
+                                    </span>
+                                    {player.hemisVerifiedAt ? (
+                                      <Badge variant="success">
+                                        <ShieldCheck
+                                          className="mr-1 size-3"
+                                          aria-hidden="true"
+                                        />
+                                        {t.marra.ops.hemis.verified}
+                                      </Badge>
+                                    ) : hasHemisData ? (
+                                      <Badge variant="warning">
+                                        {t.marra.ops.hemis.pending}
+                                      </Badge>
+                                    ) : (
+                                      <Badge variant="neutral">
+                                        {t.marra.ops.hemis.notProvided}
+                                      </Badge>
+                                    )}
+                                    {player.hemisStudentId ? (
+                                      <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                                        HEMIS: {player.hemisStudentId}
+                                      </span>
+                                    ) : null}
+                                    {hasSafeCert ? (
+                                      <a
+                                        href={player.hemisCertificateUrl!}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                                      >
+                                        <span>
+                                          {t.marra.ops.hemis.openCert}
+                                        </span>
+                                        <ExternalLink
+                                          className="size-3"
+                                          aria-hidden="true"
+                                        />
+                                      </a>
+                                    ) : null}
+                                  </div>
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {hasHemisData || player.hemisVerifiedAt ? (
+                                      <Button
+                                        size="sm"
+                                        variant={
+                                          player.hemisVerifiedAt
+                                            ? "ghost"
+                                            : "secondary"
+                                        }
+                                        disabled={busy}
+                                        onClick={() =>
+                                          apiCall(
+                                            `/api/players/${player.id}/verify-hemis`,
+                                            "POST",
+                                            {
+                                              verified: !player.hemisVerifiedAt,
+                                            },
+                                            player.hemisVerifiedAt
+                                              ? t.marra.ops.hemis.revokedNotice
+                                              : t.marra.ops.hemis.verifiedNotice
+                                          )
+                                        }
+                                      >
+                                        {player.hemisVerifiedAt
+                                          ? t.marra.ops.hemis.revokeAction
+                                          : t.marra.ops.hemis.verifyAction}
+                                      </Button>
+                                    ) : null}
+                                    {!isTournamentClosed ? (
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        disabled={busy}
+                                        onClick={() =>
+                                          setConfirmAction({
+                                            type: "REMOVE_PARTICIPANT",
+                                            entryId: entry.id,
+                                            playerId: player.id,
+                                            playerName: player.fullName,
+                                            teamName: entry.teamName,
+                                          })
+                                        }
+                                      >
+                                        {t.organizer.removeFromRoster}
+                                      </Button>
+                                    ) : null}
+                                  </div>
+                                </li>
+                              );
+                            })}
                           </ul>
                         )}
                       </details>
@@ -1093,6 +1323,28 @@ export function OrganizerConsole({
               </div>
             ) : null}
           </section>
+
+          {/* Academic / Non-ELO Placements Submission */}
+          {!isTournamentClosed &&
+          (selectedDetail.tournament.disciplineCategory === "ACADEMICS" ||
+            selectedDetail.tournament.scoringMode === "NON_ELO") ? (
+            <AcademicPlacementsPanel
+              tournamentId={selectedDetail.tournament.id}
+              disciplineId={selectedDetail.tournament.sportId}
+              tier={selectedDetail.tournament.tier}
+              verifiedOrgs={verifiedOrgs}
+              verifiedTeams={verifiedTeams}
+              t={t}
+              onSuccess={(msg) => {
+                setError(null);
+                setNotice(msg);
+              }}
+              onError={(msg) => {
+                setNotice(null);
+                setError(msg);
+              }}
+            />
+          ) : null}
 
           {/* 2. Groups & Team Assignment */}
           <section id="org-groups" className="flex scroll-mt-24 flex-col gap-6">
@@ -1744,8 +1996,8 @@ export function OrganizerConsole({
                                   size="sm"
                                   variant="primary"
                                   disabled={busy}
-                                  onClick={() =>
-                                    apiCall(
+                                  onClick={async () => {
+                                    const data = await apiCall(
                                       `/api/matches/${m.id}/result`,
                                       "POST",
                                       {
@@ -1759,10 +2011,22 @@ export function OrganizerConsole({
                                           isKnockout && sc.penA !== ""
                                             ? Number(sc.penA)
                                             : null,
-                                      },
-                                      t.organizer.resultConfirmed
-                                    )
-                                  }
+                                      }
+                                    );
+                                    if (data) {
+                                      const fb = buildMatchConfirmFeedback(
+                                        data,
+                                        m.homeTeamName ?? t.organizer.homeLabel,
+                                        m.awayTeamName ?? t.organizer.awayLabel,
+                                        t
+                                      );
+                                      setMatchFeedback((prev) => ({
+                                        ...prev,
+                                        [m.id]: fb,
+                                      }));
+                                      setNotice(fb.message);
+                                    }
+                                  }}
                                 >
                                   {t.organizer.confirmResult}
                                 </Button>
@@ -1771,6 +2035,21 @@ export function OrganizerConsole({
                           </div>
                         ) : null}
                       </div>
+
+                      {matchFeedback[m.id] ? (
+                        <div
+                          role="status"
+                          className={`rounded-[var(--radius-sm)] border px-3 py-2 text-xs font-medium ${
+                            matchFeedback[m.id]!.variant === "warning"
+                              ? "border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] text-[var(--color-warning)]"
+                              : matchFeedback[m.id]!.variant === "success"
+                                ? "border-[var(--color-success)]/40 bg-[var(--color-success-bg)] text-[var(--color-success)]"
+                                : "border-border bg-surface-raised text-muted-foreground"
+                          }`}
+                        >
+                          {matchFeedback[m.id]!.message}
+                        </div>
+                      ) : null}
 
                       {!isTournamentClosed &&
                       m.homeTeamId &&
@@ -1939,6 +2218,27 @@ export function OrganizerConsole({
           </section>
         </div>
       ) : null}
+
+      {/* MARRA Standalone Matches & Accepted University Challenges */}
+      <StandaloneMatchesPanel
+        disciplines={disciplines}
+        verifiedTeams={verifiedTeams}
+        venues={venues}
+        standaloneMatches={standaloneMatches}
+        activeSeasonId={
+          seasons.find((s) => s.isActive)?.id ?? seasons[0]?.id ?? null
+        }
+        locale={locale}
+        t={t}
+        onSuccess={(msg) => {
+          setError(null);
+          setNotice(msg);
+        }}
+        onError={(msg) => {
+          setNotice(null);
+          setError(msg);
+        }}
+      />
 
       <ConfirmDialog
         open={confirmCompleteOpen}

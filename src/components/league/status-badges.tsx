@@ -1,9 +1,14 @@
+import { GraduationCap, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import type { Dictionary } from "@/i18n/ru";
 import type {
+  DisciplineCategory,
   EntryStatus,
   MatchStatus,
+  ScoringMode,
   TournamentStatus,
+  TournamentTier,
 } from "@/types/domain";
 
 export function TournamentStatusBadge({
@@ -69,4 +74,61 @@ export function EntryStatusBadge({
           : "neutral";
 
   return <Badge variant={variant}>{t.entryStatus[status]}</Badge>;
+}
+
+export function TournamentMarraBadges({
+  category,
+  scoringMode,
+  tier,
+  isRated,
+  t,
+  size = "sm",
+  className,
+}: {
+  category: DisciplineCategory;
+  scoringMode: ScoringMode;
+  tier: TournamentTier;
+  isRated: boolean;
+  t: Dictionary;
+  size?: "xs" | "sm";
+  className?: string;
+}) {
+  const pillSize =
+    size === "xs"
+      ? "px-2 py-0.5 text-[11px] leading-tight"
+      : "px-2.5 py-0.5 text-xs leading-tight";
+  const iconSize = size === "xs" ? "size-3" : "size-3.5";
+
+  const tierVariant =
+    tier === "NATIONAL" ? "warning" : tier === "CITY" ? "info" : "neutral";
+
+  return (
+    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
+      <Badge
+        variant={category === "ACADEMICS" ? "info" : "neutral"}
+        className={pillSize}
+      >
+        {category === "ACADEMICS" ? (
+          <GraduationCap className={cn(iconSize, "shrink-0")} aria-hidden="true" />
+        ) : (
+          <Trophy className={cn(iconSize, "shrink-0 text-primary")} aria-hidden="true" />
+        )}
+        <span>{t.marra.categories[category]}</span>
+      </Badge>
+
+      <Badge variant="neutral" className={cn(pillSize, "tabular-nums-mono")}>
+        {t.marra.scoringModes[scoringMode]}
+      </Badge>
+
+      <Badge variant={tierVariant} className={pillSize}>
+        {t.marra.tiers[tier]}
+      </Badge>
+
+      <Badge variant={isRated ? "success" : "neutral"} className={pillSize}>
+        {isRated
+          ? t.tournamentsPage.ratedBadge
+          : t.tournamentsPage.unratedBadge}
+      </Badge>
+    </div>
+  );
 }

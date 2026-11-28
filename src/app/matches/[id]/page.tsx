@@ -83,7 +83,7 @@ export default async function MatchDetailPage({
             </h1>
             {match.homeBankName && match.homeBankSlug ? (
               <Link
-                href={`/banks/${match.homeBankSlug}`}
+                href={`/organizations/${match.homeBankSlug}`}
                 className="text-sm text-muted-foreground hover:text-primary"
               >
                 {match.homeBankName}
@@ -115,7 +115,7 @@ export default async function MatchDetailPage({
             </p>
             {match.awayBankName && match.awayBankSlug ? (
               <Link
-                href={`/banks/${match.awayBankSlug}`}
+                href={`/organizations/${match.awayBankSlug}`}
                 className="text-sm text-muted-foreground hover:text-primary"
               >
                 {match.awayBankName}

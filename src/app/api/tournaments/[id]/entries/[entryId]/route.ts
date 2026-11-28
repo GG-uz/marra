@@ -35,19 +35,24 @@ export async function PATCH(
         id: string;
         tournament_id: string;
         team_id: string;
-        bank_id: string;
+        organization_id: string;
         status: string;
         organizer_id: string | null;
         tournament_status: string;
         tournament_archived_at: string | null;
         max_teams: number;
+        org_status: string;
+        team_is_active: boolean;
       }>(
         `SELECT te.*, t.organizer_id, t.status AS tournament_status,
-                t.archived_at AS tournament_archived_at, t.max_teams
+                t.archived_at AS tournament_archived_at, t.max_teams,
+                o.status AS org_status, tm.is_active AS team_is_active
          FROM tournament_entries te
          JOIN tournaments t ON t.id = te.tournament_id
+         JOIN organizations o ON o.id = te.organization_id
+         JOIN teams tm ON tm.id = te.team_id
          WHERE te.id = $1 AND te.tournament_id = $2
-         FOR UPDATE OF te`,
+         FOR UPDATE OF te, t`,
         [entryId, tournamentId]
       );
       const entry = entryRes.rows[0];
@@ -68,8 +73,26 @@ export async function PATCH(
           409
         );
       }
+      if (entry.status !== "PENDING") {
+        throw new HttpError(
+          `Only PENDING tournament entries can be reviewed (current status: ${entry.status})`,
+          409
+        );
+      }
 
       if (input.decision === "APPROVED") {
+        if (entry.org_status !== "VERIFIED") {
+          throw new HttpError(
+            "Cannot approve tournament entry for an unverified or suspended organization",
+            409
+          );
+        }
+        if (!entry.team_is_active) {
+          throw new HttpError(
+            "Cannot approve tournament entry for an inactive team",
+            409
+          );
+        }
         const approvedCountRes = await tx.query<{ cnt: string }>(
           "SELECT COUNT(*)::text AS cnt FROM tournament_entries WHERE tournament_id = $1 AND status = 'APPROVED' AND id <> $2",
           [tournamentId, entryId]

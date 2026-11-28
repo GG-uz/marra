@@ -7,7 +7,12 @@ import {
   assignGroupTeamSchema,
   createGroupSchema,
 } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(
   request: Request,
@@ -17,16 +22,26 @@ export async function POST(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id: tournamentId } = await context.params;
-    const input = createGroupSchema.parse(await request.json());
+    const input = createGroupSchema.parse(await readBoundedJson(request));
 
     const group = await withTenantTransaction(actor, async (tx) => {
-      const trnRes = await tx.query<{ organizer_id: string | null; status: string }>(
-        "SELECT organizer_id, status FROM tournaments WHERE id = $1 LIMIT 1",
+      const trnRes = await tx.query<{
+        organizer_id: string | null;
+        status: string;
+        archived_at: string | null;
+      }>(
+        "SELECT organizer_id, status, archived_at FROM tournaments WHERE id = $1 FOR UPDATE",
         [tournamentId]
       );
       const trn = trnRes.rows[0];
       if (!trn) throw new HttpError("Tournament not found", 404);
       assertTournamentManager(actor, trn.organizer_id);
+      if (trn.archived_at !== null) {
+        throw new HttpError(
+          "Cannot modify groups of an archived tournament until restored",
+          409
+        );
+      }
       if (trn.status === "COMPLETED" || trn.status === "CANCELLED") {
         throw new HttpError("Cannot modify groups of a closed tournament", 409);
       }
@@ -74,16 +89,26 @@ export async function PUT(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id: tournamentId } = await context.params;
-    const input = assignGroupTeamSchema.parse(await request.json());
+    const input = assignGroupTeamSchema.parse(await readBoundedJson(request));
 
     const membershipId = await withTenantTransaction(actor, async (tx) => {
-      const trnRes = await tx.query<{ organizer_id: string | null; status: string }>(
-        "SELECT organizer_id, status FROM tournaments WHERE id = $1 LIMIT 1",
+      const trnRes = await tx.query<{
+        organizer_id: string | null;
+        status: string;
+        archived_at: string | null;
+      }>(
+        "SELECT organizer_id, status, archived_at FROM tournaments WHERE id = $1 FOR UPDATE",
         [tournamentId]
       );
       const trn = trnRes.rows[0];
       if (!trn) throw new HttpError("Tournament not found", 404);
       assertTournamentManager(actor, trn.organizer_id);
+      if (trn.archived_at !== null) {
+        throw new HttpError(
+          "Cannot modify groups of an archived tournament until restored",
+          409
+        );
+      }
       if (trn.status === "COMPLETED" || trn.status === "CANCELLED") {
         throw new HttpError("Cannot modify groups of a closed tournament", 409);
       }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
 import { assertBankScope, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
-import { getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { applyTournamentSchema } from "@/lib/validation/schemas";
 import {
   assertSameOrigin,
@@ -17,7 +17,14 @@ export async function POST(
 ) {
   try {
     assertSameOrigin(request);
-    const actor = await requireRole(["BANK_MANAGER", "SUPER_ADMIN"]);
+    const actor = await requireRole(["ORG_MANAGER", "SUPER_ADMIN"]);
+    const rl = await checkRateLimitAsync(`entry-submit:${actor.id}`, 20, 60_000);
+    if (!rl.allowed) {
+      throw new HttpError(
+        `Too many tournament entry submissions. Retry in ${rl.retryAfterSeconds}s`,
+        429
+      );
+    }
     const { id: tournamentId } = await context.params;
     const input = applyTournamentSchema.parse(await readBoundedJson(request));
 
@@ -26,14 +33,14 @@ export async function POST(
     const entry = await withTenantTransaction(actor, async (tx) => {
       const trnRes = await tx.query<{
         id: string;
-        sport_id: string;
+        discipline_id: string;
         status: string;
         archived_at: string | null;
         min_roster_size: number;
         max_roster_size: number;
         max_teams: number;
       }>(
-        "SELECT id, sport_id, status, archived_at, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 LIMIT 1",
+        "SELECT id, discipline_id, status, archived_at, min_roster_size, max_roster_size, max_teams FROM tournaments WHERE id = $1 FOR UPDATE",
         [tournamentId]
       );
       const trn = trnRes.rows[0];
@@ -54,22 +61,22 @@ export async function POST(
 
       const teamRes = await tx.query<{
         id: string;
-        bank_id: string;
-        sport_id: string;
+        organization_id: string;
+        discipline_id: string;
       }>(
-        "SELECT id, bank_id, sport_id FROM teams WHERE id = $1 AND is_active = TRUE LIMIT 1",
+        "SELECT id, organization_id, discipline_id FROM teams WHERE id = $1 AND is_active = TRUE LIMIT 1",
         [input.teamId]
       );
       const team = teamRes.rows[0];
       if (!team) throw new HttpError("Team not found", 404);
 
-      assertBankScope(actor, team.bank_id);
+      assertBankScope(actor, team.organization_id);
 
-      if (team.sport_id !== trn.sport_id) {
-        throw new HttpError("Team sport does not match tournament sport", 400);
+      if (team.discipline_id !== trn.discipline_id) {
+        throw new HttpError("Team discipline does not match tournament discipline", 400);
       }
 
-      // Verify every submitted player belongs to this bank
+      // Verify every submitted player belongs to this organization
       const playersRes = await tx.query<{
         id: string;
         jersey_number: number | null;
@@ -77,12 +84,12 @@ export async function POST(
       }>(
         `SELECT id, jersey_number, position
          FROM players
-         WHERE bank_id = $1 AND is_active = TRUE AND id = ANY($2::uuid[])`,
-        [team.bank_id, uniquePlayerIds]
+         WHERE organization_id = $1 AND is_active = TRUE AND id = ANY($2::uuid[])`,
+        [team.organization_id, uniquePlayerIds]
       );
       if (playersRes.rows.length !== uniquePlayerIds.length) {
         throw new HttpError(
-          "All submitted roster players must belong to your verified bank",
+          "All submitted roster players must belong to your verified organization",
           403
         );
       }
@@ -90,7 +97,7 @@ export async function POST(
       const existingRes = await tx.query<{ id: string; status: string }>(
         `SELECT id, status FROM tournament_entries
          WHERE tournament_id = $1 AND team_id = $2
-         LIMIT 1`,
+         FOR UPDATE`,
         [tournamentId, team.id]
       );
       const existing = existingRes.rows[0];
@@ -120,17 +127,23 @@ export async function POST(
                reviewed_by = NULL,
                reviewed_at = NULL,
                updated_at = NOW()
-           WHERE id = $1
+           WHERE id = $1 AND status = 'WITHDRAWN'
            RETURNING id, status`,
           [existing.id, actor.id]
         );
+        if (reactivated.rows.length === 0) {
+          throw new HttpError(
+            "This team already has an application for this tournament",
+            409
+          );
+        }
         entryRow = reactivated.rows[0]!;
       } else {
         const inserted = await tx.query<{ id: string; status: string }>(
-          `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+          `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
            VALUES ($1, $2, $3, $4, 'PENDING')
            RETURNING id, status`,
-          [tournamentId, team.id, team.bank_id, actor.id]
+          [tournamentId, team.id, team.organization_id, actor.id]
         );
         entryRow = inserted.rows[0]!;
       }
@@ -157,7 +170,7 @@ export async function POST(
           after: {
             tournamentId,
             teamId: team.id,
-            bankId: team.bank_id,
+            organizationId: team.organization_id,
             rosterSize: playersRes.rows.length,
           },
           ipAddress: getClientIp(request),

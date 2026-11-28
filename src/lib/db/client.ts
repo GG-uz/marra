@@ -21,6 +21,7 @@ interface GlobalDbState {
   pglite?: PGlite;
   initPromise?: Promise<void>;
   pgliteDir?: string;
+  autoDropToRuntimeRole?: boolean;
 }
 
 const globalForDb = globalThis as unknown as { __bslDbState?: GlobalDbState };
@@ -104,18 +105,51 @@ function createPgliteExecutor(pg: PGlite): DbClient {
 export interface TenantActor {
   id: string;
   role: string;
-  bankId: string | null;
+  organizationId?: string | null;
+  bankId?: string | null;
 }
 
 const VALID_PG_IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/;
 
 /**
+ * Resolves the PostgreSQL connection URL cleanly across runtime, migration, and admin CLI scripts:
+ * - Migrations (`runMigrations: true`): `MIGRATION_DATABASE_URL` -> `DATABASE_URL` (never least-privilege runtime URL).
+ * - Admin/seed CLIs (`preferDirect: true`): `MIGRATION_DATABASE_URL` -> `DATABASE_URL` -> `BSL_RUNTIME_DATABASE_URL`.
+ * - App runtime (default): `BSL_RUNTIME_DATABASE_URL` -> `DATABASE_URL`.
+ */
+export function resolveDatabaseUrl(options?: {
+  runMigrations?: boolean;
+  preferDirect?: boolean;
+}): string {
+  if (options?.runMigrations) {
+    return (
+      process.env.MIGRATION_DATABASE_URL?.trim() ||
+      process.env.DATABASE_URL?.trim() ||
+      ""
+    );
+  }
+  if (options?.preferDirect) {
+    return (
+      process.env.MIGRATION_DATABASE_URL?.trim() ||
+      process.env.DATABASE_URL?.trim() ||
+      process.env.BSL_RUNTIME_DATABASE_URL?.trim() ||
+      ""
+    );
+  }
+  return (
+    process.env.BSL_RUNTIME_DATABASE_URL?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    ""
+  );
+}
+
+/**
  * Resolves the restricted PostgreSQL role to assume via `SET LOCAL ROLE`.
- * - On local PGlite (no DATABASE_URL), PGlite runs as superuser `postgres`, so we ALWAYS
+ * - On local PGlite (no external DB URL), PGlite runs as superuser `postgres`, so we ALWAYS
  *   drop privileges into `bsl_app_runtime` (NOSUPERUSER, NOBYPASSRLS) inside tenant transactions.
- * - On external PostgreSQL (`DATABASE_URL`), operators should connect directly as the restricted
- *   login user `bsl_app` (which inherits `bsl_app_runtime` and has NOSUPERUSER NOBYPASSRLS), or
- *   explicitly set `BSL_DB_RUNTIME_ROLE=bsl_app_runtime`.
+ * - On external PostgreSQL (`BSL_RUNTIME_DATABASE_URL` or `DATABASE_URL`), operators should connect
+ *   directly as the restricted login user `bsl_app` (which inherits `bsl_app_runtime` and has
+ *   NOSUPERUSER NOBYPASSRLS), or explicitly set `BSL_DB_RUNTIME_ROLE=bsl_app_runtime`.
  */
 export function resolveRuntimeRole(): string | null {
   const configured = process.env.BSL_DB_RUNTIME_ROLE?.trim();
@@ -126,14 +160,18 @@ export function resolveRuntimeRole(): string | null {
     }
     return configured;
   }
-  const databaseUrl = process.env.DATABASE_URL?.trim();
-  return databaseUrl ? null : "bsl_app_runtime";
+  const databaseUrl = resolveDatabaseUrl();
+  if (!databaseUrl) {
+    return "bsl_app_runtime";
+  }
+  return dbState.autoDropToRuntimeRole ? "bsl_app_runtime" : null;
 }
 
 export async function ensureDbReady(options?: {
   runMigrations?: boolean;
+  preferDirect?: boolean;
 }): Promise<void> {
-  const databaseUrl = process.env.DATABASE_URL?.trim();
+  const databaseUrl = resolveDatabaseUrl(options);
   const targetPgliteDir = process.env.BSL_PGLITE_DIR?.trim() || ".data/bsl-pg";
   const shouldRunMigrations =
     options?.runMigrations === true ||
@@ -176,6 +214,50 @@ export async function ensureDbReady(options?: {
         } else {
           // Runtime least-privilege role does not own schema DDL; verify connectivity only
           await dbState.pgPool.query("SELECT 1");
+        }
+
+        // Defense-in-depth: if external PostgreSQL connects as superuser, BYPASSRLS, or table owner
+        // without BSL_DB_RUNTIME_ROLE explicitly set, automatically drop into bsl_app_runtime
+        // inside tenant transactions (or fail closed in production if bsl_app_runtime is missing).
+        if (!process.env.BSL_DB_RUNTIME_ROLE?.trim()) {
+          const roleInspect = await dbState.pgPool.query<{
+            rolsuper: boolean;
+            rolbypassrls: boolean;
+            is_table_owner: boolean;
+            has_runtime_role: boolean;
+          }>(`
+            SELECT
+              r.rolsuper,
+              r.rolbypassrls,
+              EXISTS (
+                SELECT 1 FROM pg_tables
+                WHERE schemaname = 'public'
+                  AND tablename = 'organizations'
+                  AND tableowner = current_user
+              ) AS is_table_owner,
+              EXISTS (
+                SELECT 1 FROM pg_roles WHERE rolname = 'bsl_app_runtime'
+              ) AS has_runtime_role
+            FROM pg_roles r
+            WHERE r.rolname = current_user
+          `);
+          const info = roleInspect.rows[0];
+          if (info && (info.rolsuper || info.rolbypassrls || info.is_table_owner)) {
+            if (info.has_runtime_role) {
+              dbState.autoDropToRuntimeRole = true;
+            } else if (
+              process.env.NODE_ENV === "production" &&
+              process.env.BSL_DEMO_MODE !== "true" &&
+              !options?.runMigrations &&
+              !options?.preferDirect
+            ) {
+              throw new Error(
+                "Refusing to run production queries as PostgreSQL superuser/BYPASSRLS/table-owner without bsl_app_runtime role"
+              );
+            }
+          } else {
+            dbState.autoDropToRuntimeRole = false;
+          }
         }
       } else {
         if (process.env.VERCEL === "1") {
@@ -300,8 +382,12 @@ export async function withTenantTransaction<T>(
     await tx.query("SELECT set_config('app.current_role', $1, true)", [
       actor?.role ?? "GUEST",
     ]);
+    const orgId = actor?.organizationId ?? actor?.bankId ?? "";
+    await tx.query("SELECT set_config('app.current_organization_id', $1, true)", [
+      orgId,
+    ]);
     await tx.query("SELECT set_config('app.current_bank_id', $1, true)", [
-      actor?.bankId ?? "",
+      orgId,
     ]);
     return fn(tx);
   });
@@ -333,4 +419,5 @@ export async function closeDb(): Promise<void> {
   }
   dbState.initPromise = undefined;
   dbState.pgliteDir = undefined;
+  dbState.autoDropToRuntimeRole = undefined;
 }

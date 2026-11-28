@@ -4,7 +4,11 @@ import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getTournamentDetail,
+  listActiveVerifiedTeams,
+  listDisciplines,
+  listPublicBanks,
   listSeasons,
+  listStandaloneMatches,
   listTournaments,
   listVenues,
 } from "@/lib/db/queries";
@@ -15,7 +19,7 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Кабинет организатора",
+  title: "Кабинет организатора — MARRA",
 };
 
 export default async function OrganizerPage({
@@ -23,7 +27,7 @@ export default async function OrganizerPage({
 }: {
   searchParams: Promise<{ tournament?: string }>;
 }) {
-  const [{ t }, user, sp] = await Promise.all([
+  const [{ locale, t }, user, sp] = await Promise.all([
     getServerI18n(),
     getCurrentUser(),
     searchParams,
@@ -33,10 +37,22 @@ export default async function OrganizerPage({
     redirect("/dashboard");
   }
 
-  const [allTournaments, seasons, venues] = await Promise.all([
-    listTournaments({ includeArchived: true }),
+  const [
+    allTournaments,
+    seasons,
+    venues,
+    disciplinesData,
+    standaloneMatches,
+    verifiedTeams,
+    verifiedOrgsRaw,
+  ] = await Promise.all([
+    listTournaments({ includeArchived: true, actor: user }),
     listSeasons(),
     listVenues(),
+    listDisciplines({ onlyActive: true }),
+    listStandaloneMatches(),
+    listActiveVerifiedTeams(),
+    listPublicBanks(),
   ]);
 
   const managedTournaments =
@@ -52,6 +68,12 @@ export default async function OrganizerPage({
   const selectedDetail = activeId
     ? await getTournamentDetail(activeId, user)
     : null;
+
+  const verifiedOrgs = verifiedOrgsRaw.map((o) => ({
+    id: o.id,
+    name: o.name,
+    shortName: o.shortName,
+  }));
 
   return (
     <div className="bsl-container flex flex-col gap-7 py-10 sm:gap-8 sm:py-12">
@@ -76,6 +98,11 @@ export default async function OrganizerPage({
         selectedDetail={selectedDetail}
         seasons={seasons}
         venues={venues}
+        disciplines={disciplinesData.disciplines}
+        standaloneMatches={standaloneMatches}
+        verifiedTeams={verifiedTeams}
+        verifiedOrgs={verifiedOrgs}
+        locale={locale}
         t={t}
       />
     </div>

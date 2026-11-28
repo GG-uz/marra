@@ -24,13 +24,32 @@ export function getLogoMimeType(filename: string): string | null {
 }
 
 export function extractManagedLogoFilename(
-  logoUrl: string | null | undefined
+  logoUrl: string | null | undefined,
+  env: NodeJS.ProcessEnv = process.env
 ): string | null {
   if (!logoUrl) return null;
   const prefix = "/api/uploads/banks/";
-  if (!logoUrl.startsWith(prefix)) return null;
-  const candidate = logoUrl.slice(prefix.length);
-  return isSafeLogoFilename(candidate) ? candidate : null;
+  if (logoUrl.startsWith(prefix)) {
+    const candidate = logoUrl.slice(prefix.length);
+    return isSafeLogoFilename(candidate) ? candidate : null;
+  }
+
+  const s3PublicBase = env.BSL_S3_PUBLIC_BASE_URL?.trim().replace(/\/+$/, "");
+  if (s3PublicBase && logoUrl.startsWith(`${s3PublicBase}/`)) {
+    const s3Prefix = (env.BSL_S3_KEY_PREFIX?.trim() || "banks").replace(
+      /^\/+|\/+$/g,
+      ""
+    );
+    const expectedBase = s3Prefix
+      ? `${s3PublicBase}/${s3Prefix}/`
+      : `${s3PublicBase}/`;
+    if (logoUrl.startsWith(expectedBase)) {
+      const candidate = logoUrl.slice(expectedBase.length);
+      return isSafeLogoFilename(candidate) ? candidate : null;
+    }
+  }
+
+  return null;
 }
 
 export interface StoredLogoObject {
@@ -277,6 +296,8 @@ export class S3CompatibleLogoStorage implements LogoStorageAdapter {
     const payloadHash = sha256Hex(bytes);
     const headers = this.signRequest("PUT", url, payloadHash, {
       "content-type": contentType,
+      "content-disposition": "inline",
+      "cache-control": "public, max-age=3600",
     });
     const res = await this.cfg.fetchImpl(url.toString(), {
       method: "PUT",

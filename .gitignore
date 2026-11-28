@@ -16,21 +16,32 @@
 /playwright-report
 /test-results
 
-# env files
+# env files (ignore all real env files, always keep template tracked)
 .env
-.env.local
-.env.*.local
-.env.prod
-.env.staging
+.env*
+!.env.example
 deploy/.env.prod
 deploy/.env.staging
 
-# misc
+# misc & local dumps
 .DS_Store
 *.pem
+*.key
+*.log
+*.dump
+*.bak
 npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
-
+repomix-output.txt
 .vercel
-.env*
+
+# local agent skills & security audit scratch outputs
+/.agents/
+/security-audit-*/
+architecture.md
+coverage-ledger.json
+findings.json
+FINDINGS-DETAIL.md
+NEEDS-VALIDATION.md
+run-metadata.json

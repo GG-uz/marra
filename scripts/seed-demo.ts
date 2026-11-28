@@ -1,16 +1,15 @@
 /**
- * STRICTLY ISOLATED EXECUTIVE & BANK DEMO DATASET SEEDER.
+ * STRICTLY ISOLATED MARRA DEMO DATASET SEEDER (Universities: Sports + Academics).
  *
  * Isolation & Safety Guarantees:
  * - Targets `.data/bsl-demo-pg` by default (never `.data/bsl-pg` and never a production DB).
  * - Refuses to execute when NODE_ENV === "production" or when DATABASE_URL is configured,
  *   unless ALLOW_DEMO_SEED=true is explicitly set.
- * - Uses ONLY fictional banks clearly labeled "(Демо)", synthetic player names, and `.example`
- *   demo credentials. Zero real employee personal data and zero real bank logos.
+ * - Uses synthetic player names and `.example` demo credentials. Zero real personal data.
  *
  * Usage:
  *   npm run demo:seed          # idempotent seed of .data/bsl-demo-pg
- *   npm run demo:reset         # wipe & rebuild fresh demo dataset in ~3s
+ *   npm run demo:reset         # wipe & rebuild fresh demo dataset
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -24,17 +23,20 @@ import {
   completeTournamentTx,
   confirmMatchResultTx,
 } from "../src/lib/db/tournament-ops";
+import {
+  computeNonEloTournamentAwards,
+  getTierRankingPolicy,
+} from "../src/lib/domain/non-elo-engine";
 import type { SessionUser } from "../src/types/domain";
 
 const DEFAULT_DEMO_PG_DIR = ".data/bsl-demo-pg";
 const DEFAULT_DEMO_UPLOADS_DIR = ".data/demo-uploads";
 const DEFAULT_DEMO_MAIL_DIR = ".data/demo-mail-sink";
 
-interface DemoBankSpec {
+interface DemoUniversitySpec {
   name: string;
   shortName: string;
   slug: string;
-  licenseNumber: string;
   city: string;
   email: string;
   managerName: string;
@@ -43,6 +45,13 @@ interface DemoBankSpec {
   color: string;
   descRu: string;
   descUz: string;
+  ratings: {
+    football: { ratingM: number; events: number; w: number; d: number; l: number };
+    volleyball: { ratingM: number; events: number; w: number; d: number; l: number };
+    chess: { ratingM: number; events: number; w: number; d: number; l: number };
+    mathematics: { ratingM: number; events: number };
+    itAlgorithms: { ratingM: number; events: number };
+  };
   players: {
     name: string;
     position: "GOALKEEPER" | "DEFENDER" | "MIDFIELDER" | "FORWARD";
@@ -51,105 +60,249 @@ interface DemoBankSpec {
   }[];
 }
 
-const DEMO_BANKS: DemoBankSpec[] = [
+const DEMO_UNIVERSITIES: DemoUniversitySpec[] = [
   {
-    name: "Tashkent Capital Bank (Демо)",
-    shortName: "TCB",
-    slug: "tashkent-capital-bank-demo",
-    licenseNumber: "DEMO-CBU-001",
+    name: "TEAM University",
+    shortName: "TEAM",
+    slug: "team-university",
     city: "Ташкент",
-    email: "manager.tcb@bsl-demo.example",
+    email: "manager.team@marra-demo.example",
     managerName: "Дилшод Рахимов (Демо)",
-    teamName: "TCB United",
-    shortCode: "TCB",
+    teamName: "TEAM Wolves",
+    shortCode: "TEAM",
     color: "#E11D38",
     descRu:
-      "Демонстрационный профиль вымышленного банка для презентации Bank Sports League. Регулярная корпоративная футбольная секция в Ташкенте.",
+      "Предпринимательский университет в Ташкенте с сильными сборными по футболу, волейболу и академическому программированию.",
     descUz:
-      "Bank Sports League taqdimoti uchun sun'iy bank demo profili. Toshkentdagi muntazam korporativ futbol jamoasi.",
+      "Toshkentdagi tadbirkorlik universiteti: futbol, voleybol va algoritmik dasturlash bo'yicha yetakchi terma jamoalar.",
+    ratings: {
+      football: { ratingM: 1265, events: 8, w: 6, d: 1, l: 1 },
+      volleyball: { ratingM: 1180, events: 6, w: 4, d: 0, l: 2 },
+      chess: { ratingM: 1140, events: 5, w: 3, d: 1, l: 1 },
+      mathematics: { ratingM: 1150, events: 2 },
+      itAlgorithms: { ratingM: 1250, events: 2 },
+    },
     players: [
-      { name: "Тимур Алиев (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 1991 },
-      { name: "Даврон Саидов (Демо)", position: "DEFENDER", jersey: 4, birthYear: 1993 },
-      { name: "Азиз Каримов (Демо)", position: "DEFENDER", jersey: 5, birthYear: 1994 },
-      { name: "Фаррух Усманов (Демо)", position: "MIDFIELDER", jersey: 7, birthYear: 1995 },
-      { name: "Шерзод Расулов (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 1992 },
-      { name: "Жамшид Назиров (Демо)", position: "FORWARD", jersey: 9, birthYear: 1996 },
-      { name: "Бахтиёр Исмоилов (Демо)", position: "FORWARD", jersey: 10, birthYear: 1994 },
+      { name: "Тимур Алиев (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2003 },
+      { name: "Даврон Саидов (Демо)", position: "DEFENDER", jersey: 4, birthYear: 2004 },
+      { name: "Азиз Каримов (Демо)", position: "DEFENDER", jersey: 5, birthYear: 2004 },
+      { name: "Фаррух Усманов (Демо)", position: "MIDFIELDER", jersey: 7, birthYear: 2005 },
+      { name: "Шерзод Расулов (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 2003 },
+      { name: "Жамшид Назиров (Демо)", position: "FORWARD", jersey: 9, birthYear: 2005 },
+      { name: "Бахтиёр Исмоилов (Демо)", position: "FORWARD", jersey: 10, birthYear: 2004 },
     ],
   },
   {
-    name: "Silk Road Commercial Bank (Демо)",
-    shortName: "SRCB",
-    slug: "silk-road-commercial-bank-demo",
-    licenseNumber: "DEMO-CBU-002",
+    name: "Westminster International University in Tashkent",
+    shortName: "WIUT",
+    slug: "wiut-tashkent",
     city: "Ташкент",
-    email: "manager.srcb@bsl-demo.example",
+    email: "manager.wiut@marra-demo.example",
     managerName: "Азизбек Турсунов (Демо)",
-    teamName: "Silk Road FC",
-    shortCode: "SRC",
+    teamName: "WIUT Lions",
+    shortCode: "WIUT",
     color: "#0EA5E9",
     descRu:
-      "Демонстрационный профиль коммерческого банка с активной HR-программой корпоративного спорта и межфилиальными отборами.",
+      "Международный Вестминстерский университет в Ташкенте — регулярный призёр межуниверситетских турниров по спорту и аналитике.",
     descUz:
-      "Faol korporativ sport HR dasturiga ega tijorat bankining sun'iy demo profili.",
+      "Toshkentdagi Xalqaro Vestminster universiteti — sport va akademik musobaqalar muntazam sovrindori.",
+    ratings: {
+      football: { ratingM: 1220, events: 8, w: 5, d: 2, l: 1 },
+      volleyball: { ratingM: 1240, events: 7, w: 6, d: 0, l: 1 },
+      chess: { ratingM: 1195, events: 6, w: 4, d: 1, l: 1 },
+      mathematics: { ratingM: 1210, events: 2 },
+      itAlgorithms: { ratingM: 1150, events: 2 },
+    },
     players: [
-      { name: "Санжар Хакимов (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 1990 },
-      { name: "Улугбек Содиков (Демо)", position: "DEFENDER", jersey: 2, birthYear: 1993 },
-      { name: "Нодир Юлдашев (Демо)", position: "DEFENDER", jersey: 6, birthYear: 1995 },
-      { name: "Ислом Кодиров (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 1994 },
-      { name: "Бехзод Махмудов (Демо)", position: "MIDFIELDER", jersey: 11, birthYear: 1997 },
-      { name: "Сардор Абдуллаев (Демо)", position: "FORWARD", jersey: 9, birthYear: 1995 },
-      { name: "Достон Эргашев (Демо)", position: "FORWARD", jersey: 14, birthYear: 1996 },
+      { name: "Санжар Хакимов (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2003 },
+      { name: "Улугбек Содиков (Демо)", position: "DEFENDER", jersey: 2, birthYear: 2004 },
+      { name: "Нодир Юлдашев (Демо)", position: "DEFENDER", jersey: 6, birthYear: 2005 },
+      { name: "Ислом Кодиров (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 2004 },
+      { name: "Бехзод Махмудов (Демо)", position: "MIDFIELDER", jersey: 11, birthYear: 2005 },
+      { name: "Сардор Абдуллаев (Демо)", position: "FORWARD", jersey: 9, birthYear: 2004 },
+      { name: "Достон Эргашев (Демо)", position: "FORWARD", jersey: 14, birthYear: 2005 },
     ],
   },
   {
-    name: "Samarkand Credit Bank (Демо)",
-    shortName: "SCB",
-    slug: "samarkand-credit-bank-demo",
-    licenseNumber: "DEMO-CBU-003",
-    city: "Самарканд",
-    email: "manager.scb@bsl-demo.example",
+    name: "Inha University in Tashkent",
+    shortName: "INHA",
+    slug: "inha-tashkent",
+    city: "Ташкент",
+    email: "manager.inha@marra-demo.example",
     managerName: "Бобур Мирзаев (Демо)",
-    teamName: "Registan XI",
-    shortCode: "SCB",
+    teamName: "INHA Falcons",
+    shortCode: "INHA",
+    color: "#2563EB",
+    descRu:
+      "Университет Инха в Ташкенте — фаворит олимпиад по алгоритмам и математике с активной спортивной программой.",
+    descUz:
+      "Toshkentdagi Inha universiteti — algoritmlar va matematika olimpiadalari favoriti.",
+    ratings: {
+      football: { ratingM: 1155, events: 7, w: 4, d: 1, l: 2 },
+      volleyball: { ratingM: 1110, events: 5, w: 3, d: 0, l: 2 },
+      chess: { ratingM: 1290, events: 7, w: 6, d: 1, l: 0 },
+      mathematics: { ratingM: 1320, events: 2 },
+      itAlgorithms: { ratingM: 1410, events: 2 },
+    },
+    players: [
+      { name: "Рустам Холматов (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2003 },
+      { name: "Олимжон Зокиров (Демо)", position: "DEFENDER", jersey: 3, birthYear: 2004 },
+      { name: "Муроджон Хасанов (Демо)", position: "DEFENDER", jersey: 5, birthYear: 2004 },
+      { name: "Камолиддин Азизов (Демо)", position: "MIDFIELDER", jersey: 7, birthYear: 2005 },
+      { name: "Жахонгир Муминов (Демо)", position: "MIDFIELDER", jersey: 10, birthYear: 2005 },
+      { name: "Акмал Шарипов (Демо)", position: "FORWARD", jersey: 9, birthYear: 2004 },
+      { name: "Шохрух Ботиров (Демо)", position: "FORWARD", jersey: 17, birthYear: 2006 },
+    ],
+  },
+  {
+    name: "Tashkent University of Information Technologies",
+    shortName: "TUIT",
+    slug: "tuit-tashkent",
+    city: "Ташкент",
+    email: "manager.tuit@marra-demo.example",
+    managerName: "Жасур Норматов (Демо)",
+    teamName: "TUIT Cyber",
+    shortCode: "TUIT",
     color: "#10B981",
     descRu:
-      "Демонстрационный профиль регионального банка, представляющего Самарканд в межбанковских турнирах BSL.",
+      "Ташкентский университет информационных технологий имени Мухаммада ал-Хоразмий — многопрофильный участник спортивных и IT-турниров.",
     descUz:
-      "BSL banklararo turnirlarida Samarqandni namoyon etuvchi hududiy bank demo profili.",
+      "Muhammad al-Xorazmiy nomidagi TATU — sport va IT musobaqalarining faol ishtirokchisi.",
+    ratings: {
+      football: { ratingM: 1115, events: 7, w: 3, d: 2, l: 2 },
+      volleyball: { ratingM: 1090, events: 5, w: 3, d: 0, l: 2 },
+      chess: { ratingM: 1230, events: 6, w: 5, d: 0, l: 1 },
+      mathematics: { ratingM: 1260, events: 2 },
+      itAlgorithms: { ratingM: 1350, events: 2 },
+    },
     players: [
-      { name: "Рустам Холматов (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 1992 },
-      { name: "Олимжон Зокиров (Демо)", position: "DEFENDER", jersey: 3, birthYear: 1994 },
-      { name: "Муроджон Хасанов (Демо)", position: "DEFENDER", jersey: 5, birthYear: 1993 },
-      { name: "Камолиддин Азизов (Демо)", position: "MIDFIELDER", jersey: 7, birthYear: 1995 },
-      { name: "Жахонгир Муминов (Демо)", position: "MIDFIELDER", jersey: 10, birthYear: 1996 },
-      { name: "Акмал Шарипов (Демо)", position: "FORWARD", jersey: 9, birthYear: 1994 },
-      { name: "Шохрух Ботиров (Демо)", position: "FORWARD", jersey: 17, birthYear: 1998 },
+      { name: "Анвар Тожиев (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2003 },
+      { name: "Элдор Рахмонов (Демо)", position: "DEFENDER", jersey: 4, birthYear: 2005 },
+      { name: "Зафар Кудратов (Демо)", position: "DEFENDER", jersey: 6, birthYear: 2004 },
+      { name: "Мирзохид Пулатов (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 2005 },
+      { name: "Умид Сафаров (Демо)", position: "MIDFIELDER", jersey: 12, birthYear: 2004 },
+      { name: "Искандар Джураев (Демо)", position: "FORWARD", jersey: 9, birthYear: 2005 },
+      { name: "Отабек Якубов (Демо)", position: "FORWARD", jersey: 19, birthYear: 2006 },
     ],
   },
   {
-    name: "Navoi Industrial Bank (Демо)",
-    shortName: "NIB",
-    slug: "navoi-industrial-bank-demo",
-    licenseNumber: "DEMO-CBU-004",
-    city: "Навои",
-    email: "manager.nib@bsl-demo.example",
-    managerName: "Жасур Норматов (Демо)",
-    teamName: "Navoi Lions",
-    shortCode: "NIB",
+    name: "MDIS Tashkent",
+    shortName: "MDIS",
+    slug: "mdis-tashkent",
+    city: "Ташкент",
+    email: "manager.mdis@marra-demo.example",
+    managerName: "Камилла Юсупова (Демо)",
+    teamName: "MDIS Eagles",
+    shortCode: "MDIS",
     color: "#F59E0B",
     descRu:
-      "Демонстрационный профиль промышленного банка — участника весеннего кубка и соискателя на осенний турнир 2026.",
+      "Сингапурский институт развития менеджмента в Ташкенте — активный участник университетских спортивных лиг.",
     descUz:
-      "Bahorgi kubok ishtirokchisi va kuzgi turnirga ariza topshirgan sanoat banki demo profili.",
+      "Toshkentdagi Singapur menejmentni rivojlantirish instituti — universitet sport ligalari faol ishtirokchisi.",
+    ratings: {
+      football: { ratingM: 1080, events: 6, w: 3, d: 1, l: 2 },
+      volleyball: { ratingM: 1160, events: 6, w: 4, d: 0, l: 2 },
+      chess: { ratingM: 1050, events: 5, w: 2, d: 2, l: 1 },
+      mathematics: { ratingM: 1075, events: 1 },
+      itAlgorithms: { ratingM: 1060, events: 1 },
+    },
     players: [
-      { name: "Анвар Тожиев (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 1991 },
-      { name: "Элдор Рахмонов (Демо)", position: "DEFENDER", jersey: 4, birthYear: 1995 },
-      { name: "Зафар Кудратов (Демо)", position: "DEFENDER", jersey: 6, birthYear: 1993 },
-      { name: "Мирзохид Пулатов (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 1996 },
-      { name: "Умид Сафаров (Демо)", position: "MIDFIELDER", jersey: 12, birthYear: 1994 },
-      { name: "Искандар Джураев (Демо)", position: "FORWARD", jersey: 9, birthYear: 1997 },
-      { name: "Отабек Якубов (Демо)", position: "FORWARD", jersey: 19, birthYear: 1998 },
+      { name: "Артур Ким (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2004 },
+      { name: "Саид Акрамов (Демо)", position: "DEFENDER", jersey: 3, birthYear: 2004 },
+      { name: "Мухаммад Алимов (Демо)", position: "DEFENDER", jersey: 5, birthYear: 2005 },
+      { name: "Данияр Бекмуратов (Демо)", position: "MIDFIELDER", jersey: 7, birthYear: 2004 },
+      { name: "Тимур Садыков (Демо)", position: "MIDFIELDER", jersey: 10, birthYear: 2005 },
+      { name: "Шохжахон Умаров (Демо)", position: "FORWARD", jersey: 9, birthYear: 2005 },
+    ],
+  },
+  {
+    name: "Webster University in Tashkent",
+    shortName: "Webster",
+    slug: "webster-tashkent",
+    city: "Ташкент",
+    email: "manager.webster@marra-demo.example",
+    managerName: "Алишер Насиров (Демо)",
+    teamName: "Webster Gorloks",
+    shortCode: "WEB",
+    color: "#8B5CF6",
+    descRu:
+      "Университет Вебстера в Ташкенте — участник футбольной и волейбольной лиг MARRA.",
+    descUz:
+      "Toshkentdagi Vebster universiteti — MARRA futbol va voleybol ligalari ishtirokchisi.",
+    ratings: {
+      football: { ratingM: 1045, events: 5, w: 2, d: 1, l: 2 },
+      volleyball: { ratingM: 1130, events: 5, w: 3, d: 0, l: 2 },
+      chess: { ratingM: 1020, events: 3, w: 1, d: 1, l: 1 },
+      mathematics: { ratingM: 1000, events: 0 },
+      itAlgorithms: { ratingM: 1040, events: 1 },
+    },
+    players: [
+      { name: "Бекзод Рахимов (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2004 },
+      { name: "Фарход Камилов (Демо)", position: "DEFENDER", jersey: 2, birthYear: 2005 },
+      { name: "Азизбек Маматкулов (Демо)", position: "DEFENDER", jersey: 4, birthYear: 2004 },
+      { name: "Сарвар Тураев (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 2005 },
+      { name: "Нодирбек Ибрагимов (Демо)", position: "MIDFIELDER", jersey: 11, birthYear: 2004 },
+      { name: "Жавохир Саидов (Демо)", position: "FORWARD", jersey: 9, birthYear: 2005 },
+    ],
+  },
+  {
+    name: "Tashkent State University of Economics",
+    shortName: "TDIU",
+    slug: "tdiu-tashkent",
+    city: "Ташкент",
+    email: "manager.tdiu@marra-demo.example",
+    managerName: "Шухрат Исмаилов (Демо)",
+    teamName: "TDIU Finance",
+    shortCode: "TDIU",
+    color: "#14B8A6",
+    descRu:
+      "Ташкентский государственный экономический университет — сильная школа прикладной математики, шахмат и футбола.",
+    descUz:
+      "Toshkent davlat iqtisodiyot universiteti — amaliy matematika, shaxmat va futbol bo'yicha kuchli maktab.",
+    ratings: {
+      football: { ratingM: 1030, events: 5, w: 2, d: 1, l: 2 },
+      volleyball: { ratingM: 1015, events: 4, w: 2, d: 0, l: 2 },
+      chess: { ratingM: 1170, events: 6, w: 4, d: 1, l: 1 },
+      mathematics: { ratingM: 1190, events: 2 },
+      itAlgorithms: { ratingM: 1080, events: 1 },
+    },
+    players: [
+      { name: "Абдулла Каримов (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2003 },
+      { name: "Миржалол Эргашев (Демо)", position: "DEFENDER", jersey: 4, birthYear: 2004 },
+      { name: "Хусанбой Холматов (Демо)", position: "DEFENDER", jersey: 5, birthYear: 2005 },
+      { name: "Дониёр Расулов (Демо)", position: "MIDFIELDER", jersey: 7, birthYear: 2004 },
+      { name: "Илхомжон Содиков (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 2005 },
+      { name: "Асадбек Норматов (Демо)", position: "FORWARD", jersey: 9, birthYear: 2004 },
+    ],
+  },
+  {
+    name: "National University of Uzbekistan",
+    shortName: "NUUz",
+    slug: "nuuz-tashkent",
+    city: "Ташкент",
+    email: "manager.nuuz@marra-demo.example",
+    managerName: "Ойбек Хасанов (Демо)",
+    teamName: "NUUz Classics",
+    shortCode: "NUUZ",
+    color: "#EC4899",
+    descRu:
+      "Национальный университет Узбекистана имени Мирзо Улугбека — лидер фундаментальной математики и шахматной лиги.",
+    descUz:
+      "Mirzo Ulug'bek nomidagi O'zbekiston Milliy universiteti — fundamental matematika va shaxmat ligasi yetakchisi.",
+    ratings: {
+      football: { ratingM: 990, events: 5, w: 1, d: 2, l: 2 },
+      volleyball: { ratingM: 1040, events: 5, w: 2, d: 0, l: 3 },
+      chess: { ratingM: 1275, events: 7, w: 5, d: 2, l: 0 },
+      mathematics: { ratingM: 1430, events: 2 },
+      itAlgorithms: { ratingM: 1280, events: 2 },
+    },
+    players: [
+      { name: "Улугбек Касымов (Демо)", position: "GOALKEEPER", jersey: 1, birthYear: 2003 },
+      { name: "Сардорбек Азимов (Демо)", position: "DEFENDER", jersey: 2, birthYear: 2004 },
+      { name: "Музаффар Хакимов (Демо)", position: "DEFENDER", jersey: 6, birthYear: 2005 },
+      { name: "Фаррухбек Сафаров (Демо)", position: "MIDFIELDER", jersey: 8, birthYear: 2004 },
+      { name: "Отабек Зокиров (Демо)", position: "MIDFIELDER", jersey: 10, birthYear: 2005 },
+      { name: "Жасурбек Исмоилов (Демо)", position: "FORWARD", jersey: 9, birthYear: 2004 },
     ],
   },
 ];
@@ -162,19 +315,18 @@ async function main() {
     process.env.ALLOW_DEMO_SEED !== "true"
   ) {
     console.error(
-      "[BSL demo:seed] Refusing to seed demo data when NODE_ENV=production."
+      "[MARRA demo:seed] Refusing to seed demo data when NODE_ENV=production."
     );
     process.exit(1);
   }
 
   if (process.env.DATABASE_URL?.trim() && process.env.ALLOW_DEMO_SEED !== "true") {
     console.error(
-      "[BSL demo:seed] Refusing to seed demo data against external DATABASE_URL. Unset DATABASE_URL to use isolated .data/bsl-demo-pg."
+      "[MARRA demo:seed] Refusing to seed demo data against external DATABASE_URL. Unset DATABASE_URL to use isolated .data/bsl-demo-pg."
     );
     process.exit(1);
   }
 
-  // Always isolate demo storage into .data/bsl-demo-pg unless explicitly overridden
   const demoPgDir = process.env.BSL_PGLITE_DIR?.trim() || DEFAULT_DEMO_PG_DIR;
   process.env.BSL_PGLITE_DIR = demoPgDir;
 
@@ -187,45 +339,20 @@ async function main() {
     fs.rmSync(resolvedPg, { recursive: true, force: true });
     fs.rmSync(resolvedUploads, { recursive: true, force: true });
     fs.rmSync(resolvedMail, { recursive: true, force: true });
-    console.info(`[BSL demo:reset] Cleared isolated demo directory: ${demoPgDir}`);
+    console.info(`[MARRA demo:reset] Cleared isolated demo directory: ${demoPgDir}`);
   }
 
   await ensureDbReady();
 
   const existingSeason = await query<{ id: string }>(
-    "SELECT id FROM seasons WHERE slug = 'demo-season-2026' LIMIT 1"
+    "SELECT id FROM seasons WHERE slug = 'marra-demo-season-2026' LIMIT 1"
   );
   if (existingSeason.rows.length > 0) {
-    const requiredEmails = [
-      "admin@bsl-demo.example",
-      "organizer@bsl-demo.example",
-      "manager.tcb@bsl-demo.example",
-      "manager.nib@bsl-demo.example",
-    ];
-    const activeAccounts = await query<{ email: string }>(
-      `SELECT LOWER(email) AS email FROM users
-       WHERE LOWER(email) = ANY($1::text[]) AND is_active = TRUE`,
-      [requiredEmails]
-    );
-    if (activeAccounts.rows.length === requiredEmails.length) {
-      console.info(
-        `[BSL demo:seed] Isolated demo dataset and all ${requiredEmails.length} demo accounts verified in ${demoPgDir}. Use 'npm run demo:reset' to rebuild cleanly.`
-      );
-      await closeDb();
-      return;
-    }
-
-    console.warn(
-      `[BSL demo:seed] Incomplete demo accounts detected (${activeAccounts.rows.length}/${requiredEmails.length}). Rebuilding ${demoPgDir} cleanly...`
+    console.info(
+      `[MARRA demo:seed] Isolated demo dataset already present in ${demoPgDir}. Use 'npm run demo:reset' to rebuild cleanly.`
     );
     await closeDb();
-    if (demoPgDir !== "memory://") {
-      const resolvedPg = path.isAbsolute(demoPgDir)
-        ? demoPgDir
-        : path.join(process.cwd(), demoPgDir);
-      fs.rmSync(resolvedPg, { recursive: true, force: true });
-    }
-    await ensureDbReady();
+    return;
   }
 
   const rolesRes = await query<{ id: string; code: string }>(
@@ -233,11 +360,15 @@ async function main() {
   );
   const roleMap = new Map(rolesRes.rows.map((r) => [r.code, r.id]));
 
-  const footballId = (
-    await query<{ id: string }>(
-      "SELECT id FROM sports WHERE slug = 'football' LIMIT 1"
-    )
-  ).rows[0]!.id;
+  const disciplinesRes = await query<{ id: string; slug: string }>(
+    "SELECT id, slug FROM disciplines WHERE slug IN ('football', 'volleyball', 'chess', 'mathematics', 'it-algorithms')"
+  );
+  const discMap = new Map(disciplinesRes.rows.map((d) => [d.slug, d.id]));
+  const footballId = discMap.get("football")!;
+  const volleyballId = discMap.get("volleyball")!;
+  const chessId = discMap.get("chess")!;
+  const mathId = discMap.get("mathematics")!;
+  const itAlgoId = discMap.get("it-algorithms")!;
 
   const demoPassHash = hashPassword(
     process.env.DEMO_USER_PASSWORD?.trim() || "BslDemo2026!"
@@ -247,7 +378,7 @@ async function main() {
   const adminId = (
     await query<{ id: string }>(
       `INSERT INTO users (email, password_hash, full_name, job_title, role_id, is_active, email_verified_at)
-       VALUES ('admin@bsl-demo.example', $1, 'Рустам Каримов (Демо-админ)', 'Комиссар лиги BSL', $2, TRUE, NOW())
+       VALUES ('admin@marra-demo.example', $1, 'Рустам Каримов (Демо-админ)', 'Комиссар платформы MARRA', $2, TRUE, NOW())
        RETURNING id`,
       [demoPassHash, roleMap.get("SUPER_ADMIN")]
     )
@@ -256,7 +387,7 @@ async function main() {
   const organizerId = (
     await query<{ id: string }>(
       `INSERT INTO users (email, password_hash, full_name, job_title, role_id, is_active, email_verified_at)
-       VALUES ('organizer@bsl-demo.example', $1, 'Сардор Алимов (Демо-организатор)', 'Директор турниров BSL', $2, TRUE, NOW())
+       VALUES ('organizer@marra-demo.example', $1, 'Сардор Алимов (Демо-организатор)', 'Директор университетских соревнований MARRA', $2, TRUE, NOW())
        RETURNING id`,
       [demoPassHash, roleMap.get("ORGANIZER")]
     )
@@ -264,20 +395,21 @@ async function main() {
 
   const organizerActor: SessionUser = {
     id: organizerId,
-    email: "organizer@bsl-demo.example",
+    email: "organizer@marra-demo.example",
     fullName: "Сардор Алимов (Демо-организатор)",
     role: "ORGANIZER",
+    organizationId: null,
     bankId: null,
     bankName: null,
     bankSlug: null,
     bankStatus: null,
   };
 
-  // 2. Demo Season 2026 & Tashkent Venues
+  // 2. Demo Season 2026 & University Venues
   const seasonId = (
     await query<{ id: string }>(
       `INSERT INTO seasons (name, slug, year, starts_at, ends_at, is_active)
-       VALUES ('Сезон 2026 (Демо)', 'demo-season-2026', 2026, '2026-03-01T00:00:00Z', '2026-12-20T23:59:59Z', TRUE)
+       VALUES ('Сезон 2026 (Университетская лига MARRA)', 'marra-demo-season-2026', 2026, '2026-03-01T00:00:00Z', '2026-12-20T23:59:59Z', TRUE)
        RETURNING id`
     )
   ).rows[0]!.id;
@@ -285,7 +417,7 @@ async function main() {
   const venueA = (
     await query<{ id: string }>(
       `INSERT INTO venues (name, city, address, surface_type, capacity)
-       VALUES ('Арена «Бунёдкор» — Поле 2 (Демо)', 'Ташкент', 'Чиланзарский район, Ташкент', 'artificial_turf', 1200)
+       VALUES ('Арена «Бунёдкор» — Университетское поле 2', 'Ташкент', 'Чиланзарский район, Ташкент', 'artificial_turf', 1200)
        RETURNING id`
     )
   ).rows[0]!.id;
@@ -293,69 +425,79 @@ async function main() {
   const venueB = (
     await query<{ id: string }>(
       `INSERT INTO venues (name, city, address, surface_type, capacity)
-       VALUES ('Стадион «ЖАР» Корпоративный (Демо)', 'Ташкент', 'Шайхантахурский район, Ташкент', 'artificial_turf', 1800)
+       VALUES ('Спорткомплекс INHA / Центральный зал', 'Ташкент', 'Мирзо-Улугбекский район, Ташкент', 'indoor_arena', 1500)
        RETURNING id`
     )
   ).rows[0]!.id;
 
-  // 3. Seed 4 fictional verified banks, teams, and 28 synthetic players
-  const createdBanks: {
-    bankId: string;
+  // 3. Seed 8 Uzbekistan Universities, Managers, Football Teams, Players & M-Ratings
+  const createdOrgs: {
+    orgId: string;
     teamId: string;
     managerId: string;
     playerIds: string[];
     shortCode: string;
+    spec: DemoUniversitySpec;
   }[] = [];
 
-  for (const b of DEMO_BANKS) {
-    const bankId = (
+  for (const u of DEMO_UNIVERSITIES) {
+    const orgId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (
-           name, short_name, slug, license_number, city,
+        `INSERT INTO organizations (
+           name, short_name, slug, type, city,
            description_ru, description_uz, status, verified_at, verified_by
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'VERIFIED', NOW(), $8)
+         VALUES ($1, $2, $3, 'UNIVERSITY', $4, $5, $6, 'VERIFIED', NOW(), $7)
          RETURNING id`,
-        [
-          b.name,
-          b.shortName,
-          b.slug,
-          b.licenseNumber,
-          b.city,
-          b.descRu,
-          b.descUz,
-          adminId,
-        ]
+        [u.name, u.shortName, u.slug, u.city, u.descRu, u.descUz, adminId]
       )
     ).rows[0]!.id;
 
     const managerId = (
       await query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, full_name, job_title, role_id, bank_id, is_active, email_verified_at)
-         VALUES ($1, $2, $3, 'Координатор корпоративного спорта', $4, $5, TRUE, NOW())
+        `INSERT INTO users (email, password_hash, full_name, job_title, role_id, organization_id, is_active, email_verified_at)
+         VALUES ($1, $2, $3, 'Координатор студенческого спорта и олимпиад', $4, $5, TRUE, NOW())
          RETURNING id`,
-        [b.email, demoPassHash, b.managerName, roleMap.get("BANK_MANAGER"), bankId]
+        [u.email, demoPassHash, u.managerName, roleMap.get("ORG_MANAGER"), orgId]
       )
     ).rows[0]!.id;
 
     const teamId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, captain_name, primary_color, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, captain_name, primary_color, created_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING id`,
-        [bankId, footballId, b.teamName, b.shortCode, b.players[4]!.name, b.color, managerId]
+        [orgId, footballId, u.teamName, u.shortCode, u.players[4]!.name, u.color, managerId]
       )
     ).rows[0]!.id;
 
+    // Also register Volleyball & Chess squads for multi-discipline demonstration
+    await query(
+      `INSERT INTO teams (organization_id, discipline_id, name, short_code, primary_color, created_by)
+       VALUES
+         ($1, $2, $3, $4, $5, $6),
+         ($1, $7, $8, $4, $5, $6)`,
+      [
+        orgId,
+        volleyballId,
+        `${u.shortName} Volley`,
+        u.shortCode,
+        u.color,
+        managerId,
+        chessId,
+        `${u.shortName} Chess`,
+      ]
+    );
+
     const playerIds: string[] = [];
-    for (let i = 0; i < b.players.length; i += 1) {
-      const p = b.players[i]!;
+    for (let i = 0; i < u.players.length; i += 1) {
+      const p = u.players[i]!;
       const pid = (
         await query<{ id: string }>(
-          `INSERT INTO players (bank_id, primary_team_id, full_name, position, jersey_number, birth_year)
+          `INSERT INTO players (organization_id, primary_team_id, full_name, position, jersey_number, birth_year)
            VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING id`,
-          [bankId, teamId, p.name, p.position, p.jersey, p.birthYear]
+          [orgId, teamId, p.name, p.position, p.jersey, p.birthYear]
         )
       ).rows[0]!.id;
       playerIds.push(pid);
@@ -366,38 +508,106 @@ async function main() {
       );
     }
 
-    createdBanks.push({
-      bankId,
+    // Seed MARRA M-ratings across Sports (Football, Volleyball, Chess) + Academics (Math, IT/Algorithms)
+    const disciplineRatings: {
+      discId: string;
+      ratingM: number;
+      events: number;
+      w: number;
+      d: number;
+      l: number;
+      sourceType: "ELO_MATCH" | "NON_ELO_TOURNAMENT";
+    }[] = [
+      { discId: footballId, ...u.ratings.football, sourceType: "ELO_MATCH" },
+      { discId: volleyballId, ...u.ratings.volleyball, sourceType: "ELO_MATCH" },
+      { discId: chessId, ...u.ratings.chess, sourceType: "ELO_MATCH" },
+      {
+        discId: mathId,
+        ratingM: u.ratings.mathematics.ratingM,
+        events: u.ratings.mathematics.events,
+        w: 0,
+        d: 0,
+        l: 0,
+        sourceType: "NON_ELO_TOURNAMENT",
+      },
+      {
+        discId: itAlgoId,
+        ratingM: u.ratings.itAlgorithms.ratingM,
+        events: u.ratings.itAlgorithms.events,
+        w: 0,
+        d: 0,
+        l: 0,
+        sourceType: "NON_ELO_TOURNAMENT",
+      },
+    ];
+
+    for (const dr of disciplineRatings) {
+      const peak = Math.max(1000, dr.ratingM);
+      await query(
+        `INSERT INTO organization_discipline_ratings (
+           season_id, organization_id, discipline_id,
+           rating_m, peak_rating_m, rated_events_count, wins, draws, losses
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [seasonId, orgId, dr.discId, dr.ratingM, peak, dr.events, dr.w, dr.d, dr.l]
+      );
+
+      if (dr.ratingM !== 1000) {
+        await query(
+          `INSERT INTO rating_ledger (
+             season_id, organization_id, discipline_id, source_type,
+             rating_before, delta, rating_after, meta_json
+           )
+           VALUES ($1, $2, $3, $4, 1000, $5, $6, $7::jsonb)`,
+          [
+            seasonId,
+            orgId,
+            dr.discId,
+            dr.sourceType,
+            dr.ratingM - 1000,
+            dr.ratingM,
+            JSON.stringify({ seededDemo: true, ratedEvents: dr.events }),
+          ]
+        );
+      }
+    }
+
+    createdOrgs.push({
+      orgId,
       teamId,
       managerId,
       playerIds,
-      shortCode: b.shortCode,
+      shortCode: u.shortCode,
+      spec: u,
     });
   }
 
-  const [t0, t1, t2, t3] = createdBanks;
+  const [t0, t1, t2, t3, t4, t5] = createdOrgs;
 
-  // 4. Tournament 1 (COMPLETED): BSL Spring Football Cup 2026 (Демо)
+  // 4. Completed Tournament 1 (SPORTS / ELO / CITY): MARRA University Football Cup 2026
+  const springPolicy = getTierRankingPolicy("CITY");
   const springId = (
     await query<{ id: string }>(
       `INSERT INTO tournaments (
-         season_id, sport_id, organizer_id, name, slug,
+         season_id, discipline_id, organizer_id, name, slug,
          description_ru, description_uz, rules_ru, rules_uz,
-         format, status, max_teams, min_roster_size, max_roster_size,
-         starts_at, ends_at
+         format, status, scoring_mode, tier, is_rated,
+         max_teams, min_roster_size, max_roster_size,
+         ranking_policy_json, starts_at, ends_at
        )
        VALUES (
          $1, $2, $3,
-         'BSL Spring Football Cup 2026 (Демо)', 'bsl-spring-football-cup-2026-demo',
-         'Завершённый весенний демонстрационный кубок среди 4 вымышленных банков: групповой этап, полуфиналы с серией пенальти, матч за 3-е место, финал и официальный рейтинг сезона.',
-         '4 ta sinov banki o''rtasidagi yakunlangan bahorgi demo kubok: guruh bosqichi, penaltilar seriyali yarim finallar, 3-o''rin o''yini, final va rasmiy mavsumiy reyting.',
-         'Групповой этап (3 очка победа, 1 ничья, 0 поражение), затем полуфиналы, матч за 3-е место и финал. В плей-офф ничья решается серией пенальти. Рейтинг сезона: 100 / 70 / 50 / 30 / 10.',
-         'Guruh bosqichi (g''alaba 3, durang 1, mag''lubiyat 0), so''ng yarim final, 3-o''rin va final. Pley-offda durang penaltilar seriyasida hal qilinadi. Reyting: 100 / 70 / 50 / 30 / 10.',
-         'GROUP_AND_KNOCKOUT', 'ACTIVE', 8, 5, 18,
-         '2026-04-10T13:00:00Z', '2026-05-15T17:00:00Z'
+         'MARRA University Football Cup 2026', 'marra-university-football-cup-2026',
+         'Завершённый весенний межуниверситетский кубок по футболу среди ведущих вузов Ташкента: групповой этап, плей-офф с серией пенальти и финал.',
+         'Toshkentning yetakchi universitetlari o''rtasidagi yakunlangan bahorgi futbol kubogi: guruh bosqichi, penaltilar seriyali pley-off va final.',
+         'Групповой этап (3 очка победа, 1 ничья, 0 поражение), полуфиналы, матч за 3-е место и финал. Рейтинговые матчи MARRA Elo (K=48, мягкий минус 0.5x).',
+         'Guruh bosqichi (g''alaba 3, durang 1, mag''lubiyat 0), yarim final, 3-o''rin va final. MARRA Elo reyting o''yinlari (K=48).',
+         'GROUP_AND_KNOCKOUT', 'ACTIVE', 'ELO', 'CITY', TRUE,
+         8, 5, 18,
+         $4::jsonb, '2026-04-10T13:00:00Z', '2026-05-15T17:00:00Z'
        )
        RETURNING id`,
-      [seasonId, footballId, organizerId]
+      [seasonId, footballId, organizerId, JSON.stringify(springPolicy)]
     )
   ).rows[0]!.id;
 
@@ -410,23 +620,23 @@ async function main() {
     )
   ).rows[0]!.id;
 
-  for (const b of createdBanks) {
+  for (const org of [t0!, t1!, t2!, t3!]) {
     await query(
-      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status, reviewed_by, reviewed_at)
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status, reviewed_by, reviewed_at)
        VALUES ($1, $2, $3, $4, 'APPROVED', $5, NOW())`,
-      [springId, b.teamId, b.bankId, b.managerId, organizerId]
+      [springId, org.teamId, org.orgId, org.managerId, organizerId]
     );
-    for (const pid of b.playerIds) {
+    for (const pid of org.playerIds) {
       await query(
         `INSERT INTO team_rosters (team_id, player_id, tournament_id, status)
          VALUES ($1, $2, $3, 'ACTIVE')`,
-        [b.teamId, pid, springId]
+        [org.teamId, pid, springId]
       );
     }
     await query(
       `INSERT INTO group_memberships (tournament_id, group_id, team_id)
        VALUES ($1, $2, $3)`,
-      [springId, groupAId, b.teamId]
+      [springId, groupAId, org.teamId]
     );
   }
 
@@ -444,12 +654,13 @@ async function main() {
     const mid = (
       await query<{ id: string }>(
         `INSERT INTO matches (
-           tournament_id, group_id, stage, round_name, match_number,
+           tournament_id, discipline_id, season_id, group_id,
+           stage, match_type, is_rated, round_name, match_number,
            home_team_id, away_team_id, venue_id, scheduled_at, status
          )
-         VALUES ($1, $2, 'GROUP', $3, $4, $5, $6, $7, $8, 'SCHEDULED')
+         VALUES ($1, $2, $3, $4, 'GROUP', 'CHAMPIONSHIP', TRUE, $5, $6, $7, $8, $9, $10, 'SCHEDULED')
          RETURNING id`,
-        [springId, groupAId, `Тур ${Math.ceil(mNum / 2)}`, mNum, home, away, venueA, dt]
+        [springId, footballId, seasonId, groupAId, `Тур ${Math.ceil(mNum / 2)}`, mNum, home, away, venueA, dt]
       )
     ).rows[0]!.id;
 
@@ -465,59 +676,58 @@ async function main() {
   const finalId = (
     await query<{ id: string }>(
       `INSERT INTO matches (
-         tournament_id, stage, round_name, match_number, bracket_slot,
+         tournament_id, discipline_id, season_id, stage, match_type, is_rated,
+         round_name, match_number, bracket_slot,
          home_placeholder, away_placeholder, venue_id, scheduled_at, status
        )
-       VALUES ($1, 'FINAL', 'Финал', 10, 'F1', 'Победитель ПФ 1', 'Победитель ПФ 2', $2, '2026-05-15T14:00:00Z', 'SCHEDULED')
+       VALUES ($1, $2, $3, 'FINAL', 'CHAMPIONSHIP', TRUE, 'Финал', 10, 'F1', 'Победитель ПФ 1', 'Победитель ПФ 2', $4, '2026-05-15T14:00:00Z', 'SCHEDULED')
        RETURNING id`,
-      [springId, venueB]
+      [springId, footballId, seasonId, venueB]
     )
   ).rows[0]!.id;
 
   const thirdId = (
     await query<{ id: string }>(
       `INSERT INTO matches (
-         tournament_id, stage, round_name, match_number, bracket_slot,
+         tournament_id, discipline_id, season_id, stage, match_type, is_rated,
+         round_name, match_number, bracket_slot,
          home_placeholder, away_placeholder, venue_id, scheduled_at, status
        )
-       VALUES ($1, 'THIRD_PLACE', 'Матч за 3-е место', 9, 'TP1', 'Проигравший ПФ 1', 'Проигравший ПФ 2', $2, '2026-05-15T11:30:00Z', 'SCHEDULED')
+       VALUES ($1, $2, $3, 'THIRD_PLACE', 'CHAMPIONSHIP', TRUE, 'Матч за 3-е место', 9, 'TP1', 'Проигравший ПФ 1', 'Проигравший ПФ 2', $4, '2026-05-15T11:30:00Z', 'SCHEDULED')
        RETURNING id`,
-      [springId, venueB]
+      [springId, footballId, seasonId, venueB]
     )
   ).rows[0]!.id;
 
   const sf1Id = (
     await query<{ id: string }>(
       `INSERT INTO matches (
-         tournament_id, stage, round_name, match_number, bracket_slot,
+         tournament_id, discipline_id, season_id, stage, match_type, is_rated,
+         round_name, match_number, bracket_slot,
          home_team_id, away_team_id, venue_id, scheduled_at, status,
          next_match_id, next_match_slot, loser_next_match_id, loser_next_match_slot
        )
-       VALUES ($1, 'SEMIFINAL', 'Полуфинал 1', 7, 'SF1', $2, $3, $4, '2026-05-08T13:00:00Z', 'SCHEDULED', $5, 'HOME', $6, 'HOME')
+       VALUES ($1, $2, $3, 'SEMIFINAL', 'CHAMPIONSHIP', TRUE, 'Полуфинал 1', 7, 'SF1', $4, $5, $6, '2026-05-08T13:00:00Z', 'SCHEDULED', $7, 'HOME', $8, 'HOME')
        RETURNING id`,
-      [springId, t0!.teamId, t3!.teamId, venueB, finalId, thirdId]
+      [springId, footballId, seasonId, t0!.teamId, t3!.teamId, venueB, finalId, thirdId]
     )
   ).rows[0]!.id;
 
   const sf2Id = (
     await query<{ id: string }>(
       `INSERT INTO matches (
-         tournament_id, stage, round_name, match_number, bracket_slot,
+         tournament_id, discipline_id, season_id, stage, match_type, is_rated,
+         round_name, match_number, bracket_slot,
          home_team_id, away_team_id, venue_id, scheduled_at, status,
          next_match_id, next_match_slot, loser_next_match_id, loser_next_match_slot
        )
-       VALUES ($1, 'SEMIFINAL', 'Полуфинал 2', 8, 'SF2', $2, $3, $4, '2026-05-08T15:00:00Z', 'SCHEDULED', $5, 'AWAY', $6, 'AWAY')
+       VALUES ($1, $2, $3, 'SEMIFINAL', 'CHAMPIONSHIP', TRUE, 'Полуфинал 2', 8, 'SF2', $4, $5, $6, '2026-05-08T15:00:00Z', 'SCHEDULED', $7, 'AWAY', $8, 'AWAY')
        RETURNING id`,
-      [springId, t1!.teamId, t2!.teamId, venueB, finalId, thirdId]
+      [springId, footballId, seasonId, t1!.teamId, t2!.teamId, venueB, finalId, thirdId]
     )
   ).rows[0]!.id;
 
-  await confirmMatchResultTx({
-    matchId: sf1Id,
-    homeScore: 2,
-    awayScore: 0,
-    actor: organizerActor,
-  });
+  await confirmMatchResultTx({ matchId: sf1Id, homeScore: 2, awayScore: 0, actor: organizerActor });
   await confirmMatchResultTx({
     matchId: sf2Id,
     homeScore: 1,
@@ -526,20 +736,9 @@ async function main() {
     awayPenalties: 4,
     actor: organizerActor,
   });
-  await confirmMatchResultTx({
-    matchId: thirdId,
-    homeScore: 1,
-    awayScore: 2,
-    actor: organizerActor,
-  });
-  await confirmMatchResultTx({
-    matchId: finalId,
-    homeScore: 3,
-    awayScore: 1,
-    actor: organizerActor,
-  });
+  await confirmMatchResultTx({ matchId: thirdId, homeScore: 1, awayScore: 2, actor: organizerActor });
+  await confirmMatchResultTx({ matchId: finalId, homeScore: 3, awayScore: 1, actor: organizerActor });
 
-  // Rich match events for Final protocol demonstration
   await query(
     `INSERT INTO match_events (match_id, team_id, player_id, event_type, minute, note, created_by)
      VALUES
@@ -561,28 +760,103 @@ async function main() {
     ]
   );
 
-  await completeTournamentTx({
-    tournamentId: springId,
-    actor: organizerActor,
-  });
+  await completeTournamentTx({ tournamentId: springId, actor: organizerActor });
 
-  // 5. Tournament 2 (REGISTRATION_OPEN / LIVE SHOWCASE): BSL Autumn Interbank Cup 2026 (Демо)
+  // 5. Completed Academic Olympiad (ACADEMICS / NON_ELO / NATIONAL) -> populates competition_placements & ranking_awards
+  const nationalPolicy = getTierRankingPolicy("NATIONAL");
+  const algoOlympiadId = (
+    await query<{ id: string }>(
+      `INSERT INTO tournaments (
+         season_id, discipline_id, organizer_id, name, slug,
+         description_ru, description_uz, rules_ru, rules_uz,
+         format, status, scoring_mode, tier, is_rated,
+         max_teams, min_roster_size, max_roster_size,
+         ranking_policy_json, starts_at, ends_at, completed_at
+       )
+       VALUES (
+         $1, $2, $3,
+         'MARRA National Algorithms Olympiad 2026', 'marra-algorithms-olympiad-2026',
+         'Республиканская университетская олимпиада по алгоритмам и спортивному программированию (Non-Elo M-баллы NATIONAL).',
+         'Algoritmlar va sport dasturlash bo''yicha respublika universitet olimpiadasi (Non-Elo NATIONAL).',
+         '5 часов, 10 задач в формате ICPC. Распределение M-баллов по тиру NATIONAL: 250 / 150 / 100 / 50 / 25.',
+         '5 soat, ICPC formatidagi 10 ta masala. NATIONAL daraja bo''yicha M-ballar: 250 / 150 / 100 / 50 / 25.',
+         'LEAGUE', 'COMPLETED', 'NON_ELO', 'NATIONAL', TRUE,
+         16, 3, 5,
+         $4::jsonb, '2026-06-10T05:00:00Z', '2026-06-10T10:00:00Z', NOW()
+       )
+       RETURNING id`,
+      [seasonId, itAlgoId, organizerId, JSON.stringify(nationalPolicy)]
+    )
+  ).rows[0]!.id;
+
+  const olympiadOrder = [
+    { org: createdOrgs[2]!, placement: 1, score: 940 }, // INHA
+    { org: createdOrgs[3]!, placement: 2, score: 885 }, // TUIT
+    { org: createdOrgs[7]!, placement: 3, score: 830 }, // NUUz
+    { org: createdOrgs[0]!, placement: 4, score: 790 }, // TEAM
+    { org: createdOrgs[1]!, placement: 5, score: 740 }, // WIUT
+    { org: createdOrgs[6]!, placement: 6, score: 695 }, // TDIU
+    { org: createdOrgs[4]!, placement: 7, score: 650 }, // MDIS
+    { org: createdOrgs[5]!, placement: 8, score: 610 }, // Webster
+  ];
+
+  for (const row of olympiadOrder) {
+    await query(
+      `INSERT INTO competition_placements (tournament_id, organization_id, team_id, placement, score)
+       VALUES ($1, $2, NULL, $3, $4)`,
+      [algoOlympiadId, row.org.orgId, row.placement, row.score]
+    );
+  }
+
+  const olympiadAwards = computeNonEloTournamentAwards(
+    olympiadOrder.map((o) => ({
+      organizationId: o.org.orgId,
+      teamId: null,
+      placement: o.placement,
+    })),
+    "NATIONAL"
+  );
+
+  for (const award of olympiadAwards) {
+    await query(
+      `INSERT INTO ranking_awards (
+         season_id, tournament_id, discipline_id, organization_id, team_id,
+         placement, points_awarded, policy_snapshot_json, awarded_by
+       )
+       VALUES ($1, $2, $3, $4, NULL, $5, $6, $7::jsonb, $8)
+       ON CONFLICT (tournament_id, organization_id) DO NOTHING`,
+      [
+        seasonId,
+        algoOlympiadId,
+        itAlgoId,
+        award.organizationId,
+        award.placement,
+        award.pointsAwarded,
+        JSON.stringify(award.policySnapshot),
+        organizerId,
+      ]
+    );
+  }
+
+  // 6. Tournament 3 (REGISTRATION_OPEN / LIVE SHOWCASE): MARRA Autumn University Cup 2026
   const autumnId = (
     await query<{ id: string }>(
       `INSERT INTO tournaments (
-         season_id, sport_id, organizer_id, name, slug,
+         season_id, discipline_id, organizer_id, name, slug,
          description_ru, description_uz, rules_ru, rules_uz,
-         format, status, max_teams, min_roster_size, max_roster_size,
+         format, status, scoring_mode, tier, is_rated,
+         max_teams, min_roster_size, max_roster_size,
          starts_at, ends_at
        )
        VALUES (
          $1, $2, $3,
-         'BSL Autumn Interbank Cup 2026 (Демо)', 'bsl-autumn-interbank-cup-2026-demo',
-         'Текущий осенний демонстрационный турнир: идёт групповой этап, открыта регистрация на свободные слоты, доступна живая демонстрация заявок и LIVE-матча.',
-         'Joriy kuzgi demo turnir: guruh bosqichi davom etmoqda, bo''sh o''rinlar uchun ro''yxatdan o''tish ochiq, arizalar va LIVE-o''yinni jonli ko''rsatish mumkin.',
-         'Классический регламент пилотного сезона BSL (футбол): 3 очка за победу, 1 за ничью, 0 за поражение. Топ-2 выходят в финал.',
-         'BSL pilot mavsumining klassik futbol reglamenti: g''alaba 3, durang 1, mag''lubiyat 0. Eng yaxshi 2 jamoa finalga chiqadi.',
-         'GROUP_AND_KNOCKOUT', 'REGISTRATION_OPEN', 8, 5, 18,
+         'MARRA Autumn University Cup 2026', 'marra-autumn-university-cup-2026',
+         'Текущий осенний межуниверситетский турнир по футболу: групповой этап, открытая регистрация и LIVE-матч.',
+         'Joriy kuzgi universitetlararo futbol turniri: guruh bosqichi, ochiq ro''yxatdan o''tish va LIVE-o''yin.',
+         'Классический регламент футбола MARRA (3/1/0). Топ-2 выходят в финал.',
+         'MARRA klassik futbol reglamenti (3/1/0). Eng yaxshi 2 jamoa finalga chiqadi.',
+         'GROUP_AND_KNOCKOUT', 'REGISTRATION_OPEN', 'ELO', 'LOCAL', TRUE,
+         8, 5, 18,
          '2026-11-18T12:00:00Z', '2026-12-18T17:00:00Z'
        )
        RETURNING id`,
@@ -599,51 +873,50 @@ async function main() {
     )
   ).rows[0]!.id;
 
-  // Approve first 3 banks; keep Bank 4 (Navoi Lions) PENDING for live Organizer Approval / Bank Withdraw demo!
-  for (const b of [t0!, t1!, t2!]) {
+  for (const org of [t0!, t1!, t4!]) {
     await query(
-      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status, reviewed_by, reviewed_at)
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status, reviewed_by, reviewed_at)
        VALUES ($1, $2, $3, $4, 'APPROVED', $5, NOW())`,
-      [autumnId, b.teamId, b.bankId, b.managerId, organizerId]
+      [autumnId, org.teamId, org.orgId, org.managerId, organizerId]
     );
-    for (const pid of b.playerIds) {
+    for (const pid of org.playerIds) {
       await query(
         `INSERT INTO team_rosters (team_id, player_id, tournament_id, status)
          VALUES ($1, $2, $3, 'ACTIVE')`,
-        [b.teamId, pid, autumnId]
+        [org.teamId, pid, autumnId]
       );
     }
     await query(
       `INSERT INTO group_memberships (tournament_id, group_id, team_id)
        VALUES ($1, $2, $3)`,
-      [autumnId, autumnGroupId, b.teamId]
+      [autumnId, autumnGroupId, org.teamId]
     );
   }
 
-  // Bank 4 submits a PENDING entry for live demo in Organizer & Bank Manager dashboards
+  // Pending entry (Webster) for live Organizer / Org Manager approval/withdraw demo
   await query(
-    `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+    `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
      VALUES ($1, $2, $3, $4, 'PENDING')`,
-    [autumnId, t3!.teamId, t3!.bankId, t3!.managerId]
+    [autumnId, t5!.teamId, t5!.orgId, t5!.managerId]
   );
-  for (const pid of t3!.playerIds) {
+  for (const pid of t5!.playerIds) {
     await query(
       `INSERT INTO team_rosters (team_id, player_id, tournament_id, status)
        VALUES ($1, $2, $3, 'ACTIVE')`,
-      [t3!.teamId, pid, autumnId]
+      [t5!.teamId, pid, autumnId]
     );
   }
 
-  // Match 1 completed, Match 2 LIVE, Match 3 SCHEDULED
   const autumnM1Id = (
     await query<{ id: string }>(
       `INSERT INTO matches (
-         tournament_id, group_id, stage, round_name, match_number,
+         tournament_id, discipline_id, season_id, group_id,
+         stage, match_type, is_rated, round_name, match_number,
          home_team_id, away_team_id, venue_id, scheduled_at, status
        )
-       VALUES ($1, $2, 'GROUP', 'Тур 1', 1, $3, $4, $5, '2026-11-18T13:00:00Z', 'SCHEDULED')
+       VALUES ($1, $2, $3, $4, 'GROUP', 'CHAMPIONSHIP', TRUE, 'Тур 1', 1, $5, $6, $7, '2026-11-18T13:00:00Z', 'SCHEDULED')
        RETURNING id`,
-      [autumnId, autumnGroupId, t0!.teamId, t1!.teamId, venueA]
+      [autumnId, footballId, seasonId, autumnGroupId, t0!.teamId, t1!.teamId, venueA]
     )
   ).rows[0]!.id;
 
@@ -656,49 +929,51 @@ async function main() {
 
   await query(
     `INSERT INTO matches (
-       tournament_id, group_id, stage, round_name, match_number,
+       tournament_id, discipline_id, season_id, group_id,
+       stage, match_type, is_rated, round_name, match_number,
        home_team_id, away_team_id, venue_id, scheduled_at, status, home_score, away_score
      )
      VALUES
-       ($1, $2, 'GROUP', 'Тур 2', 2, $3, $4, $5, '2026-11-20T14:00:00Z', 'LIVE', 1, 1),
-       ($1, $2, 'GROUP', 'Тур 3', 3, $6, $4, $7, '2026-11-24T13:00:00Z', 'SCHEDULED', NULL, NULL)`,
-    [autumnId, autumnGroupId, t0!.teamId, t2!.teamId, venueA, t1!.teamId, venueB]
+       ($1, $2, $3, $4, 'GROUP', 'CHAMPIONSHIP', TRUE, 'Тур 2', 2, $5, $6, $7, '2026-11-20T14:00:00Z', 'LIVE', 1, 1),
+       ($1, $2, $3, $4, 'GROUP', 'CHAMPIONSHIP', TRUE, 'Тур 3', 3, $8, $6, $9, '2026-11-24T13:00:00Z', 'SCHEDULED', NULL, NULL)`,
+    [autumnId, footballId, seasonId, autumnGroupId, t0!.teamId, t4!.teamId, venueA, t1!.teamId, venueB]
   );
 
-  // 6. Pending Bank Verification Application + Active Invitation for /admin demo
+  // 7. Pending Organization Verification Application + Active Invitation for /admin demo
   await query(
-    `INSERT INTO bank_applications (
+    `INSERT INTO organization_applications (
        bank_name, short_name, bank_slug, license_number, city, website_url, description,
        applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status
      )
      VALUES (
-       'Bukhara Digital Bank (Демо-заявка)', 'BDB', 'bukhara-digital-bank-demo',
-       'DEMO-CBU-005', 'Бухара', 'https://bdb-demo.example',
-       'Демонстрационная заявка нового банка на подключение к пилотному сезону BSL 2026.',
-       'Отабек Султанов (Демо)', 'rep.bdb@bsl-demo.example', '+998 71 000 00 99',
-       'Руководитель направления корпоративной культуры', $1, 'PENDING'
+       'Samarkand State University (Демо-заявка)', 'SamSU', 'samsu-samarkand-demo',
+       'EDU-UZ-009', 'Самарканд', 'https://samsu-demo.example',
+       'Заявка Самаркандского государственного университета на подключение к сезону MARRA 2026 (футбол, шахматы, математика).',
+       'Отабек Султанов (Демо)', 'rep.samsu@marra-demo.example', '+998 66 000 00 99',
+       'Руководитель спортивного и академического клуба', $1, 'PENDING'
      )`,
     [demoPassHash]
   );
 
   await query(
     `INSERT INTO invitations (email, full_name, role_id, token_hash, invited_by, expires_at)
-     VALUES ('coord.new@bsl-demo.example', 'Мурат Касимов (Демо-приглашение)', $1, $2, $3, NOW() + INTERVAL '7 days')`,
+     VALUES ('coord.new@marra-demo.example', 'Мурат Касимов (Демо-приглашение)', $1, $2, $3, NOW() + INTERVAL '7 days')`,
     [roleMap.get("ORGANIZER"), hashToken(generateSecureToken(24)), adminId]
   );
 
   console.info("======================================================================");
-  console.info(`[BSL demo:seed] Isolated demo dataset ready at: ${demoPgDir}`);
-  console.info("  SUPER_ADMIN:   admin@bsl-demo.example        / BslDemo2026!");
-  console.info("  ORGANIZER:     organizer@bsl-demo.example    / BslDemo2026!");
-  console.info("  BANK_MANAGER:  manager.tcb@bsl-demo.example  / BslDemo2026! (TCB United)");
-  console.info("  BANK_MANAGER:  manager.nib@bsl-demo.example  / BslDemo2026! (Pending entry)");
+  console.info(`[MARRA demo:seed] Isolated university demo dataset ready at: ${demoPgDir}`);
+  console.info("  Organizations: 8 Uzbekistan Universities (TEAM, WIUT, INHA, TUIT, MDIS, Webster, TDIU, NUUz)");
+  console.info("  Disciplines:   Football, Volleyball, Chess (SPORTS) + Mathematics, IT/Algorithms (ACADEMICS)");
+  console.info("  SUPER_ADMIN:   admin@marra-demo.example         / BslDemo2026!");
+  console.info("  ORGANIZER:     organizer@marra-demo.example     / BslDemo2026!");
+  console.info("  ORG_MANAGER:   manager.team@marra-demo.example  / BslDemo2026! (TEAM University)");
   console.info("======================================================================");
 
   await closeDb();
 }
 
 main().catch((err) => {
-  console.error("[BSL demo:seed] Failed:", err);
+  console.error("[MARRA demo:seed] Failed:", err);
   process.exit(1);
 });

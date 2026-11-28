@@ -1,14 +1,17 @@
 import Link from "next/link";
-import { Building2, Users, ClipboardList } from "lucide-react";
+import { Building2, Users, ClipboardList, Swords } from "lucide-react";
 import type { Dictionary } from "@/i18n/ru";
+import { Badge } from "@/components/ui/badge";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 import { cn } from "@/lib/utils";
 
 export function DashboardNav({
   active,
+  pendingChallengesCount = 0,
   t,
 }: {
-  active: "profile" | "teams" | "applications";
+  active: "profile" | "teams" | "applications" | "challenges";
+  pendingChallengesCount?: number;
   t: Dictionary;
 }) {
   const links = [
@@ -17,25 +20,35 @@ export function DashboardNav({
       href: "/dashboard",
       label: t.dashboard.profileTab,
       icon: Building2,
+      badge: 0,
     },
     {
       key: "teams" as const,
       href: "/dashboard/teams",
       label: t.dashboard.teamsTab,
       icon: Users,
+      badge: 0,
+    },
+    {
+      key: "challenges" as const,
+      href: "/dashboard/challenges",
+      label: t.marra.ops.challenges.tabLabel,
+      icon: Swords,
+      badge: pendingChallengesCount,
     },
     {
       key: "applications" as const,
       href: "/dashboard/applications",
       label: t.dashboard.applicationsTab,
       icon: ClipboardList,
+      badge: 0,
     },
   ];
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <nav
-        aria-label="Bank dashboard sections"
+        aria-label="Organization dashboard sections"
         className="inline-flex w-full flex-wrap gap-1.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1.5 sm:w-auto"
       >
         {links.map((item) => {
@@ -55,6 +68,11 @@ export function DashboardNav({
             >
               <Icon className="size-4 shrink-0" aria-hidden="true" />
               <span>{item.label}</span>
+              {item.badge > 0 ? (
+                <Badge variant={isActive ? "neutral" : "warning"}>
+                  {item.badge}
+                </Badge>
+              ) : null}
             </Link>
           );
         })}

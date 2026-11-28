@@ -29,12 +29,19 @@ export async function POST(request: Request) {
     const input = forgotPasswordSchema.parse(await readBoundedJson(request));
     const normalizedEmail = input.email.toLowerCase();
 
-    const emailRl = await checkRateLimitAsync(
-      `pwd-reset-email:${normalizedEmail}`,
-      5,
-      15 * 60_000
-    );
-    if (emailRl.allowed) {
+    const [emailIpRl, emailGlobalRl] = await Promise.all([
+      checkRateLimitAsync(
+        `pwd-reset-email:${normalizedEmail}:${ip}`,
+        3,
+        15 * 60_000
+      ),
+      checkRateLimitAsync(
+        `pwd-reset-email:${normalizedEmail}`,
+        8,
+        15 * 60_000
+      ),
+    ]);
+    if (emailIpRl.allowed && emailGlobalRl.allowed) {
       await requestPasswordResetTx({
         email: normalizedEmail,
         baseUrl: getAppBaseUrl(request),
@@ -49,7 +56,7 @@ export async function POST(request: Request) {
         message:
           "If an active account matches this email, password reset instructions have been sent.",
       },
-      { headers: { "Cache-Control": "no-store" } }
+      { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (error) {
     return handleApiError(error);

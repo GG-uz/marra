@@ -1,14 +1,14 @@
 import { withAuthSystemTransaction } from "@/lib/db/client";
 import {
   generateSecureToken,
-  hashPassword,
+  hashPasswordAsync,
   hashToken,
 } from "@/lib/auth/password";
 import { createSession, revokeAllUserSessions } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { sendPasswordResetEmail } from "@/lib/mail/mailer";
 import { HttpError } from "@/lib/http";
-import type { RoleCode } from "@/types/domain";
+import type { BankStatus, RoleCode } from "@/types/domain";
 
 export type InvitationInspectResult =
   | { status: "invalid" | "used" | "expired" }
@@ -35,14 +35,15 @@ export async function inspectInvitationToken(
       full_name: string;
       role_code: RoleCode;
       bank_name: string | null;
+      bank_status: BankStatus | null;
       expires_at: string;
       accepted_at: string | null;
     }>(
       `SELECT i.email, i.full_name, r.code AS role_code, b.name AS bank_name,
-              i.expires_at, i.accepted_at
+              b.status AS bank_status, i.expires_at, i.accepted_at
        FROM invitations i
        JOIN roles r ON r.id = i.role_id
-       LEFT JOIN banks b ON b.id = i.bank_id
+       LEFT JOIN organizations b ON b.id = i.organization_id
        WHERE i.token_hash = $1
        LIMIT 1`,
       [tokenHash]
@@ -52,6 +53,9 @@ export async function inspectInvitationToken(
     if (inv.accepted_at) return { status: "used" };
     if (new Date(inv.expires_at).getTime() <= Date.now()) {
       return { status: "expired" };
+    }
+    if (inv.role_code === "ORG_MANAGER" && inv.bank_status !== "VERIFIED") {
+      return { status: "invalid" };
     }
 
     return {
@@ -73,6 +77,7 @@ export async function acceptInvitationTx(params: {
   userAgent?: string | null;
 }) {
   const tokenHash = hashToken(params.token);
+  const passwordHash = await hashPasswordAsync(params.password);
 
   return withAuthSystemTransaction(async (tx) => {
     const invRes = await tx.query<{
@@ -81,14 +86,16 @@ export async function acceptInvitationTx(params: {
       full_name: string;
       role_id: string;
       role_code: RoleCode;
-      bank_id: string | null;
+      organization_id: string | null;
+      bank_status: BankStatus | null;
       expires_at: string;
       accepted_at: string | null;
     }>(
       `SELECT i.id, i.email, i.full_name, i.role_id, r.code AS role_code,
-              i.bank_id, i.expires_at, i.accepted_at
+              i.organization_id, b.status AS bank_status, i.expires_at, i.accepted_at
        FROM invitations i
        JOIN roles r ON r.id = i.role_id
+       LEFT JOIN organizations b ON b.id = i.organization_id
        WHERE i.token_hash = $1
        FOR UPDATE OF i`,
       [tokenHash]
@@ -99,6 +106,9 @@ export async function acceptInvitationTx(params: {
     if (new Date(inv.expires_at).getTime() <= Date.now()) {
       throw new HttpError("Invitation token has expired", 410);
     }
+    if (inv.role_code === "ORG_MANAGER" && inv.bank_status !== "VERIFIED") {
+      throw new HttpError("Organization profile must be verified before accepting invitation", 403);
+    }
 
     const dup = await tx.query<{ id: string }>(
       "SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
@@ -107,14 +117,12 @@ export async function acceptInvitationTx(params: {
     if (dup.rows.length > 0) {
       throw new HttpError("An account with this email already exists", 409);
     }
-
-    const passwordHash = hashPassword(params.password);
     const userRes = await tx.query<{
       id: string;
       email: string;
       full_name: string;
     }>(
-      `INSERT INTO users (email, password_hash, full_name, phone, role_id, bank_id, is_active, email_verified_at)
+      `INSERT INTO users (email, password_hash, full_name, phone, role_id, organization_id, is_active, email_verified_at)
        VALUES (LOWER($1), $2, $3, $4, $5, $6, TRUE, NOW())
        RETURNING id, email, full_name`,
       [
@@ -123,7 +131,7 @@ export async function acceptInvitationTx(params: {
         inv.full_name,
         params.phone || null,
         inv.role_id,
-        inv.bank_id,
+        inv.organization_id,
       ]
     );
     const user = userRes.rows[0]!;
@@ -161,7 +169,8 @@ export async function acceptInvitationTx(params: {
         email: user.email,
         fullName: user.full_name,
         role: inv.role_code,
-        bankId: inv.bank_id,
+        organizationId: inv.organization_id,
+        bankId: inv.organization_id,
       },
       session,
     };
@@ -319,6 +328,7 @@ export async function confirmPasswordResetTx(params: {
   ipAddress?: string | null;
 }) {
   const tokenHash = hashToken(params.token);
+  const nextHash = await hashPasswordAsync(params.password);
 
   return withAuthSystemTransaction(async (tx) => {
     const res = await tx.query<{
@@ -350,7 +360,6 @@ export async function confirmPasswordResetTx(params: {
       throw new HttpError("Password reset link has expired", 410);
     }
 
-    const nextHash = hashPassword(params.password);
     await tx.query(
       "UPDATE users SET password_hash = $2, updated_at = NOW() WHERE id = $1",
       [row.user_id, nextHash]

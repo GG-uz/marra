@@ -4,14 +4,18 @@ import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { createSeasonSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  readBoundedJson,
+} from "@/lib/http";
 import { slugify } from "@/lib/format";
 
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const actor = await requireRole(["SUPER_ADMIN"]);
-    const input = createSeasonSchema.parse(await request.json());
+    const input = createSeasonSchema.parse(await readBoundedJson(request));
 
     const season = await withTenantTransaction(actor, async (tx) => {
       if (input.isActive) {

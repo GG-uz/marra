@@ -173,6 +173,7 @@ describe("Zod Validation Schemas", () => {
 
     expect(
       bankApplicationSchema.safeParse({
+        organizationType: "CORPORATE",
         bankName: "Tashkent Bank",
         shortName: "TB",
         city: "Tashkent",
@@ -183,6 +184,31 @@ describe("Zod Validation Schemas", () => {
         password: "Password2026!",
       }).success
     ).toBe(true);
+    expect(
+      bankApplicationSchema.safeParse({
+        bankName: "Missing Type Org",
+        shortName: "MT",
+        city: "Tashkent",
+        applicantName: "Alisher",
+        applicantEmail: "rep2@tb.uz",
+        applicantPhone: "+998901234567",
+        applicantTitle: "Lead",
+        password: "Password2026!",
+      }).success
+    ).toBe(false);
+    expect(
+      bankApplicationSchema.safeParse({
+        organizationType: "INVALID_TYPE",
+        bankName: "Bad Type Org",
+        shortName: "BT",
+        city: "Tashkent",
+        applicantName: "Alisher",
+        applicantEmail: "rep3@tb.uz",
+        applicantPhone: "+998901234567",
+        applicantTitle: "Lead",
+        password: "Password2026!",
+      }).success
+    ).toBe(false);
 
     // Tournament roster & date bounds validation
     const validSeasonUuid = "11111111-1111-4111-8111-111111111111";

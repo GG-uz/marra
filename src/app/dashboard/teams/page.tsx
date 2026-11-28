@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBankDashboardData } from "@/lib/db/queries";
+import {
+  getBankDashboardData,
+  listDisciplines,
+  listMatchChallenges,
+} from "@/lib/db/queries";
 import { Badge } from "@/components/ui/badge";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
@@ -17,15 +21,30 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardTeamsPage() {
-  const [{ t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);
+  const [{ locale, t }, user] = await Promise.all([
+    getServerI18n(),
+    getCurrentUser(),
+  ]);
   if (!user) redirect("/login");
   if (!user.bankId) redirect("/dashboard");
 
-  const data = await getBankDashboardData(user.bankId, user);
+  const [data, disciplinesData, challengesData] = await Promise.all([
+    getBankDashboardData(user.bankId, user),
+    listDisciplines({ onlyActive: true }),
+    listMatchChallenges(user).catch(() => ({
+      challenges: [],
+      incoming: [],
+      outgoing: [],
+    })),
+  ]);
   if (!data.bank) redirect("/");
-  if (user.role === "BANK_MANAGER" && data.bank.status !== "VERIFIED") {
+  if (user.role === "ORG_MANAGER" && data.bank.status !== "VERIFIED") {
     redirect("/dashboard");
   }
+
+  const pendingIncomingChallengesCount = challengesData.incoming.filter(
+    (c) => c.status === "PENDING"
+  ).length;
 
   return (
     <div className="bsl-container flex flex-col gap-7 py-10 sm:gap-8 sm:py-12">
@@ -51,7 +70,7 @@ export default async function DashboardTeamsPage() {
         </div>
 
         <Link
-          href={`/banks/${data.bank.slug}`}
+          href={`/organizations/${data.bank.slug}`}
           className="group inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-border bg-surface px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-raised hover:text-foreground"
         >
           <span>{t.dashboard.openBankProfile}</span>
@@ -62,8 +81,18 @@ export default async function DashboardTeamsPage() {
         </Link>
       </div>
 
-      <DashboardNav active="teams" t={t} />
-      <TeamsPanel teams={data.teams} players={data.players} t={t} />
+      <DashboardNav
+        active="teams"
+        pendingChallengesCount={pendingIncomingChallengesCount}
+        t={t}
+      />
+      <TeamsPanel
+        teams={data.teams}
+        players={data.players}
+        disciplines={disciplinesData.disciplines}
+        locale={locale}
+        t={t}
+      />
     </div>
   );
 }

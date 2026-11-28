@@ -13,6 +13,15 @@ export function isSafeHttpUrl(value: string): boolean {
   }
 }
 
+export function isSafeHttpsUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export const safeOptionalHttpUrlSchema = z
   .string()
   .trim()
@@ -22,12 +31,50 @@ export const safeOptionalHttpUrlSchema = z
   })
   .optional();
 
+/**
+ * Normalizes blank strings `""` to `null` while leaving `undefined` untouched
+ * so partial PATCH updates don't wipe fields and clearing a form input doesn't fail validation.
+ */
+export const optionalHemisStudentIdSchema = z.preprocess(
+  (val) => {
+    if (val === undefined) return undefined;
+    if (val === null) return null;
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      return trimmed === "" ? null : trimmed;
+    }
+    return val;
+  },
+  z.string().max(64).nullable().optional()
+);
+
+export const optionalHttpsCertificateUrlSchema = z.preprocess(
+  (val) => {
+    if (val === undefined) return undefined;
+    if (val === null) return null;
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      return trimmed === "" ? null : trimmed;
+    }
+    return val;
+  },
+  z
+    .string()
+    .max(500)
+    .refine((val) => isSafeHttpsUrl(val), {
+      message: "HEMIS certificate URL must use https://",
+    })
+    .nullable()
+    .optional()
+);
+
 export const loginSchema = z.object({
   email: z.string().trim().email().max(160),
   password: z.string().min(8).max(128),
 });
 
 export const bankApplicationSchema = z.object({
+  organizationType: z.enum(["UNIVERSITY", "CORPORATE", "SCHOOL"]),
   bankName: z.string().trim().min(2).max(140),
   shortName: z.string().trim().min(2).max(40),
   licenseNumber: z.string().trim().max(60).optional().or(z.literal("")),
@@ -85,6 +132,8 @@ export const createPlayerSchema = z.object({
   jerseyNumber: z.coerce.number().int().min(1).max(99).nullable().optional(),
   birthYear: z.coerce.number().int().min(1950).max(2012).nullable().optional(),
   isCaptain: z.boolean().optional().default(false),
+  hemisStudentId: optionalHemisStudentIdSchema,
+  hemisCertificateUrl: optionalHttpsCertificateUrlSchema,
 });
 
 export const updatePlayerSchema = z.object({
@@ -94,6 +143,12 @@ export const updatePlayerSchema = z.object({
     .optional(),
   jerseyNumber: z.coerce.number().int().min(1).max(99).nullable().optional(),
   birthYear: z.coerce.number().int().min(1950).max(2012).nullable().optional(),
+  hemisStudentId: optionalHemisStudentIdSchema,
+  hemisCertificateUrl: optionalHttpsCertificateUrlSchema,
+});
+
+export const verifyHemisSchema = z.object({
+  verified: z.boolean(),
 });
 
 export const createTournamentSchema = z
@@ -108,14 +163,15 @@ export const createTournamentSchema = z
     format: z
       .enum(["GROUP_AND_KNOCKOUT", "LEAGUE", "KNOCKOUT"])
       .default("GROUP_AND_KNOCKOUT"),
+    scoringMode: z.enum(["ELO", "NON_ELO"]).optional(),
+    tier: z.enum(["LOCAL", "CITY", "NATIONAL"]).default("LOCAL"),
+    isRated: z.boolean().default(true),
     status: z
       .enum([
         "UPCOMING",
         "REGISTRATION_OPEN",
         "REGISTRATION_CLOSED",
         "ACTIVE",
-        "COMPLETED",
-        "CANCELLED",
       ])
       .default("REGISTRATION_OPEN"),
     maxTeams: z.coerce.number().int().min(2).max(64).default(16),
@@ -149,7 +205,6 @@ export const updateTournamentSchema = z
         "REGISTRATION_OPEN",
         "REGISTRATION_CLOSED",
         "ACTIVE",
-        "CANCELLED",
       ])
       .optional(),
     rulesRu: z.string().trim().max(3000).optional(),
@@ -206,7 +261,18 @@ export const assignGroupTeamSchema = z.object({
 
 export const createMatchSchema = z.object({
   groupId: z.string().uuid().nullable().optional(),
-  stage: z.enum(["GROUP", "QUARTERFINAL", "SEMIFINAL", "THIRD_PLACE", "FINAL"]),
+  stage: z.enum([
+    "QUALIFICATION",
+    "GROUP",
+    "QUARTERFINAL",
+    "SEMIFINAL",
+    "THIRD_PLACE",
+    "FINAL",
+  ]),
+  matchType: z
+    .enum(["FRIENDLY", "QUALIFICATION", "CHAMPIONSHIP"])
+    .optional(),
+  isRated: z.boolean().optional(),
   roundName: z.string().trim().min(1).max(80),
   matchNumber: z.coerce.number().int().min(1).max(500).default(1),
   bracketSlot: z.string().trim().max(40).nullable().optional(),
@@ -260,7 +326,7 @@ export const updateTiebreakSchema = z.object({
 });
 
 export const updateUserRoleSchema = z.object({
-  roleCode: z.enum(["SUPER_ADMIN", "ORGANIZER", "BANK_MANAGER", "GUEST"]),
+  roleCode: z.enum(["SUPER_ADMIN", "ORGANIZER", "ORG_MANAGER", "GUEST"]),
   bankId: z.string().uuid().nullable().optional(),
   isActive: z.boolean().optional(),
 });
@@ -268,7 +334,7 @@ export const updateUserRoleSchema = z.object({
 export const createInvitationSchema = z.object({
   email: z.string().trim().email().max(160),
   fullName: z.string().trim().min(2).max(120),
-  roleCode: z.enum(["ORGANIZER", "BANK_MANAGER", "SUPER_ADMIN"]),
+  roleCode: z.enum(["ORGANIZER", "ORG_MANAGER", "SUPER_ADMIN"]),
   bankId: z.string().uuid().nullable().optional(),
 });
 
@@ -307,3 +373,93 @@ export const tournamentLifecycleSchema = z.object({
   action: z.enum(["CANCEL", "ARCHIVE", "RESTORE"]),
   reason: z.string().trim().max(300).optional().or(z.literal("")),
 });
+
+export const createStandaloneMatchSchema = z
+  .object({
+    disciplineId: z.string().uuid(),
+    seasonId: z.string().uuid().optional(),
+    homeTeamId: z.string().uuid(),
+    awayTeamId: z.string().uuid(),
+    matchType: z
+      .enum(["FRIENDLY", "QUALIFICATION", "CHAMPIONSHIP"])
+      .default("FRIENDLY"),
+    isRated: z.boolean().optional(),
+    stage: z
+      .enum(["QUALIFICATION", "GROUP"])
+      .optional(),
+    roundName: z.string().trim().min(1).max(80).default("Rated Match"),
+    venueId: z.string().uuid().nullable().optional(),
+    scheduledAt: z.string().datetime().nullable().optional(),
+    notes: z.string().trim().max(500).optional().or(z.literal("")),
+  })
+  .refine((d) => d.homeTeamId !== d.awayTeamId, {
+    message: "Home and away teams must be different",
+    path: ["awayTeamId"],
+  });
+
+export const academicPlacementsSchema = z.object({
+  placements: z
+    .array(
+      z.object({
+        organizationId: z.string().uuid(),
+        teamId: z.string().uuid().nullable().optional(),
+        placement: z.coerce.number().int().min(1).max(500),
+        score: z.coerce.number().nullable().optional(),
+      })
+    )
+    .min(1)
+    .max(200)
+    .refine(
+      (items) =>
+        new Set(items.map((item) => item.organizationId)).size === items.length,
+      {
+        message: "Duplicate organization entries are not allowed",
+      }
+    )
+    .refine(
+      (items) =>
+        new Set(items.map((item) => item.placement)).size === items.length,
+      {
+        message: "Duplicate placement ranks are not allowed",
+      }
+    ),
+});
+
+export const resetSeasonSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    slug: z.string().trim().min(2).max(80).optional(),
+    year: z.coerce.number().int().min(2024).max(2100),
+    startsAt: z.string().datetime(),
+    endsAt: z.string().datetime(),
+  })
+  .refine(
+    (d) => new Date(d.endsAt).getTime() > new Date(d.startsAt).getTime(),
+    {
+      message: "Season end date must be after start date",
+      path: ["endsAt"],
+    }
+  );
+
+export const createChallengeSchema = z.object({
+  disciplineId: z.string().uuid(),
+  challengerTeamId: z.string().uuid(),
+  opponentOrgId: z.string().uuid(),
+  isRated: z.boolean().default(true),
+  proposedAt: z.string().datetime(),
+  venue: z.string().trim().max(200).optional().or(z.literal("")),
+  note: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const respondChallengeSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("ACCEPT"),
+    opponentTeamId: z.string().uuid(),
+  }),
+  z.object({
+    action: z.literal("DECLINE"),
+  }),
+  z.object({
+    action: z.literal("CANCEL"),
+  }),
+]);

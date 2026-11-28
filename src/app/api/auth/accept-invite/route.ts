@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { acceptInvitationTx } from "@/lib/auth/onboarding";
-import { buildSessionCookieOptions } from "@/lib/auth/session";
+import {
+  buildSessionCookieOptions,
+  revokeSessionByToken,
+  SESSION_COOKIE_NAME,
+} from "@/lib/auth/session";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { acceptInvitationSchema } from "@/lib/validation/schemas";
 import {
@@ -21,6 +25,14 @@ export async function POST(request: Request) {
 
     const input = acceptInvitationSchema.parse(await readBoundedJson(request));
 
+    const cookieHeader = request.headers.get("cookie") ?? "";
+    for (const part of cookieHeader.split(";")) {
+      const [k, v] = part.split("=");
+      if (k?.trim() === SESSION_COOKIE_NAME && v?.trim()) {
+        await revokeSessionByToken(v.trim()).catch(() => {});
+      }
+    }
+
     const { user, session } = await acceptInvitationTx({
       token: input.token,
       password: input.password,
@@ -29,7 +41,10 @@ export async function POST(request: Request) {
       userAgent: request.headers.get("user-agent"),
     });
 
-    const response = NextResponse.json({ user }, { status: 201 });
+    const response = NextResponse.json(
+      { user },
+      { status: 201, headers: { "Cache-Control": "no-store" } }
+    );
     const opts = buildSessionCookieOptions(session.expiresAt, request);
     response.cookies.set(opts.name, session.token, opts);
     return response;

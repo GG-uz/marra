@@ -4,7 +4,12 @@ import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { createMatchEventSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(
   request: Request,
@@ -14,26 +19,37 @@ export async function POST(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id: matchId } = await context.params;
-    const input = createMatchEventSchema.parse(await request.json());
+    const input = createMatchEventSchema.parse(await readBoundedJson(request));
 
     const eventId = await withTenantTransaction(actor, async (tx) => {
       const matchRes = await tx.query<{
         id: string;
+        tournament_id: string | null;
         home_team_id: string | null;
         away_team_id: string | null;
         organizer_id: string | null;
-        tournament_status: string;
+        tournament_status: string | null;
+        tournament_archived_at: string | null;
       }>(
-        `SELECT m.id, m.home_team_id, m.away_team_id, t.organizer_id, t.status AS tournament_status
+        `SELECT m.id, m.tournament_id, m.home_team_id, m.away_team_id,
+                t.organizer_id, t.status AS tournament_status, t.archived_at AS tournament_archived_at
          FROM matches m
-         JOIN tournaments t ON t.id = m.tournament_id
+         LEFT JOIN tournaments t ON t.id = m.tournament_id
          WHERE m.id = $1 LIMIT 1`,
         [matchId]
       );
       const match = matchRes.rows[0];
       if (!match) throw new HttpError("Match not found", 404);
-      assertTournamentManager(actor, match.organizer_id);
+      if (match.tournament_id !== null) {
+        assertTournamentManager(actor, match.organizer_id);
+      }
 
+      if (match.tournament_archived_at !== null) {
+        throw new HttpError(
+          "Cannot add match events to an archived tournament until restored",
+          409
+        );
+      }
       if (
         match.tournament_status === "COMPLETED" ||
         match.tournament_status === "CANCELLED"
@@ -52,13 +68,16 @@ export async function POST(
         const playerCheck = await tx.query<{ id: string }>(
           `SELECT p.id
            FROM players p
-           JOIN teams t ON t.bank_id = p.bank_id
-           WHERE p.id = $1 AND t.id = $2
+           JOIN teams t ON t.organization_id = p.organization_id
+           WHERE p.id = $1 AND t.id = $2 AND p.is_active = TRUE
            LIMIT 1`,
           [input.playerId, input.teamId]
         );
         if (playerCheck.rows.length === 0) {
-          throw new HttpError("Player does not belong to the selected team's bank", 400);
+          throw new HttpError(
+            "Active player does not belong to the selected team's organization",
+            400
+          );
         }
       }
 

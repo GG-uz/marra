@@ -434,6 +434,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          organizationType: "CORPORATE",
           bankName: "Duplicate Pending Bank",
           shortName: "DPB",
           city: "Andijan",

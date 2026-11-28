@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, ClipboardList, Shield, Users } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Shield, Swords, Users } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBankDashboardData } from "@/lib/db/queries";
+import { getBankDashboardData, listMatchChallenges } from "@/lib/db/queries";
 import { Badge } from "@/components/ui/badge";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { BankEmblem } from "@/components/league/bank-emblem";
@@ -31,10 +31,17 @@ export default async function DashboardPage() {
     );
   }
 
-  const data = await getBankDashboardData(user.bankId, user);
+  const [data, challengesData] = await Promise.all([
+    getBankDashboardData(user.bankId, user),
+    listMatchChallenges(user).catch(() => ({
+      challenges: [],
+      incoming: [],
+      outgoing: [],
+    })),
+  ]);
   if (!data.bank) redirect("/");
 
-  if (user.role === "BANK_MANAGER" && data.bank.status !== "VERIFIED") {
+  if (user.role === "ORG_MANAGER" && data.bank.status !== "VERIFIED") {
     return (
       <div className="bsl-container flex flex-col gap-5 py-14">
         <div
@@ -50,6 +57,9 @@ export default async function DashboardPage() {
 
   const pendingEntriesCount = data.entries.filter(
     (e) => e.status === "PENDING"
+  ).length;
+  const pendingIncomingChallengesCount = challengesData.incoming.filter(
+    (c) => c.status === "PENDING"
   ).length;
 
   return (
@@ -76,7 +86,7 @@ export default async function DashboardPage() {
         </div>
 
         <Link
-          href={`/banks/${data.bank.slug}`}
+          href={`/organizations/${data.bank.slug}`}
           className="group inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-border bg-surface px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-raised hover:text-foreground"
         >
           <span>{t.dashboard.openBankProfile}</span>
@@ -87,9 +97,13 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
-      <DashboardNav active="profile" t={t} />
+      <DashboardNav
+        active="profile"
+        pendingChallengesCount={pendingIncomingChallengesCount}
+        t={t}
+      />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <ScrollReveal variant="card" staggerIndex={0} className="h-full">
           <Link
             href="/dashboard/teams"
@@ -154,6 +168,34 @@ export default async function DashboardPage() {
             </div>
             <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
               {data.entries.length}
+            </p>
+          </Link>
+        </ScrollReveal>
+
+        <ScrollReveal variant="card" staggerIndex={3} className="h-full">
+          <Link
+            href="/dashboard/challenges"
+            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
+                <Swords className="size-4 text-primary" aria-hidden="true" />
+                {t.marra.ops.challenges.tabLabel}
+              </span>
+              <div className="flex items-center gap-2">
+                {pendingIncomingChallengesCount > 0 ? (
+                  <Badge variant="warning">
+                    {pendingIncomingChallengesCount}
+                  </Badge>
+                ) : null}
+                <ArrowUpRight
+                  className="size-4 text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+            <p className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground">
+              {challengesData.challenges.length}
             </p>
           </Link>
         </ScrollReveal>

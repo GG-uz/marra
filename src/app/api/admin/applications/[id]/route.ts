@@ -3,7 +3,11 @@ import { requireRole } from "@/lib/auth/session";
 import { reviewBankApplicationTx } from "@/lib/db/tournament-ops";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { reviewBankApplicationSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(
   request: Request,
@@ -13,7 +17,9 @@ export async function POST(
     assertSameOrigin(request);
     const actor = await requireRole(["SUPER_ADMIN"]);
     const { id } = await context.params;
-    const input = reviewBankApplicationSchema.parse(await request.json());
+    const input = reviewBankApplicationSchema.parse(
+      await readBoundedJson(request)
+    );
 
     const result = await reviewBankApplicationTx({
       applicationId: id,

@@ -4,13 +4,17 @@ import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { createVenueSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const actor = await requireRole(["SUPER_ADMIN", "ORGANIZER"]);
-    const input = createVenueSchema.parse(await request.json());
+    const input = createVenueSchema.parse(await readBoundedJson(request));
 
     const venue = await withTenantTransaction(actor, async (tx) => {
       const inserted = await tx.query<{ id: string; name: string; city: string }>(

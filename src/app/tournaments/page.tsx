@@ -3,12 +3,16 @@ import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { listSeasons, listSports, listTournaments } from "@/lib/db/queries";
+import { NON_ELO_TIER_PRESETS } from "@/lib/domain/non-elo-engine";
 import { formatTashkentDate } from "@/lib/format";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
-import { TournamentStatusBadge } from "@/components/league/status-badges";
+import {
+  TournamentMarraBadges,
+  TournamentStatusBadge,
+} from "@/components/league/status-badges";
 import type { TournamentStatus } from "@/types/domain";
 
 export const dynamic = "force-dynamic";
@@ -236,9 +240,23 @@ export default async function TournamentsPage({
               locale === "uz"
                 ? trn.descriptionUz || trn.descriptionRu
                 : trn.descriptionRu;
+            const isOlympiadOrNonElo =
+              trn.scoringMode === "NON_ELO" ||
+              trn.disciplineCategory === "ACADEMICS";
             const showChampion =
               trn.status === "COMPLETED" && Boolean(trn.championTeamName);
-            const actionCue = t.tournamentsPage.ctaByStatus[trn.status];
+            const showTopReward =
+              !showChampion && isOlympiadOrNonElo && trn.matchesCount === 0;
+            const topRewardPoints = trn.isRated
+              ? NON_ELO_TIER_PRESETS[trn.tier].champion
+              : 0;
+            const actionCue =
+              isOlympiadOrNonElo && trn.status === "COMPLETED"
+                ? t.tournamentsPage.olympiadCtaCompleted
+                : isOlympiadOrNonElo &&
+                    (trn.status === "UPCOMING" || trn.status === "ACTIVE")
+                  ? t.tournamentsPage.olympiadCtaUpcoming
+                  : t.tournamentsPage.ctaByStatus[trn.status];
 
             return (
               <ScrollReveal
@@ -270,6 +288,15 @@ export default async function TournamentsPage({
                   <h2 className="font-display text-xl font-bold leading-snug text-foreground sm:text-2xl">
                     {trn.name}
                   </h2>
+
+                  <TournamentMarraBadges
+                    category={trn.disciplineCategory}
+                    scoringMode={trn.scoringMode}
+                    tier={trn.tier}
+                    isRated={trn.isRated}
+                    t={t}
+                    size="xs"
+                  />
 
                   {description ? (
                     <p className="line-clamp-2 text-[15px] leading-[1.55] text-muted-foreground">
@@ -312,7 +339,9 @@ export default async function TournamentsPage({
                       <dt className="text-xs text-subtle-foreground">
                         {showChampion
                           ? t.tournamentsPage.champion
-                          : t.tournamentsPage.matchesLabel}
+                          : showTopReward
+                            ? t.tournamentsPage.topRewardLabel
+                            : t.tournamentsPage.matchesLabel}
                       </dt>
                       <dd className="min-w-0 font-semibold text-foreground">
                         {showChampion ? (
@@ -324,6 +353,12 @@ export default async function TournamentsPage({
                             <span className="truncate">
                               {trn.championTeamName}
                             </span>
+                          </span>
+                        ) : showTopReward ? (
+                          <span className="tabular-nums-mono text-[var(--color-success)]">
+                            {topRewardPoints > 0
+                              ? `+${topRewardPoints} M`
+                              : "0 M"}
                           </span>
                         ) : (
                           <span className="tabular-nums-mono">

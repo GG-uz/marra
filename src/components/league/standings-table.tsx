@@ -153,7 +153,7 @@ export function StandingsTable({
                               {row.teamName}
                             </span>
                             <Link
-                              href={`/banks/${row.bankSlug}`}
+                              href={`/organizations/${row.bankSlug}`}
                               className="text-xs text-subtle-foreground hover:text-primary"
                             >
                               {row.bankName}
@@ -253,7 +253,7 @@ export function StandingsTable({
                           {row.teamName}
                         </span>
                         <Link
-                          href={`/banks/${row.bankSlug}`}
+                          href={`/organizations/${row.bankSlug}`}
                           className="truncate text-xs text-subtle-foreground hover:text-primary"
                         >
                           {row.bankName}

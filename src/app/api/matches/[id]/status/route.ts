@@ -5,7 +5,12 @@ import { isValidMatchStatusTransition } from "@/lib/domain/tournament-engine";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { updateMatchStatusSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 import type { MatchStatus } from "@/types/domain";
 
 export async function PATCH(
@@ -16,19 +21,25 @@ export async function PATCH(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id: matchId } = await context.params;
-    const input = updateMatchStatusSchema.parse(await request.json());
+    const input = updateMatchStatusSchema.parse(await readBoundedJson(request));
 
     await withTenantTransaction(actor, async (tx) => {
-      const scopeRes = await tx.query<{ id: string; organizer_id: string | null }>(
-        `SELECT m.id, t.organizer_id
+      const scopeRes = await tx.query<{
+        id: string;
+        tournament_id: string | null;
+        organizer_id: string | null;
+      }>(
+        `SELECT m.id, m.tournament_id, t.organizer_id
          FROM matches m
-         JOIN tournaments t ON t.id = m.tournament_id
+         LEFT JOIN tournaments t ON t.id = m.tournament_id
          WHERE m.id = $1 LIMIT 1`,
         [matchId]
       );
       const scope = scopeRes.rows[0];
       if (!scope) throw new HttpError("Match not found", 404);
-      assertTournamentManager(actor, scope.organizer_id);
+      if (scope.tournament_id !== null) {
+        assertTournamentManager(actor, scope.organizer_id);
+      }
 
       const matchRes = await tx.query<{
         id: string;
@@ -36,17 +47,25 @@ export async function PATCH(
         home_team_id: string | null;
         away_team_id: string | null;
         organizer_id: string | null;
-        tournament_status: string;
+        tournament_status: string | null;
+        tournament_archived_at: string | null;
       }>(
-        `SELECT m.id, m.status, m.home_team_id, m.away_team_id, t.organizer_id, t.status AS tournament_status
+        `SELECT m.id, m.status, m.home_team_id, m.away_team_id,
+                t.organizer_id, t.status AS tournament_status, t.archived_at AS tournament_archived_at
          FROM matches m
-         JOIN tournaments t ON t.id = m.tournament_id
+         LEFT JOIN tournaments t ON t.id = m.tournament_id
          WHERE m.id = $1 FOR UPDATE OF m`,
         [matchId]
       );
       const match = matchRes.rows[0];
       if (!match) throw new HttpError("Match not found", 404);
 
+      if (match.tournament_archived_at !== null) {
+        throw new HttpError(
+          "Cannot update match status in an archived tournament until restored",
+          409
+        );
+      }
       if (
         match.tournament_status === "COMPLETED" ||
         match.tournament_status === "CANCELLED"

@@ -23,7 +23,7 @@ export default async function DashboardApplicationsPage() {
 
   const data = await getBankDashboardData(user.bankId, user);
   if (!data.bank) redirect("/");
-  if (user.role === "BANK_MANAGER" && data.bank.status !== "VERIFIED") {
+  if (user.role === "ORG_MANAGER" && data.bank.status !== "VERIFIED") {
     redirect("/dashboard");
   }
 

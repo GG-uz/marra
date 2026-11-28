@@ -13,7 +13,7 @@
 set -euo pipefail
 
 : "${OFFSITE_RCLONE_REMOTE:?OFFSITE_RCLONE_REMOTE must be set}"
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/bsl}"
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/bsl/postgres}"
 
 if ! command -v rclone >/dev/null 2>&1; then
   echo "[BSL offsite-sync] ERROR: rclone is not installed." >&2

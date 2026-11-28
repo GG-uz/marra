@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
+import { getOrganizationProfile } from "@/lib/db/queries";
 import { assertBankScope, requireAuth } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
-import { getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { updateBankProfileSchema } from "@/lib/validation/schemas";
 import {
   assertSameOrigin,
@@ -10,6 +11,30 @@ import {
   HttpError,
   readBoundedJson,
 } from "@/lib/http";
+
+/**
+ * Compatibility GET endpoint mirroring `/api/organizations/[slug]` (accepts either slug or UUID).
+ */
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const { searchParams } = new URL(request.url);
+    const seasonId =
+      searchParams.get("seasonId") ?? searchParams.get("season") ?? undefined;
+
+    const profile = await getOrganizationProfile(id, seasonId);
+    if (!profile) {
+      throw new HttpError("Organization not found", 404);
+    }
+
+    return NextResponse.json(profile);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
 
 export async function PATCH(
   request: Request,
@@ -20,6 +45,13 @@ export async function PATCH(
     const actor = await requireAuth();
     const { id } = await context.params;
     assertBankScope(actor, id);
+    const rl = await checkRateLimitAsync(`bank-update:${actor.id}`, 20, 60_000);
+    if (!rl.allowed) {
+      throw new HttpError(
+        `Too many profile updates. Retry in ${rl.retryAfterSeconds}s`,
+        429
+      );
+    }
 
     const input = updateBankProfileSchema.parse(await readBoundedJson(request));
 
@@ -31,14 +63,14 @@ export async function PATCH(
         description_ru: string;
         description_uz: string;
       }>(
-        "SELECT id, city, website_url, description_ru, description_uz FROM banks WHERE id = $1 LIMIT 1",
+        "SELECT id, city, website_url, description_ru, description_uz FROM organizations WHERE id = $1 LIMIT 1",
         [id]
       );
       const before = currentRes.rows[0];
-      if (!before) throw new HttpError("Bank not found", 404);
+      if (!before) throw new HttpError("Organization not found", 404);
 
       const updated = await tx.query<{ id: string }>(
-        `UPDATE banks
+        `UPDATE organizations
          SET city = COALESCE($2, city),
              website_url = CASE WHEN $3::text IS NULL THEN website_url WHEN $3 = '' THEN NULL ELSE $3 END,
              description_ru = COALESCE($4, description_ru),

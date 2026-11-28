@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Building2, ClipboardList, Trophy, Users } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
-import type { BankStatus, RoleCode } from "@/types/domain";
+import type { BankStatus, OrganizationType, RoleCode } from "@/types/domain";
 import type { TournamentListItem } from "@/lib/db/queries";
 import { formatTashkentDateTime } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ToastBanner } from "@/components/ui/toast";
+import { OrgTypeBadge } from "@/components/league/rank-tier-badge";
 import { TournamentStatusBadge } from "@/components/league/status-badges";
 import {
   DataTable,
@@ -46,6 +47,7 @@ export function AdminConsole({
 }: {
   applications: {
     id: string;
+    organization_type: OrganizationType;
     bank_name: string;
     short_name: string;
     city: string;
@@ -62,6 +64,7 @@ export function AdminConsole({
     name: string;
     short_name: string;
     slug: string;
+    type: OrganizationType;
     status: BankStatus;
     city: string;
   }[];
@@ -113,10 +116,24 @@ export function AdminConsole({
   const [directRepEmail, setDirectRepEmail] = useState("");
   const [directRepPass, setDirectRepPass] = useState("");
 
+  const activeSeason = seasons.find((s) => s.isActive) ?? null;
+  const defaultNextYear = (activeSeason?.year ?? 2026) + 1;
+
   const [seasonName, setSeasonName] = useState(
-    `${t.admin.seasonDefaultPrefix} 2027`
+    `${t.admin.seasonDefaultPrefix} ${defaultNextYear}`
   );
-  const [seasonYear, setSeasonYear] = useState("2027");
+  const [seasonYear, setSeasonYear] = useState(String(defaultNextYear));
+
+  // Season Close & Soft 30% Reset state
+  const [resetNextName, setResetNextName] = useState(
+    `${t.admin.seasonDefaultPrefix} ${defaultNextYear}`
+  );
+  const [resetNextYear, setResetNextYear] = useState(String(defaultNextYear));
+  const [resetStartsDate, setResetStartsDate] = useState(
+    `${defaultNextYear}-01-15`
+  );
+  const [resetEndsDate, setResetEndsDate] = useState(`${defaultNextYear}-12-20`);
+  const [confirmSeasonResetOpen, setConfirmSeasonResetOpen] = useState(false);
 
   const [venueName, setVenueName] = useState("");
   const [venueCity, setVenueCity] = useState("Tashkent");
@@ -124,7 +141,7 @@ export function AdminConsole({
 
   const [invFullName, setInvFullName] = useState("");
   const [invEmail, setInvEmail] = useState("");
-  const [invRoleCode, setInvRoleCode] = useState<"ORGANIZER" | "BANK_MANAGER">(
+  const [invRoleCode, setInvRoleCode] = useState<"ORGANIZER" | "ORG_MANAGER">(
     "ORGANIZER"
   );
   const [invBankId, setInvBankId] = useState("");
@@ -374,10 +391,17 @@ export function AdminConsole({
                 {applications.map((app) => (
                   <tr key={app.id} className="bsl-row-interactive">
                     <DataTd>
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-foreground">
-                          {app.bank_name} ({app.short_name})
-                        </span>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-foreground">
+                            {app.bank_name} ({app.short_name})
+                          </span>
+                          <OrgTypeBadge
+                            type={app.organization_type}
+                            label={t.marra.orgTypes[app.organization_type]}
+                            size="xs"
+                          />
+                        </div>
                         <span className="text-xs text-subtle-foreground">
                           {app.city}
                           {app.license_number ? ` / ${app.license_number}` : ""}
@@ -591,10 +615,17 @@ export function AdminConsole({
                   {banks.map((b) => (
                     <tr key={b.id} className="bsl-row-interactive">
                       <DataTd>
-                        <div className="flex flex-col">
-                          <span className="font-semibold text-foreground">
-                            {b.name}
-                          </span>
+                        <div className="flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-foreground">
+                              {b.name}
+                            </span>
+                            <OrgTypeBadge
+                              type={b.type}
+                              label={t.marra.orgTypes[b.type]}
+                              size="xs"
+                            />
+                          </div>
                           <span className="text-xs text-subtle-foreground">
                             {b.short_name} / {b.city}
                           </span>
@@ -831,7 +862,7 @@ export function AdminConsole({
                       </div>
                     </DataTd>
                     <DataTd className="text-muted-foreground">
-                      {u.role_code === "BANK_MANAGER" ? (
+                      {u.role_code === "ORG_MANAGER" ? (
                         <Select
                           aria-label={`${t.nav.banks}: ${u.email}`}
                           value={selectedBankId}
@@ -847,7 +878,7 @@ export function AdminConsole({
                                 `/api/admin/users/${u.id}`,
                                 "PATCH",
                                 {
-                                  roleCode: "BANK_MANAGER",
+                                  roleCode: "ORG_MANAGER",
                                   bankId: nextBankId,
                                 },
                                 t.admin.userUpdatedNotice
@@ -875,10 +906,10 @@ export function AdminConsole({
                         onChange={(e) => {
                           const nextRole = e.target.value as RoleCode;
                           const assignedBank =
-                            nextRole === "BANK_MANAGER"
+                            nextRole === "ORG_MANAGER"
                               ? selectedBankId || verifiedBanks[0]?.id || null
                               : null;
-                          if (nextRole === "BANK_MANAGER" && !assignedBank) {
+                          if (nextRole === "ORG_MANAGER" && !assignedBank) {
                             setError(t.admin.bankAssignRequired);
                             return;
                           }
@@ -898,7 +929,7 @@ export function AdminConsole({
                           [
                             "SUPER_ADMIN",
                             "ORGANIZER",
-                            "BANK_MANAGER",
+                            "ORG_MANAGER",
                             "GUEST",
                           ] as const
                         ).map((r) => (
@@ -983,7 +1014,7 @@ export function AdminConsole({
                   email: invEmail,
                   roleCode: invRoleCode,
                   bankId:
-                    invRoleCode === "BANK_MANAGER" && invBankId
+                    invRoleCode === "ORG_MANAGER" && invBankId
                       ? invBankId
                       : null,
                 }),
@@ -1033,14 +1064,14 @@ export function AdminConsole({
               id="inv-role"
               value={invRoleCode}
               onChange={(e) =>
-                setInvRoleCode(e.target.value as "ORGANIZER" | "BANK_MANAGER")
+                setInvRoleCode(e.target.value as "ORGANIZER" | "ORG_MANAGER")
               }
             >
               <option value="ORGANIZER">{t.roles.ORGANIZER}</option>
-              <option value="BANK_MANAGER">{t.roles.BANK_MANAGER}</option>
+              <option value="ORG_MANAGER">{t.roles.ORG_MANAGER}</option>
             </Select>
           </Field>
-          {invRoleCode === "BANK_MANAGER" ? (
+          {invRoleCode === "ORG_MANAGER" ? (
             <Field label={t.auth.inviteBankLabel} htmlFor="inv-bank" required>
               <Select
                 id="inv-bank"
@@ -1132,6 +1163,123 @@ export function AdminConsole({
             </DataTableWrap>
           )}
         </div>
+      </section>
+
+      {/* MARRA Season Close & Soft 30% Reset */}
+      <section
+        id="admin-season-reset"
+        className="flex scroll-mt-24 flex-col gap-4 rounded-[var(--radius-md)] border border-primary/35 bg-surface p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
+              {t.marra.ops.seasonReset.sectionTitle}
+            </h2>
+            <p className="max-w-3xl text-sm text-muted-foreground">
+              {t.marra.ops.seasonReset.sectionSubtitle}
+            </p>
+          </div>
+          <Badge variant="info">{t.marra.ops.seasonReset.formulaBadge}</Badge>
+        </div>
+
+        {activeSeason ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-[var(--radius-sm)] border border-border bg-surface-raised px-4 py-3 text-sm">
+              <span className="text-subtle-foreground">
+                {t.marra.ops.seasonReset.activeSeasonLabel}:
+              </span>
+              <span className="font-display font-bold text-foreground">
+                {activeSeason.name} ({activeSeason.year})
+              </span>
+              <Badge variant="success">
+                {t.marra.rankings.activeSeasonBadge}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Field
+                label={t.marra.ops.seasonReset.nextNameLabel}
+                htmlFor="reset-next-name"
+                required
+              >
+                <Input
+                  id="reset-next-name"
+                  value={resetNextName}
+                  onChange={(e) => setResetNextName(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field
+                label={t.marra.ops.seasonReset.nextYearLabel}
+                htmlFor="reset-next-year"
+                required
+              >
+                <Input
+                  id="reset-next-year"
+                  type="number"
+                  min={2024}
+                  max={2100}
+                  value={resetNextYear}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setResetNextYear(v);
+                    if (/^\d{4}$/.test(v)) {
+                      setResetStartsDate(`${v}-01-15`);
+                      setResetEndsDate(`${v}-12-20`);
+                    }
+                  }}
+                  required
+                />
+              </Field>
+              <Field
+                label={t.marra.ops.seasonReset.nextStartsLabel}
+                htmlFor="reset-next-starts"
+                required
+              >
+                <Input
+                  id="reset-next-starts"
+                  type="date"
+                  value={resetStartsDate}
+                  onChange={(e) => setResetStartsDate(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field
+                label={t.marra.ops.seasonReset.nextEndsLabel}
+                htmlFor="reset-next-ends"
+                required
+              >
+                <Input
+                  id="reset-next-ends"
+                  type="date"
+                  value={resetEndsDate}
+                  onChange={(e) => setResetEndsDate(e.target.value)}
+                  required
+                />
+              </Field>
+            </div>
+
+            <div>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={
+                  busy ||
+                  !resetNextName.trim() ||
+                  !resetStartsDate ||
+                  !resetEndsDate
+                }
+                onClick={() => setConfirmSeasonResetOpen(true)}
+              >
+                {t.marra.ops.seasonReset.triggerButton}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t.marra.ops.seasonReset.noActiveSeason}
+          </p>
+        )}
       </section>
 
       {/* Seasons & Venues */}
@@ -1282,6 +1430,38 @@ export function AdminConsole({
       </section>
 
       {/* Destructive Action Confirmation Dialogs */}
+      <ConfirmDialog
+        open={confirmSeasonResetOpen && activeSeason !== null}
+        title={t.marra.ops.seasonReset.confirmTitle}
+        description={
+          activeSeason
+            ? `${activeSeason.name} → ${resetNextName} (${resetNextYear}). ${t.marra.ops.seasonReset.confirmDesc}`
+            : t.marra.ops.seasonReset.confirmDesc
+        }
+        confirmLabel={t.marra.ops.seasonReset.triggerButton}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={async () => {
+          if (!activeSeason) return;
+          const ok = await apiCall(
+            `/api/admin/seasons/${activeSeason.id}/reset`,
+            "POST",
+            {
+              name: resetNextName.trim(),
+              year: Number(resetNextYear),
+              startsAt: `${resetStartsDate}T00:00:00Z`,
+              endsAt: `${resetEndsDate}T23:59:59Z`,
+            },
+            t.marra.ops.seasonReset.successNotice
+          );
+          if (ok) {
+            setConfirmSeasonResetOpen(false);
+          }
+        }}
+        onCancel={() => setConfirmSeasonResetOpen(false)}
+      />
+
       <ConfirmDialog
         open={rejectAppTarget !== null}
         title={t.admin.rejectAppConfirmTitle}

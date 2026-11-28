@@ -48,7 +48,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
     );
     const roleMap = new Map(rolesRes.rows.map((r) => [r.code, r.id]));
     sportId = (
-      await query<{ id: string }>("SELECT id FROM sports WHERE slug = 'football'")
+      await query<{ id: string }>("SELECT id FROM disciplines WHERE slug = 'football'")
     ).rows[0]!.id;
 
     seasonId = (
@@ -90,7 +90,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
 
     bankAlphaId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('Alpha M141 Bank', 'AMB', 'alpha-m141-bank', 'Tashkent', 'VERIFIED', NOW(), $1)
          RETURNING id`,
         [adminId]
@@ -99,7 +99,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
 
     bankBetaId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('Beta M141 Bank', 'BMB', 'beta-m141-bank', 'Samarkand', 'VERIFIED', NOW(), $1)
          RETURNING id`,
         [adminId]
@@ -108,16 +108,16 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
 
     const mgrAlphaId = (
       await query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, full_name, role_id, bank_id, is_active, email_verified_at)
+        `INSERT INTO users (email, password_hash, full_name, role_id, organization_id, is_active, email_verified_at)
          VALUES ('mgr.alpha.m141@bsl-test.example', $1, 'Manager Alpha', $2, $3, TRUE, NOW())
          RETURNING id`,
-        [passHash, roleMap.get("BANK_MANAGER"), bankAlphaId]
+        [passHash, roleMap.get("ORG_MANAGER"), bankAlphaId]
       )
     ).rows[0]!.id;
 
     teamAlphaId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Alpha United', 'ALP', $3)
          RETURNING id`,
         [bankAlphaId, sportId, mgrAlphaId]
@@ -126,7 +126,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
 
     teamBetaId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Beta City', 'BET', $3)
          RETURNING id`,
         [bankBetaId, sportId, adminId]
@@ -137,7 +137,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
     for (let i = 1; i <= 6; i += 1) {
       const pid = (
         await query<{ id: string }>(
-          `INSERT INTO players (bank_id, primary_team_id, full_name, position, jersey_number, birth_year)
+          `INSERT INTO players (organization_id, primary_team_id, full_name, position, jersey_number, birth_year)
            VALUES ($1, $2, $3, 'MIDFIELDER', $4, 1995)
            RETURNING id`,
           [bankAlphaId, teamAlphaId, `Alpha Player ${i}`, i]
@@ -155,7 +155,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
     for (let i = 1; i <= 5; i += 1) {
       const pid = (
         await query<{ id: string }>(
-          `INSERT INTO players (bank_id, primary_team_id, full_name, position, jersey_number, birth_year)
+          `INSERT INTO players (organization_id, primary_team_id, full_name, position, jersey_number, birth_year)
            VALUES ($1, $2, $3, 'DEFENDER', $4, 1994)
            RETURNING id`,
           [bankBetaId, teamBetaId, `Beta Player ${i}`, i]
@@ -203,7 +203,8 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
       id: mgrAlphaId,
       email: "mgr.alpha.m141@bsl-test.example",
       fullName: "Manager Alpha",
-      role: "BANK_MANAGER",
+      role: "ORG_MANAGER",
+      organizationId: bankAlphaId,
       bankId: bankAlphaId,
       bankName: "Alpha M141 Bank",
       bankSlug: "alpha-m141-bank",
@@ -221,7 +222,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
   it("allows assigned organizer & super admin to delete clean draft tournaments, handles concurrent double-delete, and blocks unrelated organizers & bank managers at app + RLS layers", async () => {
     const draftId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
          VALUES ($1, $2, $3, 'Clean Draft Cup', 'clean-draft-cup-m141', 'LEAGUE', 'REGISTRATION_OPEN')
          RETURNING id`,
         [seasonId, sportId, organizerA.id]
@@ -272,7 +273,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
   it("preserves completed match history, scores, and rankings across archival/restoration, and blocks deleting or cancelling completed tournaments", async () => {
     const trnId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status, min_roster_size, max_roster_size)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status, min_roster_size, max_roster_size)
          VALUES ($1, $2, $3, 'Historical Archive Cup', 'historical-archive-cup-m141', 'KNOCKOUT', 'ACTIVE', 5, 22)
          RETURNING id`,
         [seasonId, sportId, organizerA.id]
@@ -281,16 +282,16 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
 
     // Add two approved teams + final match
     await query(
-      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, status)
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, status)
        VALUES ($1, $2, $3, 'APPROVED'), ($1, $4, $5, 'APPROVED')`,
       [trnId, teamAlphaId, bankAlphaId, teamBetaId, bankBetaId]
     );
     const finalMatchId = (
       await query<{ id: string }>(
-        `INSERT INTO matches (tournament_id, stage, round_name, match_number, home_team_id, away_team_id, status)
-         VALUES ($1, 'FINAL', 'Final', 1, $2, $3, 'SCHEDULED')
+        `INSERT INTO matches (tournament_id, discipline_id, season_id, stage, round_name, match_number, home_team_id, away_team_id, status)
+         VALUES ($1, $2, $3, 'FINAL', 'Final', 1, $4, $5, 'SCHEDULED')
          RETURNING id`,
-        [trnId, teamAlphaId, teamBetaId]
+        [trnId, sportId, seasonId, teamAlphaId, teamBetaId]
       )
     ).rows[0]!.id;
 
@@ -392,7 +393,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
   it("supports active tournament cancellation (cancelling unplayed matches only), safe participant & team removal without deleting global bank/team/player records, and confirmed historical roster locks", async () => {
     const trnId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status, min_roster_size, max_roster_size)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status, min_roster_size, max_roster_size)
          VALUES ($1, $2, $3, 'Roster & Removal Cup', 'roster-removal-cup-m141', 'GROUP_AND_KNOCKOUT', 'ACTIVE', 5, 22)
          RETURNING id`,
         [seasonId, sportId, organizerA.id]
@@ -410,7 +411,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
 
     const entryAlphaId = (
       await query<{ id: string }>(
-        `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, status)
+        `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, status)
          VALUES ($1, $2, $3, 'APPROVED')
          RETURNING id`,
         [trnId, teamAlphaId, bankAlphaId]
@@ -419,7 +420,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
 
     const entryBetaId = (
       await query<{ id: string }>(
-        `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, status)
+        `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, status)
          VALUES ($1, $2, $3, 'APPROVED')
          RETURNING id`,
         [trnId, teamBetaId, bankBetaId]
@@ -547,10 +548,10 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
     // 7. Schedule a match for Alpha -> Alpha cannot be removed while match is SCHEDULED (409)
     const scheduledMatchId = (
       await query<{ id: string }>(
-        `INSERT INTO matches (tournament_id, group_id, stage, round_name, match_number, home_team_id, away_team_id, status)
-         VALUES ($1, $2, 'GROUP', 'Round 1', 1, $3, $4, 'SCHEDULED')
+        `INSERT INTO matches (tournament_id, discipline_id, season_id, group_id, stage, round_name, match_number, home_team_id, away_team_id, status)
+         VALUES ($1, $2, $3, $4, 'GROUP', 'Round 1', 1, $5, $6, 'SCHEDULED')
          RETURNING id`,
-        [trnId, groupId, teamAlphaId, teamBetaId]
+        [trnId, sportId, seasonId, groupId, teamAlphaId, teamBetaId]
       )
     ).rows[0]!.id;
 

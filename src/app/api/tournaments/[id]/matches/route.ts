@@ -4,7 +4,12 @@ import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { createMatchSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function POST(
   request: Request,
@@ -14,21 +19,34 @@ export async function POST(
     assertSameOrigin(request);
     const actor = await requireRole(["ORGANIZER", "SUPER_ADMIN"]);
     const { id: tournamentId } = await context.params;
-    const input = createMatchSchema.parse(await request.json());
+    const input = createMatchSchema.parse(await readBoundedJson(request));
 
     if (input.homeTeamId && input.awayTeamId && input.homeTeamId === input.awayTeamId) {
       throw new HttpError("Home and away teams must be different", 400);
     }
 
     const match = await withTenantTransaction(actor, async (tx) => {
-      const trnRes = await tx.query<{ organizer_id: string | null; status: string }>(
-        "SELECT organizer_id, status FROM tournaments WHERE id = $1 LIMIT 1",
+      const trnRes = await tx.query<{
+        organizer_id: string | null;
+        status: string;
+        archived_at: string | null;
+        discipline_id: string;
+        season_id: string;
+        is_rated: boolean;
+      }>(
+        "SELECT organizer_id, status, archived_at, discipline_id, season_id, is_rated FROM tournaments WHERE id = $1 LIMIT 1",
         [tournamentId]
       );
       const trn = trnRes.rows[0];
       if (!trn) throw new HttpError("Tournament not found", 404);
       assertTournamentManager(actor, trn.organizer_id);
 
+      if (trn.archived_at !== null) {
+        throw new HttpError(
+          "Cannot schedule matches for an archived tournament until restored",
+          409
+        );
+      }
       if (trn.status === "COMPLETED" || trn.status === "CANCELLED") {
         throw new HttpError("Cannot schedule matches for closed tournament", 409);
       }
@@ -80,19 +98,34 @@ export async function POST(
         }
       }
 
+      const isQualification =
+        input.stage === "QUALIFICATION" || input.matchType === "QUALIFICATION";
+      const resolvedMatchType = isQualification
+        ? "QUALIFICATION"
+        : (input.matchType ?? "CHAMPIONSHIP");
+      const resolvedIsRated =
+        isQualification || !trn.is_rated
+          ? false
+          : (input.isRated ?? trn.is_rated);
+
       const inserted = await tx.query<{ id: string; stage: string; round_name: string }>(
         `INSERT INTO matches (
-           tournament_id, group_id, stage, round_name, match_number, bracket_slot,
+           tournament_id, discipline_id, season_id, group_id, stage, match_type, is_rated,
+           round_name, match_number, bracket_slot,
            home_team_id, away_team_id, home_placeholder, away_placeholder,
            venue_id, scheduled_at, status,
            next_match_id, next_match_slot, loser_next_match_id, loser_next_match_slot
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'SCHEDULED', $13, $14, $15, $16)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, 'SCHEDULED', $17, $18, $19, $20)
          RETURNING id, stage, round_name`,
         [
           tournamentId,
+          trn.discipline_id,
+          trn.season_id,
           input.groupId ?? null,
           input.stage,
+          resolvedMatchType,
+          resolvedIsRated,
           input.roundName,
           input.matchNumber,
           input.bracketSlot ?? null,

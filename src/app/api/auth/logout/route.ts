@@ -15,7 +15,10 @@ export async function POST(request: Request) {
     if (token) {
       await revokeSessionByToken(token);
     }
-    const response = NextResponse.json({ ok: true });
+    const response = NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "no-store" } }
+    );
     const opts = buildClearedSessionCookieOptions(request);
     response.cookies.set(opts.name, "", opts);
     return response;

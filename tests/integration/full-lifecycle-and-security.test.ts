@@ -37,10 +37,10 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
 
   it("starts clean with zero fictional banks, teams, or tournaments after migration", async () => {
     const [banks, tournaments, roles, sports] = await Promise.all([
-      query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM banks"),
+      query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM organizations"),
       query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM tournaments"),
       query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM roles"),
-      query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM sports"),
+      query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM disciplines"),
     ]);
 
     expect(Number(banks.rows[0]?.cnt)).toBe(0);
@@ -53,7 +53,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     );
     const roleMap = new Map(rolesRes.rows.map((r) => [r.code, r.id]));
     footballId = (
-      await query<{ id: string }>("SELECT id FROM sports WHERE slug = 'football'")
+      await query<{ id: string }>("SELECT id FROM disciplines WHERE slug = 'football'")
     ).rows[0]!.id;
 
     const passHash = hashPassword("Integration2026!");
@@ -127,7 +127,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     // 1. Submit & approve two bank applications
     const appAId = (
       await query<{ id: string }>(
-        `INSERT INTO bank_applications (
+        `INSERT INTO organization_applications (
            bank_name, short_name, bank_slug, city, applicant_name,
            applicant_email, applicant_phone, applicant_title, password_hash, status
          ) VALUES (
@@ -140,7 +140,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
 
     const appBId = (
       await query<{ id: string }>(
-        `INSERT INTO bank_applications (
+        `INSERT INTO organization_applications (
            bank_name, short_name, bank_slug, city, applicant_name,
            applicant_email, applicant_phone, applicant_title, password_hash, status
          ) VALUES (
@@ -171,7 +171,8 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
       id: approvedA.userId!,
       email: "alpha@test.example",
       fullName: "Rep Alpha",
-      role: "BANK_MANAGER",
+      role: "ORG_MANAGER",
+      organizationId: approvedA.bankId!,
       bankId: approvedA.bankId!,
       bankName: "Tashkent Alpha Bank",
       bankSlug: "tashkent-alpha-bank",
@@ -181,7 +182,8 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
       id: approvedB.userId!,
       email: "beta@test.example",
       fullName: "Rep Beta",
-      role: "BANK_MANAGER",
+      role: "ORG_MANAGER",
+      organizationId: approvedB.bankId!,
       bankId: approvedB.bankId!,
       bankName: "Samarkand Beta Bank",
       bankSlug: "samarkand-beta-bank",
@@ -197,7 +199,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     // 3. Create teams for Bank A and Bank B
     const teamAId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Alpha FC', 'ALP', $3) RETURNING id`,
         [bankAManager.bankId, footballId, bankAManager.id]
       )
@@ -205,7 +207,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
 
     const teamA2Id = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Alpha Reserves', 'ALR', $3) RETURNING id`,
         [bankAManager.bankId, footballId, bankAManager.id]
       )
@@ -213,7 +215,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
 
     const teamBId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Beta United', 'BET', $3) RETURNING id`,
         [bankBManager.bankId, footballId, bankBManager.id]
       )
@@ -230,14 +232,14 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
         END $$;
         GRANT USAGE ON SCHEMA public TO bsl_rls_tester;
         GRANT SELECT, UPDATE ON TABLE teams TO bsl_rls_tester;
-        GRANT EXECUTE ON FUNCTION public.bsl_current_role(), public.bsl_current_bank_id() TO bsl_rls_tester;
+        GRANT EXECUTE ON FUNCTION public.bsl_current_role(), public.bsl_current_organization_id(), public.bsl_is_verified_organization(UUID) TO bsl_rls_tester;
       `);
     });
 
     const rlsBlockedUpdateCount = await withTransaction(async (tx) => {
       await tx.exec("SET LOCAL ROLE bsl_rls_tester;");
-      await tx.query("SELECT set_config('app.current_role', 'BANK_MANAGER', true)");
-      await tx.query("SELECT set_config('app.current_bank_id', $1, true)", [
+      await tx.query("SELECT set_config('app.current_role', 'ORG_MANAGER', true)");
+      await tx.query("SELECT set_config('app.current_organization_id', $1, true)", [
         bankAManager.bankId,
       ]);
       // Bank A tries to mutate Bank B's team directly in SQL — RLS must block (0 rows updated)
@@ -253,7 +255,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     const trnId = (
       await query<{ id: string }>(
         `INSERT INTO tournaments (
-           season_id, sport_id, organizer_id, name, slug, format, status, max_teams, min_roster_size, max_roster_size
+           season_id, discipline_id, organizer_id, name, slug, format, status, max_teams, min_roster_size, max_roster_size
          ) VALUES (
            $1, $2, $3, 'Pilot Cup 2026', 'pilot-cup-2026', 'GROUP_AND_KNOCKOUT', 'REGISTRATION_OPEN', 8, 1, 22
          ) RETURNING id`,
@@ -267,7 +269,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
 
     // 6. Bank A & Bank B apply; duplicate second team from Bank A blocked by DB partial unique index!
     await query(
-      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
        VALUES ($1, $2, $3, $4, 'APPROVED'), ($1, $5, $6, $7, 'APPROVED')`,
       [
         trnId,
@@ -282,7 +284,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
 
     await expect(
       query(
-        `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+        `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
          VALUES ($1, $2, $3, $4, 'PENDING')`,
         [trnId, teamA2Id, bankAManager.bankId, bankAManager.id]
       )
@@ -306,18 +308,18 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     const groupMatchId = (
       await query<{ id: string }>(
         `INSERT INTO matches (
-           tournament_id, group_id, stage, round_name, match_number, home_team_id, away_team_id, status
-         ) VALUES ($1, $2, 'GROUP', 'Round 1', 1, $3, $4, 'SCHEDULED') RETURNING id`,
-        [trnId, groupId, teamAId, teamBId]
+           tournament_id, discipline_id, season_id, group_id, stage, round_name, match_number, home_team_id, away_team_id, status
+         ) VALUES ($1, $2, $3, $4, 'GROUP', 'Round 1', 1, $5, $6, 'SCHEDULED') RETURNING id`,
+        [trnId, footballId, seasonId, groupId, teamAId, teamBId]
       )
     ).rows[0]!.id;
 
     const finalMatchId = (
       await query<{ id: string }>(
         `INSERT INTO matches (
-           tournament_id, stage, round_name, match_number, home_team_id, away_team_id, status
-         ) VALUES ($1, 'FINAL', 'Final', 2, NULL, $2, 'SCHEDULED') RETURNING id`,
-        [trnId, teamBId]
+           tournament_id, discipline_id, season_id, stage, round_name, match_number, home_team_id, away_team_id, status
+         ) VALUES ($1, $2, $3, 'FINAL', 'Final', 2, NULL, $4, 'SCHEDULED') RETURNING id`,
+        [trnId, footballId, seasonId, teamBId]
       )
     ).rows[0]!.id;
 
@@ -361,7 +363,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     // Create a third team (Team C) for Semifinal -> Final HOME slot so amending SF winner cleanly swaps Final HOME before Final starts
     const bankCId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('Bukhara Gamma Bank', 'BGB', 'bukhara-gamma-bank', 'Bukhara', 'VERIFIED', NOW(), $1)
          RETURNING id`,
         [adminActor.id]
@@ -369,13 +371,13 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     ).rows[0]!.id;
     const teamCId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Gamma FC', 'GAM', $3) RETURNING id`,
         [bankCId, footballId, adminActor.id]
       )
     ).rows[0]!.id;
     await query(
-      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
        VALUES ($1, $2, $3, $4, 'APPROVED')`,
       [trnId, teamCId, bankCId, adminActor.id]
     );
@@ -383,11 +385,11 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     const sfMatchId = (
       await query<{ id: string }>(
         `INSERT INTO matches (
-           tournament_id, stage, round_name, match_number,
+           tournament_id, discipline_id, season_id, stage, round_name, match_number,
            home_team_id, away_team_id, status, next_match_id, next_match_slot
-         ) VALUES ($1, 'SEMIFINAL', 'SF 1', 10, $2, $3, 'SCHEDULED', $4, 'HOME')
+         ) VALUES ($1, $2, $3, 'SEMIFINAL', 'SF 1', 10, $4, $5, 'SCHEDULED', $6, 'HOME')
          RETURNING id`,
-        [trnId, teamAId, teamCId, finalMatchId]
+        [trnId, footballId, seasonId, teamAId, teamCId, finalMatchId]
       )
     ).rows[0]!.id;
 
@@ -505,7 +507,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     // cancelled match result confirmation blocked, stale knockout penalties cleared on regulation amendment,
     // and completing a league with 0 confirmed finished matches blocked.
     await query(
-      `INSERT INTO bank_applications (
+      `INSERT INTO organization_applications (
          bank_name, short_name, bank_slug, city, applicant_name, applicant_email,
          applicant_phone, applicant_title, password_hash, status
        ) VALUES (
@@ -516,7 +518,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     );
     await expect(
       query(
-        `INSERT INTO bank_applications (
+        `INSERT INTO organization_applications (
            bank_name, short_name, bank_slug, city, applicant_name, applicant_email,
            applicant_phone, applicant_title, password_hash, status
          ) VALUES (
@@ -530,7 +532,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     const edgeTrnId = (
       await query<{ id: string }>(
         `INSERT INTO tournaments (
-           season_id, sport_id, organizer_id, name, slug, format, status, max_teams, min_roster_size, max_roster_size
+           season_id, discipline_id, organizer_id, name, slug, format, status, max_teams, min_roster_size, max_roster_size
          ) VALUES (
            $1, $2, $3, 'Edge Case Cup', 'edge-case-cup', 'LEAGUE', 'ACTIVE', 4, 1, 22
          ) RETURNING id`,
@@ -539,7 +541,7 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     ).rows[0]!.id;
 
     await query(
-      `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
        VALUES ($1, $2, $3, $4, 'APPROVED'), ($1, $5, $6, $7, 'APPROVED')`,
       [edgeTrnId, teamAId, bankAManager.bankId, bankAManager.id, teamBId, bankBManager.bankId, bankBManager.id]
     );
@@ -547,9 +549,9 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
     const cancelledMatchId = (
       await query<{ id: string }>(
         `INSERT INTO matches (
-           tournament_id, stage, round_name, match_number, home_team_id, away_team_id, status
-         ) VALUES ($1, 'FINAL', 'Cancelled Match', 1, $2, $3, 'CANCELLED') RETURNING id`,
-        [edgeTrnId, teamAId, teamBId]
+           tournament_id, discipline_id, season_id, stage, round_name, match_number, home_team_id, away_team_id, status
+         ) VALUES ($1, $2, $3, 'FINAL', 'Cancelled Match', 1, $4, $5, 'CANCELLED') RETURNING id`,
+        [edgeTrnId, footballId, seasonId, teamAId, teamBId]
       )
     ).rows[0]!.id;
 

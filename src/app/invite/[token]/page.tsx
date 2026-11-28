@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { getServerI18n } from "@/i18n/server";
 import { inspectInvitationToken } from "@/lib/auth/onboarding";
+import {
+  checkRateLimitAsync,
+  getClientIpFromHeaders,
+} from "@/lib/security/rate-limit";
 import { AcceptInviteForm } from "@/components/auth/accept-invite-form";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 import { MarraLogo } from "@/components/brand/marra-logo";
@@ -17,8 +22,16 @@ export default async function AcceptInvitePage({
 }: {
   params: Promise<{ token: string }>;
 }) {
-  const [{ t }, { token }] = await Promise.all([getServerI18n(), params]);
-  const state = await inspectInvitationToken(token);
+  const [{ t }, { token }, reqHeaders] = await Promise.all([
+    getServerI18n(),
+    params,
+    headers(),
+  ]);
+  const ip = getClientIpFromHeaders(reqHeaders);
+  const rl = await checkRateLimitAsync(`invite-inspect:${ip}`, 30, 60_000);
+  const state = rl.allowed
+    ? await inspectInvitationToken(token)
+    : ({ status: "invalid" } as const);
 
   return (
     <div className="bsl-container py-14">

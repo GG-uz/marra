@@ -1,9 +1,22 @@
+import { isIP } from "node:net";
+
 interface Bucket {
   timestamps: number[];
   expiresAt: number;
 }
 
-const MAX_BUCKETS = 5000;
+const MAX_IP_BUCKETS = 5000;
+const MAX_PROTECTED_BUCKETS = 5000;
+const PROTECTED_KEY_PREFIXES = [
+  "login:email",
+  "pwd-reset-email",
+  "admin-",
+  "logo-upload:",
+  "challenge-",
+  "player-",
+  "team-",
+  "bank-update:",
+];
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -21,32 +34,40 @@ export interface RateLimitStore {
   reset(): Promise<void> | void;
 }
 
+function isProtectedBucketKey(key: string): boolean {
+  return PROTECTED_KEY_PREFIXES.some((prefix) => key.startsWith(prefix));
+}
+
+function pruneBucketMap(
+  map: Map<string, Bucket>,
+  maxSize: number,
+  now: number
+): void {
+  if (map.size < maxSize) return;
+  for (const [k, b] of map.entries()) {
+    if (b.expiresAt <= now) {
+      map.delete(k);
+    }
+  }
+  if (map.size >= maxSize) {
+    const overflow = map.size - Math.floor(maxSize * 0.8);
+    let removed = 0;
+    for (const k of map.keys()) {
+      map.delete(k);
+      removed += 1;
+      if (removed >= overflow) break;
+    }
+  }
+}
+
 /**
- * Bounded sliding-window in-memory rate-limit store.
- * Default for local development and single-instance pilot deployments.
+ * Bounded sliding-window in-memory rate-limit store with isolated account/actor vs IP pools
+ * and true LRU key refresh so high-cardinality spoofed-IP floods cannot evict account lockouts.
  */
 export class MemoryRateLimitStore implements RateLimitStore {
   readonly backend = "memory" as const;
-  private readonly buckets = new Map<string, Bucket>();
-
-  private pruneExpiredBuckets(now: number): void {
-    if (this.buckets.size < MAX_BUCKETS) return;
-    for (const [k, b] of this.buckets.entries()) {
-      if (b.expiresAt <= now) {
-        this.buckets.delete(k);
-      }
-    }
-    // Hard cap safeguard against high-cardinality IP flood
-    if (this.buckets.size >= MAX_BUCKETS) {
-      const overflow = this.buckets.size - Math.floor(MAX_BUCKETS * 0.8);
-      let removed = 0;
-      for (const k of this.buckets.keys()) {
-        this.buckets.delete(k);
-        removed += 1;
-        if (removed >= overflow) break;
-      }
-    }
-  }
+  private readonly ipBuckets = new Map<string, Bucket>();
+  private readonly protectedBuckets = new Map<string, Bucket>();
 
   consumeSync(
     key: string,
@@ -54,15 +75,25 @@ export class MemoryRateLimitStore implements RateLimitStore {
     windowMs: number
   ): RateLimitResult {
     const now = Date.now();
-    this.pruneExpiredBuckets(now);
+    const isProtected = isProtectedBucketKey(key);
+    const targetMap = isProtected ? this.protectedBuckets : this.ipBuckets;
+    const maxCap = isProtected ? MAX_PROTECTED_BUCKETS : MAX_IP_BUCKETS;
+
+    pruneBucketMap(targetMap, maxCap, now);
 
     const windowStart = now - windowMs;
-    const bucket = this.buckets.get(key) ?? {
+    const existing = targetMap.get(key);
+    const bucket: Bucket = existing ?? {
       timestamps: [],
       expiresAt: now + windowMs,
     };
     bucket.timestamps = bucket.timestamps.filter((ts) => ts > windowStart);
     bucket.expiresAt = now + windowMs;
+
+    // Refresh insertion order for true LRU eviction behavior
+    if (existing) {
+      targetMap.delete(key);
+    }
 
     if (bucket.timestamps.length >= maxRequests) {
       const oldest = bucket.timestamps[0] ?? now;
@@ -70,12 +101,12 @@ export class MemoryRateLimitStore implements RateLimitStore {
         1,
         Math.ceil((oldest + windowMs - now) / 1000)
       );
-      this.buckets.set(key, bucket);
+      targetMap.set(key, bucket);
       return { allowed: false, remaining: 0, retryAfterSeconds };
     }
 
     bucket.timestamps.push(now);
-    this.buckets.set(key, bucket);
+    targetMap.set(key, bucket);
     return {
       allowed: true,
       remaining: Math.max(0, maxRequests - bucket.timestamps.length),
@@ -92,7 +123,8 @@ export class MemoryRateLimitStore implements RateLimitStore {
   }
 
   reset(): void {
-    this.buckets.clear();
+    this.ipBuckets.clear();
+    this.protectedBuckets.clear();
   }
 }
 
@@ -100,20 +132,33 @@ export interface RedisRestRateLimitConfig {
   url: string;
   token: string;
   keyPrefix?: string;
+  timeoutMs?: number;
   fetchImpl?: typeof fetch;
   fallbackStore?: MemoryRateLimitStore;
+}
+
+let lastRedisFallbackWarnAt = 0;
+
+function warnRedisFallback(reason: string): void {
+  const now = Date.now();
+  if (now - lastRedisFallbackWarnAt < 60_000) return;
+  lastRedisFallbackWarnAt = now;
+  console.warn("[BSL RateLimit] Redis REST degraded, falling back to local memory store:", {
+    reason,
+  });
 }
 
 /**
  * Optional distributed Redis REST rate-limit store for multi-instance deployments
  * (compatible with self-hosted Redis REST proxy or Upstash Redis REST API).
- * Falls back safely to the local bounded in-memory store if Redis is unreachable.
+ * Uses bounded HTTP timeouts and falls back safely to the local bounded in-memory store if Redis is unreachable.
  */
 export class RedisRestRateLimitStore implements RateLimitStore {
   readonly backend = "redis" as const;
   private readonly baseUrl: string;
   private readonly token: string;
   private readonly keyPrefix: string;
+  private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
   private readonly fallbackStore: MemoryRateLimitStore;
 
@@ -126,6 +171,7 @@ export class RedisRestRateLimitStore implements RateLimitStore {
     this.baseUrl = config.url.replace(/\/+$/, "");
     this.token = config.token;
     this.keyPrefix = config.keyPrefix ?? "bsl:rl:";
+    this.timeoutMs = config.timeoutMs ?? 3000;
     this.fetchImpl = config.fetchImpl ?? fetch;
     this.fallbackStore = config.fallbackStore ?? new MemoryRateLimitStore();
   }
@@ -147,9 +193,11 @@ export class RedisRestRateLimitStore implements RateLimitStore {
           ["INCR", namespacedKey],
           ["PTTL", namespacedKey],
         ]),
+        signal: AbortSignal.timeout(this.timeoutMs),
       });
 
       if (!res.ok) {
+        warnRedisFallback(`HTTP_${res.status}`);
         return this.fallbackStore.consumeSync(key, maxRequests, windowMs);
       }
 
@@ -165,6 +213,7 @@ export class RedisRestRateLimitStore implements RateLimitStore {
             "Content-Type": "application/json",
           },
           body: JSON.stringify([["PEXPIRE", namespacedKey, String(windowMs)]]),
+          signal: AbortSignal.timeout(this.timeoutMs),
         });
         pttl = windowMs;
       }
@@ -182,7 +231,8 @@ export class RedisRestRateLimitStore implements RateLimitStore {
         remaining: Math.max(0, maxRequests - count),
         retryAfterSeconds: 0,
       };
-    } catch {
+    } catch (err) {
+      warnRedisFallback(err instanceof Error ? err.name : "FETCH_ERROR");
       return this.fallbackStore.consumeSync(key, maxRequests, windowMs);
     }
   }
@@ -195,6 +245,8 @@ export class RedisRestRateLimitStore implements RateLimitStore {
 const defaultMemoryStore = new MemoryRateLimitStore();
 let activeStoreOverride: RateLimitStore | null = null;
 let cachedRedisStore: RedisRestRateLimitStore | null = null;
+let cachedRedisSignature = "";
+let warnedServerlessMemory = false;
 
 export function getRateLimitStore(
   env: NodeJS.ProcessEnv = process.env
@@ -202,19 +254,40 @@ export function getRateLimitStore(
   if (activeStoreOverride) return activeStoreOverride;
 
   const backend = env.BSL_RATE_LIMIT_BACKEND?.trim().toLowerCase();
-  if (
-    backend === "redis" &&
-    env.REDIS_REST_URL?.trim() &&
-    env.REDIS_REST_TOKEN?.trim()
-  ) {
-    if (!cachedRedisStore) {
+  const redisUrl = env.REDIS_REST_URL?.trim() || "";
+  const redisToken = env.REDIS_REST_TOKEN?.trim() || "";
+
+  if (backend === "redis") {
+    if (!redisUrl || !redisToken) {
+      if (env.NODE_ENV === "production" && env.BSL_DEMO_MODE !== "true") {
+        throw new Error(
+          "BSL_RATE_LIMIT_BACKEND=redis requires REDIS_REST_URL and REDIS_REST_TOKEN in production"
+        );
+      }
+      return defaultMemoryStore;
+    }
+    const sig = `${redisUrl}|${redisToken}`;
+    if (!cachedRedisStore || cachedRedisSignature !== sig) {
       cachedRedisStore = new RedisRestRateLimitStore({
-        url: env.REDIS_REST_URL.trim(),
-        token: env.REDIS_REST_TOKEN.trim(),
+        url: redisUrl,
+        token: redisToken,
         fallbackStore: defaultMemoryStore,
       });
+      cachedRedisSignature = sig;
     }
     return cachedRedisStore;
+  }
+
+  if (
+    env.VERCEL === "1" &&
+    env.NODE_ENV === "production" &&
+    env.BSL_DEMO_MODE !== "true" &&
+    !warnedServerlessMemory
+  ) {
+    warnedServerlessMemory = true;
+    console.warn(
+      "[BSL RateLimit] Running in-memory rate limiter on serverless runtime; set BSL_RATE_LIMIT_BACKEND=redis with REDIS_REST_URL/REDIS_REST_TOKEN for cross-isolate enforcement."
+    );
   }
 
   return defaultMemoryStore;
@@ -223,6 +296,7 @@ export function getRateLimitStore(
 export function setRateLimitStoreForTests(store: RateLimitStore | null): void {
   activeStoreOverride = store;
   cachedRedisStore = null;
+  cachedRedisSignature = "";
 }
 
 /**
@@ -255,10 +329,79 @@ export function resetRateLimiter(): void {
   }
 }
 
-export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
+function sanitizeIpCandidate(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  let candidate = raw.trim();
+  if (!candidate || candidate.length > 64) return null;
+
+  // Strip IPv6 bracket wrapper with optional port: [2001:db8::1]:443
+  if (candidate.startsWith("[")) {
+    const closeIdx = candidate.indexOf("]");
+    if (closeIdx > 1) {
+      candidate = candidate.slice(1, closeIdx);
+    }
+  } else if (candidate.includes(".") && candidate.includes(":")) {
+    // Strip IPv4:port suffix (e.g. 203.0.113.10:54321)
+    const lastColon = candidate.lastIndexOf(":");
+    const maybeIpv4 = candidate.slice(0, lastColon);
+    if (isIP(maybeIpv4) === 4) {
+      candidate = maybeIpv4;
+    }
   }
-  return request.headers.get("x-real-ip")?.trim() || "local";
+
+  return isIP(candidate) !== 0 ? candidate.toLowerCase() : null;
+}
+
+export interface HeaderBag {
+  get(name: string): string | null;
+}
+
+/**
+ * Extracts a validated client IP address from request/SSR headers without trusting
+ * spoofable leftmost X-Forwarded-For entries ahead of platform-verified headers.
+ * Rejects non-IP strings so `audit_logs.ip_address` and rate-limit keys cannot be polluted.
+ */
+export function getClientIpFromHeaders(
+  headers: HeaderBag,
+  env: NodeJS.ProcessEnv = process.env
+): string {
+  // 1. Platform-verified single-client headers (Cloudflare / Vercel / Nginx real_ip)
+  for (const headerName of [
+    "cf-connecting-ip",
+    "x-vercel-forwarded-for",
+    "x-real-ip",
+  ]) {
+    const raw = headers.get(headerName);
+    if (raw) {
+      const first = raw.split(",")[0];
+      const valid = sanitizeIpCandidate(first);
+      if (valid) return valid;
+    }
+  }
+
+  // 2. X-Forwarded-For: select rightmost trusted hop (default 1 reverse proxy hop)
+  const forwarded = headers.get("x-forwarded-for");
+  if (forwarded) {
+    const hops = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (hops.length > 0) {
+      const configuredHops = Number(env.BSL_TRUSTED_PROXY_HOPS?.trim() || "1");
+      const trustedHops =
+        Number.isInteger(configuredHops) && configuredHops >= 1
+          ? configuredHops
+          : 1;
+      const targetIdx = Math.max(0, hops.length - trustedHops);
+      const valid = sanitizeIpCandidate(hops[targetIdx]);
+      if (valid) return valid;
+      return "unknown";
+    }
+  }
+
+  return "local";
+}
+
+export function getClientIp(request: Request): string {
+  return getClientIpFromHeaders(request.headers);
 }

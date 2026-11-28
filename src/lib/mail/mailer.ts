@@ -129,6 +129,8 @@ export async function sendMail(
     const host = env.SMTP_HOST?.trim();
     const port = Number(env.SMTP_PORT?.trim() || "587");
     const secure = env.SMTP_SECURE?.trim().toLowerCase() === "true";
+    const requireTLS =
+      !secure && env.SMTP_IGNORE_TLS?.trim().toLowerCase() !== "true";
     const user = env.SMTP_USER?.trim();
     const pass = env.SMTP_PASS?.trim();
     const from =
@@ -144,6 +146,7 @@ export async function sendMail(
       host,
       port: Number.isFinite(port) ? port : 587,
       secure,
+      requireTLS,
       connectionTimeout: 8000,
       greetingTimeout: 8000,
       socketTimeout: 10000,
@@ -164,6 +167,13 @@ export async function sendMail(
       transport: "smtp",
       sentAt,
     };
+  }
+
+  // Fail closed in real production so one-time invitation/reset tokens are never written to disk/memory sink
+  if (env.NODE_ENV === "production" && env.BSL_DEMO_MODE !== "true") {
+    throw new Error(
+      "MAIL_TRANSPORT=smtp must be configured in production when BSL_DEMO_MODE is disabled"
+    );
   }
 
   // Local development / testing mail sink (writes JSON envelopes to .data/mail-sink + memory ring)

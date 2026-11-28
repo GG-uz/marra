@@ -1,7 +1,16 @@
-export type RoleCode = "SUPER_ADMIN" | "ORGANIZER" | "BANK_MANAGER" | "GUEST";
+export type RoleCode = "SUPER_ADMIN" | "ORGANIZER" | "ORG_MANAGER" | "GUEST";
 
-export type BankStatus = "PENDING" | "VERIFIED" | "SUSPENDED" | "REJECTED";
-export type BankApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type OrganizationType = "UNIVERSITY" | "SCHOOL" | "CORPORATE";
+export type OrganizationStatus = "PENDING" | "VERIFIED" | "SUSPENDED" | "REJECTED";
+export type OrganizationApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+/** Backward-compatible aliases kept during Stage 1 migration */
+export type BankStatus = OrganizationStatus;
+export type BankApplicationStatus = OrganizationApplicationStatus;
+
+export type DisciplineCategory = "SPORTS" | "ACADEMICS";
+export type ScoringMode = "ELO" | "NON_ELO";
+export type TournamentTier = "LOCAL" | "CITY" | "NATIONAL";
 
 export type TournamentFormat = "GROUP_AND_KNOCKOUT" | "LEAGUE" | "KNOCKOUT";
 export type TournamentStatus =
@@ -15,11 +24,14 @@ export type TournamentStatus =
 export type EntryStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
 
 export type MatchStage =
+  | "QUALIFICATION"
   | "GROUP"
   | "QUARTERFINAL"
   | "SEMIFINAL"
   | "THIRD_PLACE"
   | "FINAL";
+
+export type MatchType = "FRIENDLY" | "QUALIFICATION" | "CHAMPIONSHIP";
 
 export type MatchStatus =
   | "SCHEDULED"
@@ -45,6 +57,20 @@ export type PlayerPosition =
   | "FORWARD"
   | "UNIVERSAL";
 
+export type RatingLedgerSourceType =
+  | "ELO_MATCH"
+  | "NON_ELO_TOURNAMENT"
+  | "SEASON_RESET"
+  | "MANUAL_ADJUSTMENT";
+
+export type MarraRankTier =
+  | "Bronze"
+  | "Silver"
+  | "Gold"
+  | "Platinum"
+  | "Diamond"
+  | "Legend";
+
 export interface RankingPolicy {
   champion: number;
   runnerUp: number;
@@ -52,6 +78,7 @@ export interface RankingPolicy {
   fourthPlace: number;
   participant: number;
   maxCountedTeamsPerBank: number;
+  tier?: TournamentTier;
   isPilotPolicy: boolean;
 }
 
@@ -70,35 +97,56 @@ export interface SessionUser {
   email: string;
   fullName: string;
   role: RoleCode;
+  /** Organization ID (canonical MARRA v2 field) */
+  organizationId?: string | null;
+  /** Compatibility mirror of organizationId for Stage 1 UI/API stability */
   bankId: string | null;
   bankName: string | null;
   bankSlug: string | null;
-  bankStatus: BankStatus | null;
+  bankStatus: OrganizationStatus | null;
 }
 
-export interface BankRecord {
+export interface OrganizationRecord {
   id: string;
   name: string;
   shortName: string;
   slug: string;
+  type?: OrganizationType;
   licenseNumber: string | null;
   city: string;
   websiteUrl: string | null;
   logoUrl: string | null;
   descriptionRu: string;
   descriptionUz: string;
-  status: BankStatus;
+  status: OrganizationStatus;
   verifiedAt: string | null;
   createdAt: string;
+}
+
+/** Backward-compatible alias */
+export type BankRecord = OrganizationRecord;
+
+export interface DisciplineRecord {
+  id: string;
+  slug: string;
+  nameRu: string;
+  nameUz: string;
+  category: DisciplineCategory;
+  defaultScoringMode: ScoringMode;
+  isActive: boolean;
+  rulesSummaryRu: string;
+  rulesSummaryUz: string;
 }
 
 export interface TeamRecord {
   id: string;
   bankId: string;
+  organizationId?: string;
   bankName?: string;
   bankShortName?: string;
   bankSlug?: string;
   sportId: string;
+  disciplineId?: string;
   sportSlug?: string;
   name: string;
   shortCode: string;
@@ -130,13 +178,17 @@ export interface StandingRow {
 
 export interface MatchSummary {
   id: string;
-  tournamentId: string;
+  tournamentId: string | null;
   tournamentName: string;
   tournamentSlug: string;
+  disciplineId?: string;
+  seasonId?: string;
   groupId: string | null;
   groupCode: string | null;
   groupName: string | null;
   stage: MatchStage;
+  matchType?: MatchType;
+  isRated?: boolean;
   roundName: string;
   matchNumber: number;
   bracketSlot: string | null;
@@ -178,4 +230,85 @@ export interface BankRankingRow {
   tournamentsPlayed: number;
   championships: number;
   podiums: number;
+}
+
+export interface OrganizationDisciplineRatingRecord {
+  id: string;
+  seasonId: string;
+  organizationId: string;
+  disciplineId: string;
+  ratingM: number;
+  peakRatingM: number;
+  ratedEventsCount: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  updatedAt: string;
+}
+
+export interface RatingLedgerRecord {
+  id: string;
+  seasonId: string;
+  organizationId: string;
+  disciplineId: string;
+  sourceType: RatingLedgerSourceType;
+  sourceId: string | null;
+  ratingBefore: number;
+  delta: number;
+  ratingAfter: number;
+  metaJson: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface CompetitionPlacementRecord {
+  id: string;
+  tournamentId: string;
+  organizationId: string;
+  teamId: string | null;
+  placement: number;
+  score: number | null;
+  createdAt: string;
+}
+
+export type MatchChallengeStatus =
+  | "PENDING"
+  | "ACCEPTED"
+  | "DECLINED"
+  | "CANCELLED";
+
+export interface MatchChallengeRecord {
+  id: string;
+  seasonId: string;
+  seasonName: string;
+  disciplineId: string;
+  disciplineSlug: string;
+  disciplineNameRu: string;
+  disciplineNameUz: string;
+  challengerOrgId: string;
+  challengerOrgName: string;
+  challengerOrgShortName: string;
+  challengerOrgSlug: string;
+  challengerTeamId: string;
+  challengerTeamName: string;
+  challengerTeamCode: string;
+  opponentOrgId: string;
+  opponentOrgName: string;
+  opponentOrgShortName: string;
+  opponentOrgSlug: string;
+  opponentTeamId: string | null;
+  opponentTeamName: string | null;
+  opponentTeamCode: string | null;
+  isRated: boolean;
+  proposedAt: string;
+  venue: string | null;
+  note: string | null;
+  status: MatchChallengeStatus;
+  resultingMatchId: string | null;
+  resultingMatchStatus: MatchStatus | null;
+  resultingHomeScore: number | null;
+  resultingAwayScore: number | null;
+  createdBy: string;
+  respondedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

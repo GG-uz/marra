@@ -237,9 +237,17 @@ describe("Security Primitives", () => {
     expect(verifyPassword("WrongPass#2026", hash)).toBe(false);
   });
 
-  it("accepts valid PNG/JPEG headers and rejects SVG XSS payloads", () => {
-    const validPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+  it("accepts structurally valid PNG/JPEG images and rejects truncated stubs or SVG XSS payloads", () => {
+    const validPng = new Uint8Array(
+      Buffer.from(
+        "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cf000000060005147a0b7c0000000049454e44ae426082",
+        "hex"
+      )
+    );
     expect(validateSafeImageBytes(validPng).ok).toBe(true);
+
+    const truncatedPngStub = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+    expect(validateSafeImageBytes(truncatedPngStub).ok).toBe(false);
 
     const svgPayload = new TextEncoder().encode("<svg onload=alert(1)></svg>");
     expect(validateSafeImageBytes(svgPayload).ok).toBe(false);

@@ -9,7 +9,14 @@ import {
   extractManagedLogoFilename,
   getLogoStorage,
 } from "@/lib/storage/logo-storage";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedBytes,
+} from "@/lib/http";
+
+const MAX_MULTIPART_LOGO_ENVELOPE_BYTES = 1536 * 1024; // 1.5 MB stream cap (1 MB image + multipart headers)
 
 export async function POST(
   request: Request,
@@ -23,7 +30,7 @@ export async function POST(
 
     const ip = getClientIp(request);
     const rl = await checkRateLimitAsync(
-      `logo-upload:${actor.id}:${ip}`,
+      `logo-upload:${actor.id}`,
       10,
       10 * 60_000
     );
@@ -34,10 +41,39 @@ export async function POST(
       );
     }
 
-    const formData = await request.formData();
+    const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+    if (!contentType.includes("multipart/form-data")) {
+      throw new HttpError("Expected multipart/form-data upload", 415);
+    }
+
+    // Stream-bound raw multipart payload BEFORE buffering formData() to prevent chunked OOM DoS
+    const boundedRawBody = await readBoundedBytes(
+      request,
+      MAX_MULTIPART_LOGO_ENVELOPE_BYTES
+    );
+    if (boundedRawBody.byteLength === 0) {
+      throw new HttpError("Image file is required", 400);
+    }
+
+    const boundedRequest = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: Buffer.from(boundedRawBody),
+    });
+
+    let formData: FormData;
+    try {
+      formData = await boundedRequest.formData();
+    } catch {
+      throw new HttpError("Invalid multipart form payload", 400);
+    }
+
     const file = formData.get("file");
     if (!(file instanceof File)) {
       throw new HttpError("Image file is required", 400);
+    }
+    if (file.size > 1024 * 1024) {
+      throw new HttpError("File exceeds 1 MB limit", 413);
     }
 
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -58,19 +94,19 @@ export async function POST(
     try {
       previousLogoUrl = await withTenantTransaction(actor, async (tx) => {
         const beforeRes = await tx.query<{ logo_url: string | null }>(
-          "SELECT logo_url FROM banks WHERE id = $1 LIMIT 1",
+          "SELECT logo_url FROM organizations WHERE id = $1 FOR UPDATE",
           [id]
         );
         if (beforeRes.rows.length === 0) {
-          throw new HttpError("Bank not found", 404);
+          throw new HttpError("Organization not found", 404);
         }
 
         const updated = await tx.query(
-          "UPDATE banks SET logo_url = $2, updated_at = NOW() WHERE id = $1",
+          "UPDATE organizations SET logo_url = $2, updated_at = NOW() WHERE id = $1",
           [id, stored.publicUrl]
         );
         if (updated.rowCount === 0) {
-          throw new HttpError("Access denied for this bank record", 403);
+          throw new HttpError("Access denied for this organization record", 403);
         }
 
         await writeAuditLog(
@@ -98,7 +134,7 @@ export async function POST(
       throw dbErr;
     }
 
-    // Best-effort cleanup of replaced managed logo file
+    // Best-effort cleanup of replaced managed logo file (local, Vercel Blob, or S3)
     const previousFile = extractManagedLogoFilename(previousLogoUrl);
     if (previousFile && previousFile !== safeFileName) {
       await storage.delete(previousFile).catch(() => {});

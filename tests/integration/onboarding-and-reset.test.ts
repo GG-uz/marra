@@ -20,6 +20,10 @@ import {
   sendMail,
 } from "@/lib/mail/mailer";
 import { HttpError } from "@/lib/http";
+import { POST as submitOrgApplicationRoute } from "@/app/api/bank-applications/route";
+import { reviewBankApplicationTx } from "@/lib/db/tournament-ops";
+import { getAdminOverviewData } from "@/lib/db/queries";
+import type { SessionUser } from "@/types/domain";
 
 describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
   let adminId: string;
@@ -40,7 +44,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
     );
     const roleMap = new Map(rolesRes.rows.map((r) => [r.code, r.id]));
     organizerRoleId = roleMap.get("ORGANIZER")!;
-    bankManagerRoleId = roleMap.get("BANK_MANAGER")!;
+    bankManagerRoleId = roleMap.get("ORG_MANAGER")!;
 
     adminId = (
       await query<{ id: string }>(
@@ -52,7 +56,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
 
     bankId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('Onboarding Bank', 'ONB', 'onboarding-bank', 'Tashkent', 'VERIFIED', NOW(), $1) RETURNING id`,
         [adminId]
       )
@@ -92,7 +96,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
     // 3. Valid invitation -> inspect -> accept -> session valid -> reuse blocked
     const validRaw = generateSecureToken(24);
     await query(
-      `INSERT INTO invitations (email, full_name, role_id, bank_id, token_hash, invited_by, expires_at)
+      `INSERT INTO invitations (email, full_name, role_id, organization_id, token_hash, invited_by, expires_at)
        VALUES ('rep-invite@test.example', 'Invited Manager', $1, $2, $3, $4, NOW() + INTERVAL '3 days')`,
       [bankManagerRoleId, bankId, hashToken(validRaw), adminId]
     );
@@ -109,7 +113,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
       status: "valid",
       email: "rep-invite@test.example",
       fullName: "Invited Manager",
-      roleCode: "BANK_MANAGER",
+      roleCode: "ORG_MANAGER",
       bankName: "Onboarding Bank",
     });
 
@@ -119,7 +123,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
       phone: "+998901112233",
       ipAddress: "127.0.0.1",
     });
-    expect(accepted.user.role).toBe("BANK_MANAGER");
+    expect(accepted.user.role).toBe("ORG_MANAGER");
     expect(accepted.user.bankId).toBe(bankId);
 
     const sessionUser = await getSessionUserByToken(accepted.session.token);
@@ -136,7 +140,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
     const email = "reset-target@test.example";
     const userId = (
       await query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, full_name, role_id, bank_id, is_active, email_verified_at)
+        `INSERT INTO users (email, password_hash, full_name, role_id, organization_id, is_active, email_verified_at)
          VALUES ($1, $2, 'Reset Target', $3, $4, TRUE, NOW()) RETURNING id`,
         [email, hashPassword("InitialPass2026!"), bankManagerRoleId, bankId]
       )
@@ -255,5 +259,137 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
         { NODE_ENV: "test", MAIL_TRANSPORT: "smtp" }
       )
     ).rejects.toThrow(/SMTP_HOST/);
+  });
+
+  it("persists organization_type (CORPORATE & SCHOOL) on /register under bsl_app_runtime RLS and copies exact type on SUPER_ADMIN approval", async () => {
+    const superAdminActor: SessionUser = {
+      id: adminId,
+      email: "onb-admin@test.example",
+      fullName: "Onb Admin",
+      role: "SUPER_ADMIN",
+      organizationId: null,
+      bankId: null,
+      bankName: null,
+      bankSlug: null,
+      bankStatus: null,
+    };
+
+    // Reject missing organizationType cleanly with 400
+    const badReq = new Request("http://localhost:3000/api/bank-applications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "http://localhost:3000",
+        Host: "localhost:3000",
+      },
+      body: JSON.stringify({
+        bankName: "No Type Corp",
+        shortName: "NTC",
+        city: "Tashkent",
+        applicantName: "Test Rep",
+        applicantEmail: "notype@test.example",
+        applicantPhone: "+998901001122",
+        applicantTitle: "Lead",
+        password: "Password2026!",
+      }),
+    });
+    const badRes = await submitOrgApplicationRoute(badReq);
+    expect(badRes.status).toBe(400);
+
+    // Register & approve CORPORATE organization
+    const corpReq = new Request("http://localhost:3000/api/bank-applications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "http://localhost:3000",
+        Host: "localhost:3000",
+      },
+      body: JSON.stringify({
+        organizationType: "CORPORATE",
+        bankName: "Uzum Tech Holdings",
+        shortName: "UZUM",
+        city: "Tashkent",
+        applicantName: "Sardorbek Rep",
+        applicantEmail: "corp.rep@test.example",
+        applicantPhone: "+998901112244",
+        applicantTitle: "HR Sports Lead",
+        password: "CorpPassword2026!",
+      }),
+    });
+    const corpRes = await submitOrgApplicationRoute(corpReq);
+    expect(corpRes.status).toBe(201);
+    const corpJson = (await corpRes.json()) as {
+      id: string;
+      status: string;
+      organizationType: string;
+    };
+    expect(corpJson.organizationType).toBe("CORPORATE");
+
+    // Register & approve SCHOOL organization
+    const schoolReq = new Request("http://localhost:3000/api/bank-applications", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "http://localhost:3000",
+        Host: "localhost:3000",
+      },
+      body: JSON.stringify({
+        organizationType: "SCHOOL",
+        bankName: "Presidential School Tashkent",
+        shortName: "PST",
+        city: "Tashkent",
+        applicantName: "Dilnoza Teacher",
+        applicantEmail: "school.rep@test.example",
+        applicantPhone: "+998901112255",
+        applicantTitle: "Olympiad Coordinator",
+        password: "SchoolPassword2026!",
+      }),
+    });
+    const schoolRes = await submitOrgApplicationRoute(schoolReq);
+    expect(schoolRes.status).toBe(201);
+    const schoolJson = (await schoolRes.json()) as {
+      id: string;
+      status: string;
+      organizationType: string;
+    };
+    expect(schoolJson.organizationType).toBe("SCHOOL");
+
+    // Verify SUPER_ADMIN overview sees both requested organization_type values
+    const adminOverview = await getAdminOverviewData(superAdminActor);
+    const corpApp = adminOverview.applications.find((a) => a.id === corpJson.id);
+    const schoolApp = adminOverview.applications.find((a) => a.id === schoolJson.id);
+    expect(corpApp?.organization_type).toBe("CORPORATE");
+    expect(schoolApp?.organization_type).toBe("SCHOOL");
+
+    // Approve both applications and assert created organizations.type matches exactly
+    const corpApproved = await reviewBankApplicationTx({
+      applicationId: corpJson.id,
+      decision: "APPROVED",
+      reviewNotes: "Verified corporate club",
+      actor: superAdminActor,
+    });
+    const schoolApproved = await reviewBankApplicationTx({
+      applicationId: schoolJson.id,
+      decision: "APPROVED",
+      reviewNotes: "Verified school",
+      actor: superAdminActor,
+    });
+
+    expect(corpApproved.organizationType).toBe("CORPORATE");
+    expect(schoolApproved.organizationType).toBe("SCHOOL");
+
+    const orgRows = await query<{ id: string; type: string; status: string }>(
+      "SELECT id, type, status FROM organizations WHERE id = ANY($1::uuid[])",
+      [[corpApproved.bankId, schoolApproved.bankId]]
+    );
+    const orgById = new Map(orgRows.rows.map((r) => [r.id, r]));
+    expect(orgById.get(corpApproved.bankId!)).toMatchObject({
+      type: "CORPORATE",
+      status: "VERIFIED",
+    });
+    expect(orgById.get(schoolApproved.bankId!)).toMatchObject({
+      type: "SCHOOL",
+      status: "VERIFIED",
+    });
   });
 });

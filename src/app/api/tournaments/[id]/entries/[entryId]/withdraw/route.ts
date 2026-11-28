@@ -15,7 +15,7 @@ export async function POST(
 ) {
   try {
     assertSameOrigin(request);
-    const actor = await requireRole(["BANK_MANAGER", "SUPER_ADMIN"]);
+    const actor = await requireRole(["ORG_MANAGER", "SUPER_ADMIN"]);
     const { id: tournamentId, entryId } = await context.params;
 
     const result = await withTenantTransaction(actor, async (tx) => {
@@ -23,12 +23,13 @@ export async function POST(
         id: string;
         tournament_id: string;
         team_id: string;
-        bank_id: string;
+        organization_id: string;
         status: string;
         tournament_status: string;
+        tournament_archived_at: string | null;
       }>(
-        `SELECT te.id, te.tournament_id, te.team_id, te.bank_id, te.status,
-                t.status AS tournament_status
+        `SELECT te.id, te.tournament_id, te.team_id, te.organization_id, te.status,
+                t.status AS tournament_status, t.archived_at AS tournament_archived_at
          FROM tournament_entries te
          JOIN tournaments t ON t.id = te.tournament_id
          WHERE te.id = $1 AND te.tournament_id = $2
@@ -41,8 +42,14 @@ export async function POST(
         throw new HttpError("Tournament application not found", 404);
       }
 
-      assertBankScope(actor, entry.bank_id);
+      assertBankScope(actor, entry.organization_id);
 
+      if (entry.tournament_archived_at !== null) {
+        throw new HttpError(
+          "Cannot withdraw an application from an archived tournament",
+          409
+        );
+      }
       if (
         entry.tournament_status === "COMPLETED" ||
         entry.tournament_status === "CANCELLED"

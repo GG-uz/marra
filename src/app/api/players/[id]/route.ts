@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
+import { updatePlayerTx } from "@/lib/db/tournament-ops";
 import { assertBankScope, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { updatePlayerSchema } from "@/lib/validation/schemas";
-import { assertSameOrigin, handleApiError, HttpError } from "@/lib/http";
+import {
+  assertSameOrigin,
+  handleApiError,
+  HttpError,
+  readBoundedJson,
+} from "@/lib/http";
 
 export async function PATCH(
   request: Request,
@@ -12,105 +18,20 @@ export async function PATCH(
 ) {
   try {
     assertSameOrigin(request);
-    const actor = await requireRole(["BANK_MANAGER", "SUPER_ADMIN"]);
+    const actor = await requireRole(["ORG_MANAGER", "SUPER_ADMIN"]);
     const { id: playerId } = await context.params;
-    const input = updatePlayerSchema.parse(await request.json());
+    const input = updatePlayerSchema.parse(await readBoundedJson(request));
 
-    if (
-      input.fullName === undefined &&
-      input.position === undefined &&
-      input.jerseyNumber === undefined &&
-      input.birthYear === undefined
-    ) {
-      throw new HttpError("At least one field must be provided for update", 400);
-    }
-
-    const updated = await withTenantTransaction(actor, async (tx) => {
-      const currentRes = await tx.query<{
-        id: string;
-        bank_id: string;
-        primary_team_id: string | null;
-        full_name: string;
-        position: string;
-        jersey_number: number | null;
-        birth_year: number | null;
-        is_active: boolean;
-      }>(
-        `SELECT id, bank_id, primary_team_id, full_name, position, jersey_number, birth_year, is_active
-         FROM players
-         WHERE id = $1
-         FOR UPDATE`,
-        [playerId]
-      );
-
-      const before = currentRes.rows[0];
-      if (!before || !before.is_active) {
-        throw new HttpError("Player not found", 404);
-      }
-
-      assertBankScope(actor, before.bank_id);
-
-      const nextFullName = input.fullName ?? before.full_name;
-      const nextPosition = input.position ?? before.position;
-      const nextJerseyNumber =
-        input.jerseyNumber !== undefined
-          ? input.jerseyNumber
-          : before.jersey_number;
-      const nextBirthYear =
-        input.birthYear !== undefined ? input.birthYear : before.birth_year;
-
-      const res = await tx.query<{
-        id: string;
-        full_name: string;
-        position: string;
-        jersey_number: number | null;
-        birth_year: number | null;
-      }>(
-        `UPDATE players
-         SET full_name = $2,
-             position = $3,
-             jersey_number = $4,
-             birth_year = $5,
-             updated_at = NOW()
-         WHERE id = $1
-         RETURNING id, full_name, position, jersey_number, birth_year`,
-        [playerId, nextFullName, nextPosition, nextJerseyNumber, nextBirthYear]
-      );
-
-      // Update ONLY active squad membership (tournament_id IS NULL).
-      // Historical tournament snapshots (tournament_id IS NOT NULL) remain immutable.
-      await tx.query(
-        `UPDATE team_rosters
-         SET position = $2, jersey_number = $3
-         WHERE player_id = $1 AND tournament_id IS NULL AND status = 'ACTIVE'`,
-        [playerId, nextPosition, nextJerseyNumber]
-      );
-
-      await writeAuditLog(
-        {
-          actorUserId: actor.id,
-          actorRole: actor.role,
-          action: "PLAYER_UPDATED",
-          entityType: "player",
-          entityId: playerId,
-          before: {
-            fullName: before.full_name,
-            position: before.position,
-            jerseyNumber: before.jersey_number,
-            birthYear: before.birth_year,
-          },
-          after: {
-            fullName: nextFullName,
-            position: nextPosition,
-            jerseyNumber: nextJerseyNumber,
-            birthYear: nextBirthYear,
-          },
-          ipAddress: getClientIp(request),
-        },
-        tx
-      );
-
-      return res.rows[0]!;
+    const updated = await updatePlayerTx({
+      playerId,
+      fullName: input.fullName,
+      position: input.position,
+      jerseyNumber: input.jerseyNumber,
+      birthYear: input.birthYear,
+      hemisStudentId: input.hemisStudentId,
+      hemisCertificateUrl: input.hemisCertificateUrl,
+      actor,
+      ipAddress: getClientIp(request),
     });
 
     return NextResponse.json({ player: updated });
@@ -129,17 +50,17 @@ export async function DELETE(
 ) {
   try {
     assertSameOrigin(request);
-    const actor = await requireRole(["BANK_MANAGER", "SUPER_ADMIN"]);
+    const actor = await requireRole(["ORG_MANAGER", "SUPER_ADMIN"]);
     const { id: playerId } = await context.params;
 
     await withTenantTransaction(actor, async (tx) => {
       const currentRes = await tx.query<{
         id: string;
-        bank_id: string;
+        organization_id: string;
         full_name: string;
         is_active: boolean;
       }>(
-        `SELECT id, bank_id, full_name, is_active
+        `SELECT id, organization_id, full_name, is_active
          FROM players
          WHERE id = $1
          FOR UPDATE`,
@@ -151,7 +72,7 @@ export async function DELETE(
         throw new HttpError("Player not found", 404);
       }
 
-      assertBankScope(actor, player.bank_id);
+      assertBankScope(actor, player.organization_id);
 
       if (!player.is_active) {
         throw new HttpError("Player is already archived", 409);

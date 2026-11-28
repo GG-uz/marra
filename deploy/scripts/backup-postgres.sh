@@ -22,7 +22,8 @@ OUT_FILE="${BACKUP_DIR}/bsl-${TIMESTAMP}.dump"
 mkdir -p "${BACKUP_DIR}"
 
 echo "[BSL backup] Starting custom-format pg_dump at ${TIMESTAMP}..."
-pg_dump "${BACKUP_DATABASE_URL}" \
+# Pass connection URI via environment variable rather than CLI argv so credentials never appear in ps / /proc/<pid>/cmdline
+PGDATABASE="${BACKUP_DATABASE_URL}" pg_dump \
   --format=custom \
   --compress=9 \
   --no-owner \

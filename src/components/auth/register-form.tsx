@@ -2,15 +2,35 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { BookOpen, Building2, GraduationCap } from "lucide-react";
 import type { Dictionary } from "@/i18n/ru";
+import type { OrganizationType } from "@/types/domain";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ToastBanner } from "@/components/ui/toast";
 
-export function RegisterForm({ t }: { t: Dictionary }) {
+const ORG_TYPE_OPTIONS: {
+  value: OrganizationType;
+  badgeVariant: "success" | "info" | "warning";
+}[] = [
+  { value: "UNIVERSITY", badgeVariant: "success" },
+  { value: "CORPORATE", badgeVariant: "info" },
+  { value: "SCHOOL", badgeVariant: "warning" },
+];
+
+export function RegisterForm({
+  initialOrganizationType = "UNIVERSITY",
+  t,
+}: {
+  initialOrganizationType?: OrganizationType;
+  t: Dictionary;
+}) {
   const [form, setForm] = useState({
+    organizationType: initialOrganizationType as OrganizationType,
     bankName: "",
     shortName: "",
     licenseNumber: "",
@@ -99,6 +119,83 @@ export function RegisterForm({ t }: { t: Dictionary }) {
         <legend className="mb-2 font-display text-xl font-bold text-foreground">
           {t.auth.bankSection}
         </legend>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <span className="text-sm font-medium text-foreground">
+              {t.auth.organizationTypeLabel}
+              <span className="ml-1 text-primary" aria-hidden="true">
+                *
+              </span>
+            </span>
+            <span className="text-xs text-subtle-foreground">
+              {t.auth.organizationTypeHint}
+            </span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={t.auth.organizationTypeLabel}
+            className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+          >
+            {ORG_TYPE_OPTIONS.map((opt) => {
+              const selected = form.organizationType === opt.value;
+              const div = t.marra.divisions.byType[opt.value];
+              const Icon =
+                opt.value === "UNIVERSITY"
+                  ? GraduationCap
+                  : opt.value === "CORPORATE"
+                    ? Building2
+                    : BookOpen;
+              return (
+                <label
+                  key={opt.value}
+                  className={cn(
+                    "flex cursor-pointer flex-col gap-2 rounded-[var(--radius-md)] border p-3.5 transition-colors duration-[200ms]",
+                    selected
+                      ? "border-primary bg-primary/10 text-foreground"
+                      : "border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground"
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="organizationType"
+                    value={opt.value}
+                    required
+                    checked={selected}
+                    onChange={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        organizationType: opt.value,
+                      }))
+                    }
+                    className="sr-only"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={cn(
+                        "inline-flex size-8 items-center justify-center rounded-[var(--radius-sm)] border",
+                        selected
+                          ? "border-primary/50 bg-primary/15 text-primary"
+                          : "border-border bg-surface text-foreground"
+                      )}
+                    >
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <Badge variant={opt.badgeVariant}>{div.status}</Badge>
+                  </div>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-display text-sm font-bold text-foreground">
+                      {t.marra.orgTypes[opt.value]}
+                    </span>
+                    <span className="line-clamp-2 text-[11px] leading-snug text-subtle-foreground">
+                      {div.tagline}
+                    </span>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t.auth.bankName} htmlFor="reg-bank-name" required>

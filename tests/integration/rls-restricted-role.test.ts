@@ -41,7 +41,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     );
     const roleMap = new Map(rolesRes.rows.map((r) => [r.code, r.id]));
     footballId = (
-      await query<{ id: string }>("SELECT id FROM sports WHERE slug = 'football'")
+      await query<{ id: string }>("SELECT id FROM disciplines WHERE slug = 'football'")
     ).rows[0]!.id;
 
     const passHash = hashPassword("RestrictedRole2026!");
@@ -72,7 +72,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     const bankAId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('Bank Alpha RLS', 'ALPHA', 'bank-alpha-rls', 'Tashkent', 'VERIFIED', NOW(), $1) RETURNING id`,
         [adminId]
       )
@@ -80,7 +80,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     const bankBId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status, verified_at, verified_by)
+        `INSERT INTO organizations (name, short_name, slug, city, status, verified_at, verified_by)
          VALUES ('Bank Beta RLS', 'BETA', 'bank-beta-rls', 'Samarkand', 'VERIFIED', NOW(), $1) RETURNING id`,
         [adminId]
       )
@@ -88,36 +88,36 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     suspendedBankId = (
       await query<{ id: string }>(
-        `INSERT INTO banks (name, short_name, slug, city, status)
+        `INSERT INTO organizations (name, short_name, slug, city, status)
          VALUES ('Bank Suspended RLS', 'SUSP', 'bank-suspended-rls', 'Bukhara', 'SUSPENDED') RETURNING id`
       )
     ).rows[0]!.id;
 
     const bankAUserId = (
       await query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, full_name, role_id, bank_id, is_active, email_verified_at)
+        `INSERT INTO users (email, password_hash, full_name, role_id, organization_id, is_active, email_verified_at)
          VALUES ('mgr-a@test.example', $1, 'Manager A', $2, $3, TRUE, NOW()) RETURNING id`,
-        [passHash, roleMap.get("BANK_MANAGER"), bankAId]
+        [passHash, roleMap.get("ORG_MANAGER"), bankAId]
       )
     ).rows[0]!.id;
 
     const bankBUserId = (
       await query<{ id: string }>(
-        `INSERT INTO users (email, password_hash, full_name, role_id, bank_id, is_active, email_verified_at)
+        `INSERT INTO users (email, password_hash, full_name, role_id, organization_id, is_active, email_verified_at)
          VALUES ('mgr-b@test.example', $1, 'Manager B', $2, $3, TRUE, NOW()) RETURNING id`,
-        [passHash, roleMap.get("BANK_MANAGER"), bankBId]
+        [passHash, roleMap.get("ORG_MANAGER"), bankBId]
       )
     ).rows[0]!.id;
 
     adminActor = { id: adminId, role: "SUPER_ADMIN", bankId: null };
     organizerA = { id: orgAId, role: "ORGANIZER", bankId: null };
     organizerB = { id: orgBId, role: "ORGANIZER", bankId: null };
-    bankAManager = { id: bankAUserId, role: "BANK_MANAGER", bankId: bankAId };
-    bankBManager = { id: bankBUserId, role: "BANK_MANAGER", bankId: bankBId };
+    bankAManager = { id: bankAUserId, role: "ORG_MANAGER", bankId: bankAId };
+    bankBManager = { id: bankBUserId, role: "ORG_MANAGER", bankId: bankBId };
 
     bankATeamId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Alpha FC', 'ALP', $3) RETURNING id`,
         [bankAId, footballId, bankAUserId]
       )
@@ -125,7 +125,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     bankBTeamId = (
       await query<{ id: string }>(
-        `INSERT INTO teams (bank_id, sport_id, name, short_code, created_by)
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, created_by)
          VALUES ($1, $2, 'Beta FC', 'BET', $3) RETURNING id`,
         [bankBId, footballId, bankBUserId]
       )
@@ -133,7 +133,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     bankAPlayerId = (
       await query<{ id: string }>(
-        `INSERT INTO players (bank_id, primary_team_id, full_name, position, jersey_number, birth_year)
+        `INSERT INTO players (organization_id, primary_team_id, full_name, position, jersey_number, birth_year)
          VALUES ($1, $2, 'Alpha Player Private', 'FORWARD', 9, 1995) RETURNING id`,
         [bankAId, bankATeamId]
       )
@@ -141,7 +141,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     bankBPlayerId = (
       await query<{ id: string }>(
-        `INSERT INTO players (bank_id, primary_team_id, full_name, position, jersey_number, birth_year)
+        `INSERT INTO players (organization_id, primary_team_id, full_name, position, jersey_number, birth_year)
          VALUES ($1, $2, 'Beta Player Private', 'MIDFIELDER', 10, 1994) RETURNING id`,
         [bankBId, bankBTeamId]
       )
@@ -156,7 +156,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     tournamentAId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
          VALUES ($1, $2, $3, 'Org A Cup', 'org-a-cup', 'GROUP_AND_KNOCKOUT', 'REGISTRATION_OPEN') RETURNING id`,
         [seasonId, footballId, orgAId]
       )
@@ -164,7 +164,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     tournamentBId = (
       await query<{ id: string }>(
-        `INSERT INTO tournaments (season_id, sport_id, organizer_id, name, slug, format, status)
+        `INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
          VALUES ($1, $2, $3, 'Org B Cup', 'org-b-cup', 'GROUP_AND_KNOCKOUT', 'REGISTRATION_OPEN') RETURNING id`,
         [seasonId, footballId, orgBId]
       )
@@ -188,7 +188,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     // Pending entries for Bank A (in Org A cup) and Bank B (in Org B cup & Org A cup)
     bankAPendingEntryId = (
       await query<{ id: string }>(
-        `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+        `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
          VALUES ($1, $2, $3, $4, 'PENDING') RETURNING id`,
         [tournamentAId, bankATeamId, bankAId, bankAUserId]
       )
@@ -196,7 +196,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     bankBPendingEntryId = (
       await query<{ id: string }>(
-        `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+        `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
          VALUES ($1, $2, $3, $4, 'PENDING') RETURNING id`,
         [tournamentBId, bankBTeamId, bankBId, bankBUserId]
       )
@@ -204,9 +204,9 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
     // Seed sensitive governance rows (invitation, reset token, audit log)
     await query(
-      `INSERT INTO invitations (email, full_name, role_id, bank_id, token_hash, invited_by, expires_at)
+      `INSERT INTO invitations (email, full_name, role_id, organization_id, token_hash, invited_by, expires_at)
        VALUES ('secret-invite@test.example', 'Secret Invite', $1, $2, $3, $4, NOW() + INTERVAL '2 days')`,
-      [roleMap.get("BANK_MANAGER"), bankBId, hashToken("secret-invite-token"), adminId]
+      [roleMap.get("ORG_MANAGER"), bankBId, hashToken("secret-invite-token"), adminId]
     );
 
     await query(
@@ -249,17 +249,17 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
 
   it("blocks Bank A from reading Bank B private players, rosters, pending entries, or suspended banks", async () => {
     const result = await withTenantTransaction(bankAManager, async (tx) => {
-      const players = await tx.query<{ id: string; bank_id: string }>(
-        "SELECT id, bank_id FROM players"
+      const players = await tx.query<{ id: string; organization_id: string }>(
+        "SELECT id, organization_id FROM players"
       );
       const rosters = await tx.query<{ team_id: string }>(
         "SELECT team_id FROM team_rosters"
       );
-      const entries = await tx.query<{ id: string; bank_id: string }>(
-        "SELECT id, bank_id FROM tournament_entries"
+      const entries = await tx.query<{ id: string; organization_id: string }>(
+        "SELECT id, organization_id FROM tournament_entries"
       );
       const suspended = await tx.query<{ id: string }>(
-        "SELECT id FROM banks WHERE id = $1",
+        "SELECT id FROM organizations WHERE id = $1",
         [suspendedBankId]
       );
       return {
@@ -282,7 +282,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     // 1. Cannot update Bank B profile
     const bankUpdateCount = await withTenantTransaction(bankAManager, async (tx) => {
       const res = await tx.query(
-        "UPDATE banks SET city = 'Hacked' WHERE id = $1",
+        "UPDATE organizations SET city = 'Hacked' WHERE id = $1",
         [bankBManager.bankId]
       );
       return res.rowCount;
@@ -293,7 +293,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     await expect(
       withTenantTransaction(bankAManager, (tx) =>
         tx.query(
-          `INSERT INTO teams (bank_id, sport_id, name, short_code)
+          `INSERT INTO teams (organization_id, discipline_id, name, short_code)
            VALUES ($1, $2, 'Spoofed Team', 'SPF')`,
           [bankBManager.bankId, footballId]
         )
@@ -304,7 +304,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     await expect(
       withTenantTransaction(bankAManager, (tx) =>
         tx.query(
-          `INSERT INTO players (bank_id, primary_team_id, full_name, position)
+          `INSERT INTO players (organization_id, primary_team_id, full_name, position)
            VALUES ($1, $2, 'Spoofed Player', 'FORWARD')`,
           [bankBManager.bankId, bankBTeamId]
         )
@@ -345,7 +345,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     await expect(
       withTenantTransaction(bankAManager, (tx) =>
         tx.query(
-          `INSERT INTO tournament_entries (tournament_id, team_id, bank_id, submitted_by, status)
+          `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
            VALUES ($1, $2, $3, $4, 'APPROVED')`,
           [tournamentBId, bankATeamId, bankAManager.bankId, bankAManager.id]
         )
@@ -418,7 +418,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     for (const actor of [bankAManager, organizerA, null]) {
       const counts = await withTenantTransaction(actor, async (tx) => {
         const audits = await tx.query("SELECT id FROM audit_logs");
-        const apps = await tx.query("SELECT id FROM bank_applications");
+        const apps = await tx.query("SELECT id FROM organization_applications");
         const invs = await tx.query("SELECT id FROM invitations");
         const resets = await tx.query("SELECT id FROM password_reset_tokens");
         return {
@@ -431,11 +431,11 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
       expect(counts).toEqual({ audits: 0, apps: 0, invs: 0, resets: 0 });
     }
 
-    // GUEST can submit a PENDING bank application without RETURNING, cannot submit APPROVED
+    // GUEST can submit a PENDING organization application without RETURNING, cannot submit APPROVED
     const appId = crypto.randomUUID();
     await withTenantTransaction(null, async (tx) => {
       await tx.query(
-        `INSERT INTO bank_applications (
+        `INSERT INTO organization_applications (
            id, bank_name, short_name, bank_slug, city,
            applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status
          )
@@ -447,7 +447,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
     await expect(
       withTenantTransaction(null, (tx) =>
         tx.query(
-          `INSERT INTO bank_applications (
+          `INSERT INTO organization_applications (
              bank_name, short_name, bank_slug, city,
              applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status
            )
@@ -486,7 +486,7 @@ describe("PostgreSQL Restricted-Role RLS Isolation (bsl_app_runtime — NOSUPERU
       const inv = await tx.query("SELECT id FROM invitations");
       const rst = await tx.query("SELECT id FROM password_reset_tokens");
       const susp = await tx.query<{ status: string }>(
-        "SELECT status FROM banks WHERE id = $1",
+        "SELECT status FROM organizations WHERE id = $1",
         [suspendedBankId]
       );
       return {

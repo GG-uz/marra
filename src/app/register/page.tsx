@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
+import type { OrganizationType } from "@/types/domain";
 import { RegisterForm } from "@/components/auth/register-form";
 import { MarraLogo } from "@/components/brand/marra-logo";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
@@ -9,11 +10,27 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Заявка на верификацию банка",
+  title: "Заявка на верификацию организации",
 };
 
-export default async function RegisterPage() {
-  const { t } = await getServerI18n();
+const VALID_ORG_TYPES = new Set<OrganizationType>([
+  "UNIVERSITY",
+  "CORPORATE",
+  "SCHOOL",
+]);
+
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>;
+}) {
+  const [{ t }, sp] = await Promise.all([getServerI18n(), searchParams]);
+  const rawType = (sp.type ?? "").trim().toUpperCase();
+  const initialOrganizationType: OrganizationType = VALID_ORG_TYPES.has(
+    rawType as OrganizationType
+  )
+    ? (rawType as OrganizationType)
+    : "UNIVERSITY";
 
   return (
     <div className="bsl-container py-14">
@@ -75,7 +92,10 @@ export default async function RegisterPage() {
           </div>
         </section>
 
-        <RegisterForm t={t} />
+        <RegisterForm
+          initialOrganizationType={initialOrganizationType}
+          t={t}
+        />
 
         <TelegramSupportLink t={t} variant="auth" />
       </div>

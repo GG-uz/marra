@@ -10,29 +10,37 @@ const HEX_RE = /^[0-9a-f]+$/i;
 const DUMMY_PASSWORD_HASH =
   "scrypt$16384$8$1$00112233445566778899aabbccddeeff$" + "00".repeat(SCRYPT_KEYLEN);
 
-export function hashPassword(plain: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto
-    .scryptSync(plain, salt, SCRYPT_KEYLEN, {
-      N: SCRYPT_COST,
-      r: SCRYPT_BLOCK_SIZE,
-      p: SCRYPT_PARALLELIZATION,
-    })
-    .toString("hex");
-  return `scrypt$${SCRYPT_COST}$${SCRYPT_BLOCK_SIZE}$${SCRYPT_PARALLELIZATION}$${salt}$${derived}`;
+function scryptAsyncBuffer(
+  plain: string,
+  salt: string,
+  keylen: number,
+  options: crypto.ScryptOptions
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(plain, salt, keylen, options, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey);
+    });
+  });
 }
 
-export function verifyPassword(plain: string, storedHash: string): boolean {
+function parseStoredScryptHash(storedHash: string): {
+  N: number;
+  r: number;
+  p: number;
+  salt: string;
+  expected: Buffer;
+} | null {
   const parts = storedHash.split("$");
   if (parts.length !== 6 || parts[0] !== "scrypt") {
-    return false;
+    return null;
   }
   const [, costStr, blockStr, parallelStr, salt, expectedHex] = parts;
   if (!costStr || !blockStr || !parallelStr || !salt || !expectedHex) {
-    return false;
+    return null;
   }
   if (!HEX_RE.test(expectedHex) || expectedHex.length % 2 !== 0) {
-    return false;
+    return null;
   }
 
   const N = Number(costStr);
@@ -49,15 +57,72 @@ export function verifyPassword(plain: string, storedHash: string): boolean {
     p < 1 ||
     p > 4
   ) {
-    return false;
+    return null;
   }
 
-  const derived = crypto.scryptSync(plain, salt, SCRYPT_KEYLEN, { N, r, p });
   const expected = Buffer.from(expectedHex, "hex");
-  if (derived.length !== expected.length) {
+  if (expected.length !== SCRYPT_KEYLEN) {
+    return null;
+  }
+
+  return { N, r, p, salt, expected };
+}
+
+export function hashPassword(plain: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto
+    .scryptSync(plain, salt, SCRYPT_KEYLEN, {
+      N: SCRYPT_COST,
+      r: SCRYPT_BLOCK_SIZE,
+      p: SCRYPT_PARALLELIZATION,
+    })
+    .toString("hex");
+  return `scrypt$${SCRYPT_COST}$${SCRYPT_BLOCK_SIZE}$${SCRYPT_PARALLELIZATION}$${salt}$${derived}`;
+}
+
+/**
+ * Non-blocking scrypt KDF executed on Node's libuv worker threadpool so concurrent
+ * registrations, resets, or logins never stall the main JavaScript event loop.
+ */
+export async function hashPasswordAsync(plain: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = await scryptAsyncBuffer(plain, salt, SCRYPT_KEYLEN, {
+    N: SCRYPT_COST,
+    r: SCRYPT_BLOCK_SIZE,
+    p: SCRYPT_PARALLELIZATION,
+  });
+  return `scrypt$${SCRYPT_COST}$${SCRYPT_BLOCK_SIZE}$${SCRYPT_PARALLELIZATION}$${salt}$${derived.toString("hex")}`;
+}
+
+export function verifyPassword(plain: string, storedHash: string): boolean {
+  const parsed = parseStoredScryptHash(storedHash);
+  if (!parsed) return false;
+  const derived = crypto.scryptSync(plain, parsed.salt, SCRYPT_KEYLEN, {
+    N: parsed.N,
+    r: parsed.r,
+    p: parsed.p,
+  });
+  if (derived.length !== parsed.expected.length) {
     return false;
   }
-  return crypto.timingSafeEqual(derived, expected);
+  return crypto.timingSafeEqual(derived, parsed.expected);
+}
+
+export async function verifyPasswordAsync(
+  plain: string,
+  storedHash: string
+): Promise<boolean> {
+  const parsed = parseStoredScryptHash(storedHash);
+  if (!parsed) return false;
+  const derived = await scryptAsyncBuffer(plain, parsed.salt, SCRYPT_KEYLEN, {
+    N: parsed.N,
+    r: parsed.r,
+    p: parsed.p,
+  });
+  if (derived.length !== parsed.expected.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(derived, parsed.expected);
 }
 
 /**
@@ -66,6 +131,10 @@ export function verifyPassword(plain: string, storedHash: string): boolean {
  */
 export function dummyVerifyPassword(plain: string): void {
   verifyPassword(plain, DUMMY_PASSWORD_HASH);
+}
+
+export async function dummyVerifyPasswordAsync(plain: string): Promise<void> {
+  await verifyPasswordAsync(plain, DUMMY_PASSWORD_HASH);
 }
 
 export function generateSecureToken(bytes = 32): string {

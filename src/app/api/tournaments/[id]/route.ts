@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
 import { getTournamentDetail } from "@/lib/db/queries";
 import { deleteDraftTournamentTx } from "@/lib/db/tournament-ops";
-import { assertTournamentManager, requireRole } from "@/lib/auth/session";
+import {
+  assertTournamentManager,
+  getCurrentUser,
+  requireRole,
+} from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { updateTournamentSchema } from "@/lib/validation/schemas";
@@ -18,8 +22,11 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await context.params;
-    const detail = await getTournamentDetail(id);
+    const [{ id }, actor] = await Promise.all([
+      context.params,
+      getCurrentUser(),
+    ]);
+    const detail = await getTournamentDetail(id, actor);
     if (!detail) throw new HttpError("Tournament not found", 404);
     return NextResponse.json(detail);
   } catch (error) {
@@ -68,9 +75,22 @@ export async function PATCH(
       if (trn.status === "COMPLETED") {
         throw new HttpError("Completed tournaments cannot be altered", 409);
       }
+      if (trn.status === "CANCELLED") {
+        throw new HttpError("Cancelled tournaments cannot be altered", 409);
+      }
       if (trn.archived_at !== null) {
         throw new HttpError(
           "Archived tournaments cannot be edited until restored",
+          409
+        );
+      }
+      if (
+        trn.status === "ACTIVE" &&
+        input.status &&
+        (input.status === "UPCOMING" || input.status === "REGISTRATION_OPEN")
+      ) {
+        throw new HttpError(
+          "An active tournament cannot be reverted back to upcoming or open registration",
           409
         );
       }
