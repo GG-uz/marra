@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
-import type { DisciplineRecord, PlayerPosition } from "@/types/domain";
+import type {
+  DisciplineRecord,
+  OrganizationType,
+  PlayerPosition,
+} from "@/types/domain";
 import { isSafeHttpsUrl } from "@/lib/validation/schemas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +49,7 @@ export function TeamsPanel({
   teams,
   players,
   disciplines = [],
+  organizationType,
   locale = "ru",
   t,
 }: {
@@ -60,10 +65,12 @@ export function TeamsPanel({
   }[];
   players: PlayerRow[];
   disciplines?: DisciplineRecord[];
+  organizationType: OrganizationType;
   locale?: Locale;
   t: Dictionary;
 }) {
   const router = useRouter();
+  const showHemis = organizationType === "UNIVERSITY";
   const defaultSportSlug =
     disciplines.find((d) => d.slug === "football")?.slug ??
     disciplines[0]?.slug ??
@@ -151,8 +158,10 @@ export function TeamsPanel({
           position,
           jerseyNumber: jerseyNumber ? Number(jerseyNumber) : null,
           birthYear: birthYear ? Number(birthYear) : null,
-          hemisStudentId: hemisStudentId.trim() || null,
-          hemisCertificateUrl: hemisCertificateUrl.trim() || null,
+          hemisStudentId: showHemis ? hemisStudentId.trim() || null : null,
+          hemisCertificateUrl: showHemis
+            ? hemisCertificateUrl.trim() || null
+            : null,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -205,8 +214,10 @@ export function TeamsPanel({
           position: editPosition,
           jerseyNumber: editJersey.trim() ? Number(editJersey) : null,
           birthYear: editBirthYear.trim() ? Number(editBirthYear) : null,
-          hemisStudentId: editHemisStudentId.trim() || null,
-          hemisCertificateUrl: editHemisCertificateUrl.trim() || null,
+          hemisStudentId: showHemis ? editHemisStudentId.trim() || null : null,
+          hemisCertificateUrl: showHemis
+            ? editHemisCertificateUrl.trim() || null
+            : null,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -422,33 +433,35 @@ export function TeamsPanel({
               />
             </Field>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field
-              label={t.marra.ops.hemis.idLabel}
-              htmlFor="player-hemis-id"
-            >
-              <Input
-                id="player-hemis-id"
-                maxLength={64}
-                placeholder={t.marra.ops.hemis.idPlaceholder}
-                value={hemisStudentId}
-                onChange={(e) => setHemisStudentId(e.target.value)}
-              />
-            </Field>
-            <Field
-              label={t.marra.ops.hemis.urlLabel}
-              htmlFor="player-hemis-url"
-            >
-              <Input
-                id="player-hemis-url"
-                type="url"
-                maxLength={500}
-                placeholder={t.marra.ops.hemis.urlPlaceholder}
-                value={hemisCertificateUrl}
-                onChange={(e) => setHemisCertificateUrl(e.target.value)}
-              />
-            </Field>
-          </div>
+          {showHemis ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field
+                label={t.marra.ops.hemis.idLabel}
+                htmlFor="player-hemis-id"
+              >
+                <Input
+                  id="player-hemis-id"
+                  maxLength={64}
+                  placeholder={t.marra.ops.hemis.idPlaceholder}
+                  value={hemisStudentId}
+                  onChange={(e) => setHemisStudentId(e.target.value)}
+                />
+              </Field>
+              <Field
+                label={t.marra.ops.hemis.urlLabel}
+                htmlFor="player-hemis-url"
+              >
+                <Input
+                  id="player-hemis-url"
+                  type="url"
+                  maxLength={500}
+                  placeholder={t.marra.ops.hemis.urlPlaceholder}
+                  value={hemisCertificateUrl}
+                  onChange={(e) => setHemisCertificateUrl(e.target.value)}
+                />
+              </Field>
+            </div>
+          ) : null}
           <Button
             type="submit"
             variant="secondary"
@@ -485,7 +498,9 @@ export function TeamsPanel({
                   <DataTh className="hidden md:table-cell">
                     {t.dashboard.positionLabel}
                   </DataTh>
-                  <DataTh>{t.marra.ops.hemis.colHeader}</DataTh>
+                  {showHemis ? (
+                    <DataTh>{t.marra.ops.hemis.colHeader}</DataTh>
+                  ) : null}
                   <DataTh align="right">{t.common.actions}</DataTh>
                 </tr>
               </thead>
@@ -504,7 +519,7 @@ export function TeamsPanel({
                   );
 
                   return (
-                    <tr key={p.id} className="bsl-row-interactive">
+                    <tr key={p.id} className="bsl-row-interactive hover-lift-row">
                       <DataTd className="tabular-nums-mono font-bold">
                         {isEditing ? (
                           <Input
@@ -589,9 +604,10 @@ export function TeamsPanel({
                           t.positions[p.position]
                         )}
                       </DataTd>
-                      <DataTd>
-                        {isEditing ? (
-                          <div className="flex min-w-[200px] flex-col gap-1.5">
+                      {showHemis ? (
+                        <DataTd>
+                          {isEditing ? (
+                            <div className="flex min-w-[200px] flex-col gap-1.5">
                             <Input
                               aria-label={t.marra.ops.hemis.idLabel}
                               placeholder={t.marra.ops.hemis.idPlaceholder}
@@ -654,8 +670,9 @@ export function TeamsPanel({
                               ) : null}
                             </div>
                           </div>
-                        )}
-                      </DataTd>
+                          )}
+                        </DataTd>
+                      ) : null}
                       <DataTd align="right">
                         {isEditing ? (
                           <div className="flex flex-wrap justify-end gap-1.5 sm:gap-2">

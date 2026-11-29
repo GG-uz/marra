@@ -1500,9 +1500,10 @@ export async function getBankDashboardData(
       description_ru: string;
       description_uz: string;
       status: BankStatus;
+      type: OrganizationType;
     }>(
       `SELECT id, name, short_name, slug, license_number, city, website_url, logo_url,
-              description_ru, description_uz, status
+              description_ru, description_uz, status, type
        FROM organizations WHERE id = $1 LIMIT 1`,
       [bankId]
     );

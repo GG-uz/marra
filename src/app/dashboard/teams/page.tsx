@@ -90,6 +90,7 @@ export default async function DashboardTeamsPage() {
         teams={data.teams}
         players={data.players}
         disciplines={disciplinesData.disciplines}
+        organizationType={data.bank.type}
         locale={locale}
         t={t}
       />
