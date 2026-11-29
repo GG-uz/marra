@@ -9,6 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  LegalConsentCheckbox,
+  getLegalConsentError,
+} from "@/components/auth/legal-consent-checkbox";
 
 export function AcceptInviteForm({
   token,
@@ -28,6 +32,7 @@ export function AcceptInviteForm({
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [phone, setPhone] = useState("");
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -41,6 +46,10 @@ export function AcceptInviteForm({
     }
     if (password !== confirmPassword) {
       setError(t.auth.passwordsMismatch);
+      return;
+    }
+    if (!acceptedLegal) {
+      setError(getLegalConsentError(t));
       return;
     }
 
@@ -155,6 +164,13 @@ export function AcceptInviteForm({
           onChange={(e) => setPhone(e.target.value)}
         />
       </Field>
+
+      <LegalConsentCheckbox
+        id="invite-legal-consent"
+        checked={acceptedLegal}
+        onChange={setAcceptedLegal}
+        t={t}
+      />
 
       <Button type="submit" size="lg" disabled={submitting} className="w-full">
         {submitting ? t.common.loading : t.auth.inviteSubmit}

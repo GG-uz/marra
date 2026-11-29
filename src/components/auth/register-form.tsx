@@ -12,13 +12,17 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ToastBanner } from "@/components/ui/toast";
+import {
+  LegalConsentCheckbox,
+  getLegalConsentError,
+} from "@/components/auth/legal-consent-checkbox";
 
 const ORG_TYPE_OPTIONS: {
   value: OrganizationType;
   badgeVariant: "success" | "info" | "warning";
 }[] = [
   { value: "UNIVERSITY", badgeVariant: "success" },
-  { value: "CORPORATE", badgeVariant: "info" },
+  { value: "CORPORATE", badgeVariant: "success" },
   { value: "SCHOOL", badgeVariant: "warning" },
 ];
 
@@ -44,6 +48,7 @@ export function RegisterForm({
     password: "",
   });
   const [error, setError] = useState<string | null>(null);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,6 +59,10 @@ export function RegisterForm({
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    if (!acceptedLegal) {
+      setError(getLegalConsentError(t));
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/bank-applications", {
@@ -139,6 +148,7 @@ export function RegisterForm({
           >
             {ORG_TYPE_OPTIONS.map((opt) => {
               const selected = form.organizationType === opt.value;
+              const isUnavailable = opt.value === "SCHOOL";
               const div = t.marra.divisions.byType[opt.value];
               const Icon =
                 opt.value === "UNIVERSITY"
@@ -149,11 +159,18 @@ export function RegisterForm({
               return (
                 <label
                   key={opt.value}
+                  aria-disabled={isUnavailable}
                   className={cn(
-                    "flex cursor-pointer flex-col gap-2 rounded-[var(--radius-md)] border p-3.5 transition-colors duration-[200ms]",
+                    "flex flex-col gap-2 rounded-[var(--radius-md)] border p-3.5 transition-colors duration-[200ms]",
+                    isUnavailable
+                      ? "cursor-not-allowed opacity-60"
+                      : "cursor-pointer",
                     selected
                       ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground"
+                      : "border-border bg-background text-muted-foreground",
+                    !isUnavailable && !selected
+                      ? "hover:border-border-strong hover:text-foreground"
+                      : null
                   )}
                 >
                   <input
@@ -161,13 +178,15 @@ export function RegisterForm({
                     name="organizationType"
                     value={opt.value}
                     required
+                    disabled={isUnavailable}
                     checked={selected}
-                    onChange={() =>
+                    onChange={() => {
+                      if (isUnavailable) return;
                       setForm((prev) => ({
                         ...prev,
                         organizationType: opt.value,
-                      }))
-                    }
+                      }));
+                    }}
                     className="sr-only"
                   />
                   <div className="flex items-center justify-between gap-2">
@@ -311,6 +330,13 @@ export function RegisterForm({
           />
         </Field>
       </fieldset>
+
+      <LegalConsentCheckbox
+        id="reg-legal-consent"
+        checked={acceptedLegal}
+        onChange={setAcceptedLegal}
+        t={t}
+      />
 
       <Button type="submit" size="lg" loading={submitting}>
         {submitting ? t.common.loading : t.auth.registerSubmit}

@@ -17,6 +17,7 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import type { Locale } from "@/i18n/config";
+import { LOCALE_COOKIE_NAME } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type { SessionUser } from "@/types/domain";
 import { cn } from "@/lib/utils";
@@ -144,14 +145,12 @@ export function HeaderClient({
     });
   }
 
-  async function switchLocale(nextLocale: Locale) {
+  function switchLocale(nextLocale: Locale) {
     if (nextLocale === locale) return;
-    await fetch("/api/locale", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({ locale: nextLocale }),
-    });
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${LOCALE_COOKIE_NAME}=${nextLocale}; Path=/; Max-Age=${
+      60 * 60 * 24 * 365
+    }; SameSite=Lax${secure}`;
     startTransition(() => {
       router.refresh();
     });
@@ -167,7 +166,7 @@ export function HeaderClient({
             href="/"
             aria-label={t.brand.tagline}
             onClick={() => setMenuOpen(false)}
-            className="group inline-flex shrink-0 items-center py-1 transition-opacity duration-[230ms] hover:opacity-90"
+            className="hover-lift-text group inline-flex shrink-0 items-center py-1 transition-opacity duration-[230ms] hover:opacity-90"
           >
             <MarraLogo
               variant="full"
@@ -189,7 +188,7 @@ export function HeaderClient({
                 href={item.href}
                 aria-current={item.isActive ? "page" : undefined}
                 className={cn(
-                  "bsl-nav-link whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-3 xl:text-[15px]",
+                  "bsl-nav-link hover-lift-text whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-3 xl:text-[15px]",
                   item.isActive
                     ? "bg-surface/80 text-foreground"
                     : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
@@ -208,7 +207,7 @@ export function HeaderClient({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "bsl-nav-link inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-3 xl:text-[15px]",
+                    "bsl-nav-link hover-lift-text inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-3 xl:text-[15px]",
                     active
                       ? "bg-surface-raised/85 text-foreground"
                       : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"

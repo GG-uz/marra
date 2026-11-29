@@ -19,7 +19,7 @@ export function SiteFooter({
             <Link
               href="/"
               aria-label={t.brand.tagline}
-              className="inline-flex w-fit items-center"
+              className="hover-lift-text inline-flex w-fit items-center"
             >
               <MarraLogo variant="full" theme="dark" size="md" alt={t.brand.name} />
             </Link>
@@ -35,22 +35,22 @@ export function SiteFooter({
             </h2>
             <ul className="flex flex-col gap-2 text-[15px] text-muted-foreground">
               <li>
-                <Link href="/rankings" className="hover:text-foreground">
+                <Link href="/rankings" className="hover-lift-text inline-flex hover:text-foreground">
                   {t.nav.rankings}
                 </Link>
               </li>
               <li>
-                <Link href="/tournaments" className="hover:text-foreground">
+                <Link href="/tournaments" className="hover-lift-text inline-flex hover:text-foreground">
                   {t.nav.tournaments}
                 </Link>
               </li>
               <li>
-                <Link href="/organizations" className="hover:text-foreground">
+                <Link href="/organizations" className="hover-lift-text inline-flex hover:text-foreground">
                   {t.nav.organizations}
                 </Link>
               </li>
               <li>
-                <Link href="/for-organizations" className="hover:text-foreground">
+                <Link href="/for-organizations" className="hover-lift-text inline-flex hover:text-foreground">
                   {t.nav.forOrganizations}
                 </Link>
               </li>
@@ -63,13 +63,23 @@ export function SiteFooter({
             </h2>
             <ul className="flex flex-col gap-2 text-[15px] text-muted-foreground">
               <li>
-                <Link href="/register" className="hover:text-foreground">
+                <Link href="/register" className="hover-lift-text inline-flex hover:text-foreground">
                   {t.nav.register}
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-foreground">
+                <Link href="/login" className="hover-lift-text inline-flex hover:text-foreground">
                   {t.nav.login}
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover-lift-text inline-flex hover:text-foreground">
+                  {locale === "uz" ? "Maxfiylik siyosati" : "Политика конфиденциальности"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover-lift-text inline-flex hover:text-foreground">
+                  {locale === "uz" ? "Foydalanish shartlari" : "Пользовательское соглашение"}
                 </Link>
               </li>
             </ul>
