@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
+import { CitySelect } from "@/components/ui/city-select";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
@@ -11,6 +13,7 @@ import { BankEmblem } from "@/components/league/bank-emblem";
 
 export function BankProfilePanel({
   bank,
+  locale,
   t,
 }: {
   bank: {
@@ -23,6 +26,7 @@ export function BankProfilePanel({
     description_ru: string;
     description_uz: string;
   };
+  locale: Locale;
   t: Dictionary;
 }) {
   const router = useRouter();
@@ -113,10 +117,12 @@ export function BankProfilePanel({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t.auth.city} htmlFor="bank-city">
-            <Input
+            <CitySelect
               id="bank-city"
               value={city}
-              onChange={(e) => setCity(e.target.value)}
+              onChange={setCity}
+              locale={locale}
+              t={t}
             />
           </Field>
           <Field label={t.auth.websiteUrl} htmlFor="bank-website">

@@ -19,6 +19,7 @@ import { getOrganizationProfile, listSeasons } from "@/lib/db/queries";
 import { formatTashkentDate, formatTashkentDateTime } from "@/lib/format";
 import { isSafeHttpUrl } from "@/lib/validation/schemas";
 import { cn } from "@/lib/utils";
+import { formatCityName } from "@/lib/constants/cities";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import {
   DeltaBadge,
@@ -183,7 +184,7 @@ export default async function OrganizationProfilePage({
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-subtle-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{organization.city}</span>
+                  <span>{formatCityName(organization.city, locale)}</span>
                 </span>
                 {organization.websiteUrl &&
                 isSafeHttpUrl(organization.websiteUrl) ? (

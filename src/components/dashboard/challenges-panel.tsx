@@ -11,6 +11,7 @@ import type {
   MatchChallengeStatus,
 } from "@/types/domain";
 import { formatTashkentDateTime } from "@/lib/format";
+import { formatCityName } from "@/lib/constants/cities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -258,7 +259,7 @@ export function ChallengesPanel({
             >
               {opponentOrgs.map((org) => (
                 <option key={org.id} value={org.id}>
-                  {org.shortName} — {org.name} ({org.city})
+                  {org.shortName} — {org.name} ({formatCityName(org.city, locale)})
                 </option>
               ))}
             </Select>

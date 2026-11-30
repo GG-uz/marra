@@ -5,6 +5,7 @@ import { ArrowUpRight, ClipboardList, Shield, Swords, Users } from "lucide-react
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBankDashboardData, listMatchChallenges } from "@/lib/db/queries";
+import { formatCityName } from "@/lib/constants/cities";
 import { Badge } from "@/components/ui/badge";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { BankEmblem } from "@/components/league/bank-emblem";
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardPage() {
-  const [{ t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);
+  const [{ locale, t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);
   if (!user) redirect("/login");
   if (user.role === "ORGANIZER") redirect("/organizer");
   if (user.role === "SUPER_ADMIN" && !user.bankId) redirect("/admin");
@@ -80,7 +81,7 @@ export default async function DashboardPage() {
               <Badge variant="success">{t.common.verified}</Badge>
             </div>
             <p className="truncate text-sm text-muted-foreground sm:text-base">
-              {data.bank.name} · {data.bank.city}
+              {data.bank.name} · {formatCityName(data.bank.city, locale)}
             </p>
           </div>
         </div>
@@ -201,7 +202,7 @@ export default async function DashboardPage() {
         </ScrollReveal>
       </div>
 
-      <BankProfilePanel bank={data.bank} t={t} />
+      <BankProfilePanel bank={data.bank} locale={locale} t={t} />
     </div>
   );
 }

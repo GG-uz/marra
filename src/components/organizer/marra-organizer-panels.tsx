@@ -17,6 +17,7 @@ import type {
 } from "@/lib/db/queries";
 import { NON_ELO_TIER_PRESETS } from "@/lib/domain/non-elo-engine";
 import { formatTashkentDateTime } from "@/lib/format";
+import { formatCityName } from "@/lib/constants/cities";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -358,7 +359,7 @@ export function StandaloneMatchesPanel({
               <option value="">{t.common.tba}</option>
               {venues.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.name} ({v.city})
+                  {v.name} ({formatCityName(v.city, locale)})
                 </option>
               ))}
             </Select>

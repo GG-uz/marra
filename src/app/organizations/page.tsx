@@ -13,6 +13,7 @@ import {
   type MarraOrgTypeFilter,
 } from "@/lib/db/queries";
 import { cn } from "@/lib/utils";
+import { formatCityName } from "@/lib/constants/cities";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import {
   DeltaBadge,
@@ -236,7 +237,7 @@ export default async function OrganizationsDirectoryPage({
                         />
                       </div>
                       <span className="text-xs text-subtle-foreground">
-                        {org.city}
+                        {formatCityName(org.city, locale)}
                       </span>
                     </div>
                   </div>

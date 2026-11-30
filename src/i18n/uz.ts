@@ -48,6 +48,8 @@ export const uz: Dictionary = {
     delete: "Öçiriş",
     viewAll: "Barçasini köriş",
     search: "Qidiriş",
+    otherCity: "Boşqa şahar",
+    cityCustomPlaceholder: "Şahar nomini kiriting",
     filter: "Filtr",
     resetFilters: "Filtrlarni tozalaş",
     all: "Barçasi",

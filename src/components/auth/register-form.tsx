@@ -3,11 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { BookOpen, Building2, GraduationCap } from "lucide-react";
+import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type { OrganizationType } from "@/types/domain";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CitySelect } from "@/components/ui/city-select";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -28,9 +30,11 @@ const ORG_TYPE_OPTIONS: {
 
 export function RegisterForm({
   initialOrganizationType = "UNIVERSITY",
+  locale,
   t,
 }: {
   initialOrganizationType?: OrganizationType;
+  locale: Locale;
   t: Dictionary;
 }) {
   const [form, setForm] = useState({
@@ -234,11 +238,13 @@ export function RegisterForm({
             />
           </Field>
           <Field label={t.auth.city} htmlFor="reg-city" required>
-            <Input
+            <CitySelect
               id="reg-city"
-              required
               value={form.city}
-              onChange={(e) => updateField("city", e.target.value)}
+              onChange={(value) => updateField("city", value)}
+              locale={locale}
+              t={t}
+              required
             />
           </Field>
           <Field label={t.auth.licenseNumber} htmlFor="reg-license">

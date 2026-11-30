@@ -8,9 +8,11 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type { BankStatus, OrganizationType, RoleCode } from "@/types/domain";
 import type { TournamentListItem } from "@/lib/db/queries";
+import { formatCityName } from "@/lib/constants/cities";
 import { formatTashkentDateTime } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CitySelect } from "@/components/ui/city-select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -463,7 +465,7 @@ export function AdminConsole({
                           />
                         </div>
                         <span className="text-xs text-subtle-foreground">
-                          {app.city}
+                          {formatCityName(app.city, locale)}
                           {app.license_number ? ` / ${app.license_number}` : ""}
                         </span>
                       </div>
@@ -613,10 +615,12 @@ export function AdminConsole({
               />
             </Field>
             <Field label={t.auth.city} htmlFor="adm-bank-city" required>
-              <Input
+              <CitySelect
                 id="adm-bank-city"
                 value={directCity}
-                onChange={(e) => setDirectCity(e.target.value)}
+                onChange={setDirectCity}
+                locale={locale}
+                t={t}
                 required
               />
             </Field>
@@ -687,7 +691,7 @@ export function AdminConsole({
                             />
                           </div>
                           <span className="text-xs text-subtle-foreground">
-                            {b.short_name} / {b.city}
+                            {b.short_name} / {formatCityName(b.city, locale)}
                           </span>
                         </div>
                       </DataTd>
@@ -1538,10 +1542,12 @@ export function AdminConsole({
               />
             </Field>
             <Field label={t.auth.city} htmlFor="ven-city">
-              <Input
+              <CitySelect
                 id="ven-city"
                 value={venueCity}
-                onChange={(e) => setVenueCity(e.target.value)}
+                onChange={setVenueCity}
+                locale={locale}
+                t={t}
                 required
               />
             </Field>

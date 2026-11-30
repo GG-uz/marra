@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getBankDashboardData } from "@/lib/db/queries";
+import { formatCityName } from "@/lib/constants/cities";
 import { Badge } from "@/components/ui/badge";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardApplicationsPage() {
-  const [{ t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);
+  const [{ locale, t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);
   if (!user) redirect("/login");
   if (!user.bankId) redirect("/dashboard");
 
@@ -45,7 +46,7 @@ export default async function DashboardApplicationsPage() {
               <Badge variant="success">{t.common.verified}</Badge>
             </div>
             <p className="truncate text-sm text-muted-foreground sm:text-base">
-              {data.bank.name} · {data.bank.city}
+              {data.bank.name} · {formatCityName(data.bank.city, locale)}
             </p>
           </div>
         </div>

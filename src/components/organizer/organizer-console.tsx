@@ -48,6 +48,7 @@ import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { formatTashkentDateTimeInput } from "@/lib/format";
+import { formatCityName } from "@/lib/constants/cities";
 import {
   EntryStatusBadge,
   MatchStatusBadge,
@@ -1656,7 +1657,7 @@ export function OrganizerConsole({
                     <option value="">{t.common.tba}</option>
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>
-                        {v.name} ({v.city})
+                        {v.name} ({formatCityName(v.city, locale)})
                       </option>
                     ))}
                   </Select>

@@ -24,7 +24,7 @@ export default async function RegisterPage({
 }: {
   searchParams: Promise<{ type?: string }>;
 }) {
-  const [{ t }, sp] = await Promise.all([getServerI18n(), searchParams]);
+  const [{ locale, t }, sp] = await Promise.all([getServerI18n(), searchParams]);
   const rawType = (sp.type ?? "").trim().toUpperCase();
   const initialOrganizationType: OrganizationType = VALID_ORG_TYPES.has(
     rawType as OrganizationType
@@ -94,6 +94,7 @@ export default async function RegisterPage({
 
         <RegisterForm
           initialOrganizationType={initialOrganizationType}
+          locale={locale}
           t={t}
         />
 

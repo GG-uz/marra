@@ -46,6 +46,8 @@ export const ru = {
     delete: "Удалить",
     viewAll: "Смотреть все",
     search: "Поиск",
+    otherCity: "Другой город",
+    cityCustomPlaceholder: "Введите название города",
     filter: "Фильтр",
     resetFilters: "Сбросить фильтры",
     all: "Все",

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { formatCityName } from "@/lib/constants/cities";
 import {
   getBankDashboardData,
   listDisciplines,
@@ -64,7 +65,7 @@ export default async function DashboardTeamsPage() {
               <Badge variant="success">{t.common.verified}</Badge>
             </div>
             <p className="truncate text-sm text-muted-foreground sm:text-base">
-              {data.bank.name} · {data.bank.city}
+              {data.bank.name} · {formatCityName(data.bank.city, locale)}
             </p>
           </div>
         </div>
