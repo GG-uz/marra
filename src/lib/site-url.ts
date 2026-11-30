@@ -1,8 +1,8 @@
-export const DEFAULT_PRODUCTION_SITE_URL = "https://mara.uz";
+export const DEFAULT_PRODUCTION_SITE_URL = "https://marraapp.uz";
 
 /**
  * Resolves the canonical public origin for metadataBase, sitemap.xml, and robots.txt.
- * Priority: APP_URL -> VERCEL_BRANCH_URL / VERCEL_URL -> https://mara.uz.
+ * Priority: APP_URL -> VERCEL_BRANCH_URL / VERCEL_URL -> https://marraapp.uz.
  */
 export function resolveSiteBaseUrl(): URL {
   const configured = process.env.APP_URL?.trim();

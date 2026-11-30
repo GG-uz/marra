@@ -8,7 +8,13 @@ export interface OutgoingEmail {
   subject: string;
   text: string;
   html: string;
-  category: "invitation" | "password_reset";
+  category:
+    | "invitation"
+    | "password_reset"
+    | "application_submitted"
+    | "application_reviewed"
+    | "challenge_created"
+    | "challenge_accepted";
   meta?: Record<string, string | null | undefined>;
 }
 
@@ -134,7 +140,7 @@ export async function sendMail(
     const user = env.SMTP_USER?.trim();
     const pass = env.SMTP_PASS?.trim();
     const from =
-      env.SMTP_FROM?.trim() || "MARRA <noreply@bsl.local>";
+      env.SMTP_FROM?.trim() || "MARRA <noreply@marraapp.uz>";
 
     if (!host) {
       throw new Error(
@@ -300,6 +306,319 @@ export async function sendPasswordResetEmail(params: {
     category: "password_reset",
     meta: {
       resetUrl: params.resetUrl,
+    },
+  });
+}
+
+function formatMarraDateTime(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Asia/Tashkent",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+const ORGANIZATION_TYPE_LABELS: Record<string, string> = {
+  UNIVERSITY: "Университет",
+  CORPORATE: "Корпоративная организация",
+  SCHOOL: "Школа",
+};
+
+export async function sendApplicationSubmittedEmail(params: {
+  to: string;
+  applicantName: string;
+  organizationName: string;
+  organizationType: string;
+  applicationId: string;
+  city: string;
+}): Promise<DeliveredEmailRecord> {
+  const safeName = escapeHtml(params.applicantName);
+  const safeOrg = escapeHtml(params.organizationName);
+  const typeLabel =
+    ORGANIZATION_TYPE_LABELS[params.organizationType] ?? params.organizationType;
+  const safeType = escapeHtml(typeLabel);
+  const safeCity = escapeHtml(params.city);
+
+  const text = [
+    `Здравствуйте, ${params.applicantName}!`,
+    "",
+    `Заявка на регистрацию организации «${params.organizationName}» на платформе MARRA получена.`,
+    `Тип организации: ${typeLabel}`,
+    `Город: ${params.city}`,
+    `Номер заявки: ${params.applicationId}`,
+    "",
+    "Статус заявки: на рассмотрении. Мы уведомим вас по email и SMS после проверки.",
+    "Если вы не отправляли заявку, просто проигнорируйте это сообщение.",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
+      <h2 style="margin-bottom: 12px;">Заявка на регистрацию в MARRA</h2>
+      <p>Здравствуйте, <strong>${safeName}</strong>!</p>
+      <p>Мы получили заявку организации <strong>${safeOrg}</strong> на платформе MARRA.</p>
+      <table style="font-size: 14px; color: #374151; margin: 16px 0;">
+        <tr><td style="padding: 2px 12px 2px 0;">Тип:</td><td>${safeType}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Город:</td><td>${safeCity}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Номер заявки:</td><td>${escapeHtml(params.applicationId)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Статус:</td><td><strong>На рассмотрении</strong></td></tr>
+      </table>
+      <p>Мы уведомим вас по email и SMS после проверки заявки.</p>
+    </div>
+  `.trim();
+
+  return sendMail({
+    to: params.to,
+    subject: "Заявка в MARRA получена — на рассмотрении",
+    text,
+    html,
+    category: "application_submitted",
+    meta: {
+      applicationId: params.applicationId,
+      organizationName: params.organizationName,
+    },
+  });
+}
+
+export async function sendApplicationReviewedEmail(params: {
+  to: string;
+  applicantName: string;
+  organizationName: string;
+  decision: "APPROVED" | "REJECTED";
+  reviewNotes?: string | null;
+}): Promise<DeliveredEmailRecord> {
+  const safeName = escapeHtml(params.applicantName);
+  const safeOrg = escapeHtml(params.organizationName);
+  const approved = params.decision === "APPROVED";
+  const notes = params.reviewNotes?.trim();
+  const safeNotes = notes ? escapeHtml(notes) : null;
+
+  const text = approved
+    ? [
+        `Здравствуйте, ${params.applicantName}!`,
+        "",
+        `Заявка организации «${params.organizationName}» одобрена.`,
+        "Доступ к платформе MARRA активирован.",
+        "",
+        "Пожалуйста, проверьте данные профиля в личном кабинете.",
+      ].join("\n")
+    : [
+        `Здравствуйте, ${params.applicantName}!`,
+        "",
+        `К сожалению, заявка организации «${params.organizationName}» была отклонена.`,
+        notes ? `Комментарий проверяющего: ${notes}` : "",
+        "",
+        "Вы можете отправить новую заявку после устранения замечаний или связаться с поддержкой MARRA.",
+      ]
+        .filter((line) => line !== "")
+        .join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
+      <h2 style="margin-bottom: 12px;">${
+        approved ? "Заявка одобрена — MARRA" : "Решение по заявке — MARRA"
+      }</h2>
+      <p>Здравствуйте, <strong>${safeName}</strong>!</p>
+      <p>${
+        approved
+          ? `Заявка организации <strong>${safeOrg}</strong> одобрена. Доступ к платформе MARRA активирован.`
+          : `К сожалению, заявка организации <strong>${safeOrg}</strong> была отклонена.`
+      }</p>
+      ${
+        !approved && safeNotes
+          ? `<p style="padding: 12px; background: #f3f4f6; border-left: 3px solid #E10600;"><strong>Комментарий:</strong> ${safeNotes}</p>`
+          : ""
+      }
+      ${
+        !approved
+          ? "<p>Вы можете отправить новую заявку после устранения замечаний или связаться с поддержкой MARRA.</p>"
+          : ""
+      }
+    </div>
+  `.trim();
+
+  return sendMail({
+    to: params.to,
+    subject: approved
+      ? "Заявка в MARRA одобрена"
+      : "Решение по заявке в MARRA",
+    text,
+    html,
+    category: "application_reviewed",
+    meta: {
+      decision: params.decision,
+      organizationName: params.organizationName,
+    },
+  });
+}
+
+export async function sendAdminApplicationAlertEmail(params: {
+  to: string;
+  applicationId: string;
+  organizationName: string;
+  organizationType: string;
+  applicantName: string;
+  applicantEmail: string;
+  applicantPhone: string;
+  city: string;
+}): Promise<DeliveredEmailRecord> {
+  const typeLabel =
+    ORGANIZATION_TYPE_LABELS[params.organizationType] ?? params.organizationType;
+
+  const text = [
+    "Новая заявка на регистрацию организации в MARRA.",
+    "",
+    `Организация: ${params.organizationName} (${typeLabel})`,
+    `Город: ${params.city}`,
+    `Заявитель: ${params.applicantName}`,
+    `Email: ${params.applicantEmail}`,
+    `Телефон: ${params.applicantPhone}`,
+    `ID заявки: ${params.applicationId}`,
+    "",
+    "Откройте панель администратора MARRA для проверки заявки.",
+  ].join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
+      <h2 style="margin-bottom: 12px;">Новая заявка организации</h2>
+      <table style="font-size: 14px; color: #374151;">
+        <tr><td style="padding: 2px 12px 2px 0;">Организация:</td><td><strong>${escapeHtml(params.organizationName)}</strong></td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Тип:</td><td>${escapeHtml(typeLabel)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Город:</td><td>${escapeHtml(params.city)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Заявитель:</td><td>${escapeHtml(params.applicantName)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Email:</td><td>${escapeHtml(params.applicantEmail)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Телефон:</td><td>${escapeHtml(params.applicantPhone)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">ID заявки:</td><td>${escapeHtml(params.applicationId)}</td></tr>
+      </table>
+      <p style="margin-top: 16px;">Откройте панель администратора MARRA для проверки заявки.</p>
+    </div>
+  `.trim();
+
+  return sendMail({
+    to: params.to,
+    subject: `MARRA: новая заявка — ${params.organizationName}`,
+    text,
+    html,
+    category: "application_submitted",
+    meta: {
+      applicationId: params.applicationId,
+      organizationName: params.organizationName,
+    },
+  });
+}
+
+export async function sendChallengeCreatedEmail(params: {
+  to: string;
+  recipientName: string;
+  challengerOrganizationName: string;
+  challengerTeamName: string;
+  opponentOrganizationName: string;
+  disciplineName: string;
+  proposedAt: string;
+  venue?: string | null;
+  isRated: boolean;
+}): Promise<DeliveredEmailRecord> {
+  const proposed = formatMarraDateTime(params.proposedAt);
+
+  const text = [
+    `Здравствуйте, ${params.recipientName}!`,
+    "",
+    `Организация «${params.challengerOrganizationName}» (команда «${params.challengerTeamName}») вызывает «${params.opponentOrganizationName}» на матч.`,
+    `Дисциплина: ${params.disciplineName}`,
+    `Предлагаемая дата: ${proposed} (Ташкент)`,
+    params.venue ? `Место: ${params.venue}` : "",
+    `Тип матча: ${params.isRated ? "рейтинговый" : "товарищеский"}`,
+    "",
+    "Откройте раздел «Вызовы» в MARRA, чтобы принять или отклонить вызов.",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
+      <h2 style="margin-bottom: 12px;">Новый вызов на матч</h2>
+      <p>Здравствуйте, <strong>${escapeHtml(params.recipientName)}</strong>!</p>
+      <p>Организация <strong>${escapeHtml(params.challengerOrganizationName)}</strong> (команда «${escapeHtml(params.challengerTeamName)}») вызывает <strong>${escapeHtml(params.opponentOrganizationName)}</strong>.</p>
+      <table style="font-size: 14px; color: #374151; margin: 16px 0;">
+        <tr><td style="padding: 2px 12px 2px 0;">Дисциплина:</td><td>${escapeHtml(params.disciplineName)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Дата:</td><td>${escapeHtml(proposed)} (Ташкент)</td></tr>
+        ${params.venue ? `<tr><td style="padding: 2px 12px 2px 0;">Место:</td><td>${escapeHtml(params.venue)}</td></tr>` : ""}
+        <tr><td style="padding: 2px 12px 2px 0;">Тип:</td><td>${params.isRated ? "Рейтинговый" : "Товарищеский"}</td></tr>
+      </table>
+      <p>Откройте раздел «Вызовы» в MARRA, чтобы принять или отклонить вызов.</p>
+    </div>
+  `.trim();
+
+  return sendMail({
+    to: params.to,
+    subject: `MARRA: вызов на матч от «${params.challengerOrganizationName}»`,
+    text,
+    html,
+    category: "challenge_created",
+    meta: {
+      challengerOrganizationName: params.challengerOrganizationName,
+      disciplineName: params.disciplineName,
+    },
+  });
+}
+
+export async function sendChallengeAcceptedEmail(params: {
+  to: string;
+  recipientName: string;
+  challengerOrganizationName: string;
+  opponentOrganizationName: string;
+  disciplineName: string;
+  proposedAt: string;
+  venue?: string | null;
+  isRated: boolean;
+  matchId: string;
+}): Promise<DeliveredEmailRecord> {
+  const proposed = formatMarraDateTime(params.proposedAt);
+
+  const text = [
+    `Здравствуйте, ${params.recipientName}!`,
+    "",
+    `Организация «${params.opponentOrganizationName}» приняла ваш вызов на матч.`,
+    `Дисциплина: ${params.disciplineName}`,
+    `Дата: ${proposed} (Ташкент)`,
+    params.venue ? `Место: ${params.venue}` : "",
+    `Тип матча: ${params.isRated ? "рейтинговый" : "товарищеский"}`,
+    `ID матча: ${params.matchId}`,
+    "",
+    "Матч создан и доступен в расписании MARRA.",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
+      <h2 style="margin-bottom: 12px;">Вызов принят — матч создан</h2>
+      <p>Здравствуйте, <strong>${escapeHtml(params.recipientName)}</strong>!</p>
+      <p>Организация <strong>${escapeHtml(params.opponentOrganizationName)}</strong> приняла вызов от <strong>${escapeHtml(params.challengerOrganizationName)}</strong>.</p>
+      <table style="font-size: 14px; color: #374151; margin: 16px 0;">
+        <tr><td style="padding: 2px 12px 2px 0;">Дисциплина:</td><td>${escapeHtml(params.disciplineName)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Дата:</td><td>${escapeHtml(proposed)} (Ташкент)</td></tr>
+        ${params.venue ? `<tr><td style="padding: 2px 12px 2px 0;">Место:</td><td>${escapeHtml(params.venue)}</td></tr>` : ""}
+        <tr><td style="padding: 2px 12px 2px 0;">Тип:</td><td>${params.isRated ? "Рейтинговый" : "Товарищеский"}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">ID матча:</td><td>${escapeHtml(params.matchId)}</td></tr>
+      </table>
+      <p>Матч создан и доступен в расписании MARRA.</p>
+    </div>
+  `.trim();
+
+  return sendMail({
+    to: params.to,
+    subject: `MARRA: вызов принят — «${params.opponentOrganizationName}»`,
+    text,
+    html,
+    category: "challenge_accepted",
+    meta: {
+      opponentOrganizationName: params.opponentOrganizationName,
+      matchId: params.matchId,
     },
   });
 }

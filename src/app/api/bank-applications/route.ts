@@ -12,6 +12,7 @@ import {
   readBoundedJson,
 } from "@/lib/http";
 import { slugify } from "@/lib/format";
+import { notifyApplicationSubmitted } from "@/lib/notifications/events";
 
 const UNIFORM_EMAIL_CONFLICT_MESSAGE =
   "An organization application or account with this email already exists.";
@@ -101,6 +102,18 @@ export async function POST(request: Request) {
         },
         tx
       );
+    });
+
+    // Non-blocking: confirmation email + SMS to the applicant and an optional
+    // admin alert. Gateway failures must never affect this HTTP 201 response.
+    notifyApplicationSubmitted({
+      applicationId,
+      organizationName: input.bankName,
+      organizationType: input.organizationType,
+      applicantName: input.applicantName,
+      applicantEmail: normalizedEmail,
+      applicantPhone: input.applicantPhone,
+      city: input.city,
     });
 
     return NextResponse.json(

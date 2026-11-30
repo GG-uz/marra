@@ -10,6 +10,7 @@ import {
   HttpError,
   readBoundedJson,
 } from "@/lib/http";
+import { notifyChallengeCreated } from "@/lib/notifications/events";
 
 export async function GET() {
   try {
@@ -60,6 +61,17 @@ export async function POST(request: Request) {
       note: input.note,
       actor,
       ipAddress: ip,
+    });
+
+    notifyChallengeCreated({
+      challengeId: challenge.id,
+      challengerOrgId: challenge.challengerOrgId,
+      challengerTeamId: challenge.challengerTeamId,
+      opponentOrgId: challenge.opponentOrgId,
+      disciplineId: challenge.disciplineId,
+      proposedAt: challenge.proposedAt,
+      venue: challenge.venue,
+      isRated: challenge.isRated,
     });
 
     return NextResponse.json({ challenge }, { status: 201 });

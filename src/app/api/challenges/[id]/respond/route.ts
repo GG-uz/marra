@@ -9,6 +9,7 @@ import {
   HttpError,
   readBoundedJson,
 } from "@/lib/http";
+import { notifyChallengeAccepted } from "@/lib/notifications/events";
 
 export async function POST(
   request: Request,
@@ -40,6 +41,21 @@ export async function POST(
       actor,
       ipAddress: ip,
     });
+
+    if (result.status === "ACCEPTED") {
+      notifyChallengeAccepted({
+        challengeId: result.challengeId,
+        challengerOrgId: result.challengerOrgId,
+        opponentOrgId: result.opponentOrgId,
+        challengerTeamId: result.challengerTeamId,
+        opponentTeamId: result.opponentTeamId,
+        disciplineId: result.disciplineId,
+        proposedAt: result.proposedAt,
+        venue: result.venue,
+        isRated: result.isRated,
+        matchId: result.resultingMatchId,
+      });
+    }
 
     return NextResponse.json(result);
   } catch (error) {

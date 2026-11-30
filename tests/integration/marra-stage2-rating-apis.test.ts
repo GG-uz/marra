@@ -571,13 +571,13 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       const urls = sitemapEntries.map((entry) => entry.url);
       expect(urls).toEqual(
         expect.arrayContaining([
-          "https://mara.uz/",
-          "https://mara.uz/rankings",
-          "https://mara.uz/tournaments",
-          "https://mara.uz/organizations",
-          "https://mara.uz/for-organizations",
-          "https://mara.uz/tournaments/nat-algo-2026",
-          "https://mara.uz/organizations/team-uni",
+          "https://marraapp.uz/",
+          "https://marraapp.uz/rankings",
+          "https://marraapp.uz/tournaments",
+          "https://marraapp.uz/organizations",
+          "https://marraapp.uz/for-organizations",
+          "https://marraapp.uz/tournaments/nat-algo-2026",
+          "https://marraapp.uz/organizations/team-uni",
         ])
       );
       expect(urls.some((u) => u.includes("/banks"))).toBe(false);

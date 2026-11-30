@@ -15,7 +15,7 @@ async function main() {
 
   if (!email || !password || password.length < 10) {
     console.error(
-      "Usage: SEED_ADMIN_EMAIL=admin@mara.uz SEED_ADMIN_PASSWORD=<10+ chars> SEED_ADMIN_NAME='...' npm run db:bootstrap-admin"
+      "Usage: SEED_ADMIN_EMAIL=admin@marraapp.uz SEED_ADMIN_PASSWORD=<10+ chars> SEED_ADMIN_NAME='...' npm run db:bootstrap-admin"
     );
     process.exit(1);
   }

@@ -35,12 +35,12 @@ describe("Production Site URL, Robots, and DB Connection Resolution", () => {
     restoreEnv();
   });
 
-  it("resolves canonical site URL from APP_URL -> VERCEL_* -> https://mara.uz", () => {
+  it("resolves canonical site URL from APP_URL -> VERCEL_* -> https://marraapp.uz", () => {
     delete process.env.APP_URL;
     delete process.env.VERCEL_BRANCH_URL;
     delete process.env.VERCEL_URL;
     expect(resolveSiteBaseUrl().origin).toBe(DEFAULT_PRODUCTION_SITE_URL);
-    expect(resolveSiteBaseUrl().origin).toBe("https://mara.uz");
+    expect(resolveSiteBaseUrl().origin).toBe("https://marraapp.uz");
 
     process.env.VERCEL_URL = "marra-preview.vercel.app";
     expect(resolveSiteBaseUrl().origin).toBe("https://marra-preview.vercel.app");
@@ -48,8 +48,8 @@ describe("Production Site URL, Robots, and DB Connection Resolution", () => {
     process.env.VERCEL_BRANCH_URL = "marra-staging.vercel.app";
     expect(resolveSiteBaseUrl().origin).toBe("https://marra-staging.vercel.app");
 
-    process.env.APP_URL = "https://mara.uz/some/path";
-    expect(resolveSiteBaseUrl().origin).toBe("https://mara.uz");
+    process.env.APP_URL = "https://marraapp.uz/some/path";
+    expect(resolveSiteBaseUrl().origin).toBe("https://marraapp.uz");
   });
 
   it("generates robots.txt pointing to canonical sitemap and disallowing private consoles", () => {
@@ -58,8 +58,8 @@ describe("Production Site URL, Robots, and DB Connection Resolution", () => {
     delete process.env.VERCEL_URL;
 
     const config = robots();
-    expect(config.sitemap).toBe("https://mara.uz/sitemap.xml");
-    expect(config.host).toBe("https://mara.uz");
+    expect(config.sitemap).toBe("https://marraapp.uz/sitemap.xml");
+    expect(config.host).toBe("https://marraapp.uz");
 
     const rule = Array.isArray(config.rules) ? config.rules[0] : config.rules;
     expect(rule?.allow).toBe("/");
@@ -141,7 +141,7 @@ describe("Production Site URL, Robots, and DB Connection Resolution", () => {
     const conflictRes = handleApiError({
       code: "23505",
       constraint: "users_email_unique_idx",
-      detail: "Key (email)=(secret@mara.uz) already exists.",
+      detail: "Key (email)=(secret@marraapp.uz) already exists.",
     });
     expect(conflictRes.status).toBe(409);
     const conflictBody = (await conflictRes.json()) as Record<string, unknown>;

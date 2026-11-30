@@ -8,6 +8,7 @@ import {
   handleApiError,
   readBoundedJson,
 } from "@/lib/http";
+import { notifyApplicationReviewed } from "@/lib/notifications/events";
 
 export async function POST(
   request: Request,
@@ -27,6 +28,17 @@ export async function POST(
       reviewNotes: input.reviewNotes ?? "",
       actor,
       ipAddress: getClientIp(request),
+    });
+
+    // APPROVED -> SMS only (the applicant set a password when submitting).
+    // REJECTED -> Email + SMS. Always non-blocking after the business commit.
+    notifyApplicationReviewed({
+      decision: input.decision,
+      organizationName: result.organizationName,
+      applicantName: result.applicantName,
+      applicantEmail: result.applicantEmail,
+      applicantPhone: result.applicantPhone,
+      reviewNotes: result.reviewNotes,
     });
 
     return NextResponse.json(result);

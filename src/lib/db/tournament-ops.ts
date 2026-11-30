@@ -436,7 +436,16 @@ export async function reviewBankApplicationTx(params: {
         },
         tx
       );
-      return { status: "REJECTED" as const, bankId: null, userId: null };
+      return {
+        status: "REJECTED" as const,
+        bankId: null,
+        userId: null,
+        organizationName: app.bank_name,
+        applicantName: app.applicant_name,
+        applicantEmail: app.applicant_email,
+        applicantPhone: app.applicant_phone,
+        reviewNotes: params.reviewNotes,
+      };
     }
 
     // Check email uniqueness before creating manager account
@@ -550,6 +559,11 @@ export async function reviewBankApplicationTx(params: {
       userId,
       bankSlug: slug,
       organizationType: orgType,
+      organizationName: app.bank_name,
+      applicantName: app.applicant_name,
+      applicantEmail: app.applicant_email,
+      applicantPhone: app.applicant_phone,
+      reviewNotes: params.reviewNotes,
     };
   });
 }
@@ -2999,6 +3013,24 @@ export async function respondToMatchChallengeTx(params: {
         mapPgSecurityFunctionError(error);
       }
 
+      const detailsRes = await tx.query<{
+        challenger_org_id: string;
+        challenger_team_id: string;
+        opponent_org_id: string;
+        opponent_team_id: string;
+        discipline_id: string;
+        proposed_at: string;
+        venue: string | null;
+        is_rated: boolean;
+      }>(
+        `SELECT challenger_org_id, challenger_team_id, opponent_org_id,
+                opponent_team_id, discipline_id, proposed_at, venue, is_rated
+         FROM match_challenges
+         WHERE id = $1`,
+        [params.challengeId]
+      );
+      const details = detailsRes.rows[0]!;
+
       await writeAuditLog(
         {
           actorUserId: params.actor.id,
@@ -3022,6 +3054,13 @@ export async function respondToMatchChallengeTx(params: {
         status: "ACCEPTED" as const,
         opponentTeamId: params.opponentTeamId,
         resultingMatchId,
+        challengerOrgId: details.challenger_org_id,
+        opponentOrgId: details.opponent_org_id,
+        challengerTeamId: details.challenger_team_id,
+        disciplineId: details.discipline_id,
+        proposedAt: new Date(details.proposed_at).toISOString(),
+        venue: details.venue,
+        isRated: details.is_rated,
       };
     }
 
