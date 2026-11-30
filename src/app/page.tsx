@@ -97,23 +97,6 @@ export default async function HomePage() {
                   <span>{t.home.ctaSecondary}</span>
                 </Link>
               </div>
-
-              <div className="flex flex-col gap-2 border-l-2 border-primary pl-4 text-sm text-subtle-foreground">
-                <span className="font-medium text-foreground">
-                  {t.home.heroLaunchStage}
-                </span>
-                <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  {t.home.heroCapabilities.map((item) => (
-                    <li key={item} className="inline-flex items-center gap-2">
-                      <span
-                        className="h-1 w-1 shrink-0 rounded-full bg-subtle-foreground/60"
-                        aria-hidden="true"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             </div>
 
             <div className="flex flex-col gap-4 lg:col-span-5">
@@ -513,11 +496,6 @@ export default async function HomePage() {
                         <h3 className="font-display text-lg font-bold leading-snug text-foreground group-hover:text-primary">
                           {trn.name}
                         </h3>
-                        <p className="line-clamp-2 text-sm text-muted-foreground">
-                          {locale === "uz"
-                            ? trn.descriptionUz || trn.descriptionRu
-                            : trn.descriptionRu}
-                        </p>
                       </div>
 
                       <div className="flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-subtle-foreground">
@@ -657,10 +635,6 @@ export default async function HomePage() {
                         {div.tagline}
                       </p>
                     </div>
-
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {div.description}
-                    </p>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-border pt-4">
