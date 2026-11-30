@@ -822,6 +822,19 @@ export const ru = {
     deactivateUserConfirmTitle: "Отключить аккаунт пользователя?",
     deactivateUserConfirmDesc:
       "Пользователь немедленно потеряет доступ к системе, а все его активные сессии будут аннулированы.",
+    userSearchPlaceholder: "Поиск по ФИО, email или организации",
+    userStatusAll: "Все статусы",
+    userStatusActive: "Активные",
+    userStatusInactive: "Деактивированные",
+    usersShownRange: "Показано {from}–{to} из {total}",
+    usersPrevPage: "Назад",
+    usersNextPage: "Далее",
+    deleteUserConfirmTitle: "Удалить пользователя?",
+    deleteUserConfirmDesc:
+      "Учётная запись будет удалена без возможности восстановления. Если у пользователя есть связанные записи или история, удаление будет отклонено — используйте деактивацию.",
+    userDeletedNotice: "Пользователь удалён.",
+    userDeleteConflict:
+      "У пользователя есть связанные записи или история. Деактивируйте его вместо удаления.",
     seasonDefaultPrefix: "Сезон",
   },
   footer: {

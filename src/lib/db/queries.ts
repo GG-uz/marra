@@ -1629,8 +1629,7 @@ export async function getAdminOverviewData(actor: TenantActor) {
        FROM users u
        JOIN roles r ON r.id = u.role_id
        LEFT JOIN organizations b ON b.id = u.organization_id
-       ORDER BY u.created_at DESC
-       LIMIT 200`
+       ORDER BY u.created_at DESC`
     );
     const banksRes = await tx.query<{
       id: string;

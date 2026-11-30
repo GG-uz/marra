@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, ClipboardList, Trophy, Users } from "lucide-react";
@@ -31,6 +31,14 @@ type AdminTournamentAction = {
   tournamentId: string;
   tournamentName: string;
 };
+
+const USERS_PAGE_SIZE = 20;
+const ROLE_FILTER_OPTIONS: RoleCode[] = [
+  "SUPER_ADMIN",
+  "ORGANIZER",
+  "ORG_MANAGER",
+  "GUEST",
+];
 
 export function AdminConsole({
   applications,
@@ -171,7 +179,54 @@ export function AdminConsole({
     {}
   );
 
+  // Users table: search, filters, pagination, delete confirmation
+  const [userSearch, setUserSearch] = useState("");
+  const [userRoleFilter, setUserRoleFilter] = useState<RoleCode | "ALL">("ALL");
+  const [userStatusFilter, setUserStatusFilter] = useState<
+    "ALL" | "ACTIVE" | "INACTIVE"
+  >("ALL");
+  const [userPage, setUserPage] = useState(1);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<{
+    id: string;
+    fullName: string;
+  } | null>(null);
+
   const verifiedBanks = banks.filter((b) => b.status === "VERIFIED");
+
+  const filteredUsers = useMemo(() => {
+    const query = userSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      if (userRoleFilter !== "ALL" && u.role_code !== userRoleFilter) {
+        return false;
+      }
+      if (userStatusFilter === "ACTIVE" && !u.is_active) return false;
+      if (userStatusFilter === "INACTIVE" && u.is_active) return false;
+      if (!query) return true;
+      return (
+        u.full_name.toLowerCase().includes(query) ||
+        u.email.toLowerCase().includes(query) ||
+        (u.bank_name ?? "").toLowerCase().includes(query)
+      );
+    });
+  }, [users, userRoleFilter, userStatusFilter, userSearch]);
+
+  const totalUserPages = Math.max(
+    1,
+    Math.ceil(filteredUsers.length / USERS_PAGE_SIZE)
+  );
+  const safeUserPage = Math.min(userPage, totalUserPages);
+  const pagedUsers = filteredUsers.slice(
+    (safeUserPage - 1) * USERS_PAGE_SIZE,
+    safeUserPage * USERS_PAGE_SIZE
+  );
+  const userRangeStart =
+    filteredUsers.length === 0
+      ? 0
+      : (safeUserPage - 1) * USERS_PAGE_SIZE + 1;
+  const userRangeEnd = Math.min(
+    safeUserPage * USERS_PAGE_SIZE,
+    filteredUsers.length
+  );
 
   function applicationStatusLabel(status: string): string {
     if (status === "APPROVED") return t.entryStatus.APPROVED;
@@ -190,7 +245,8 @@ export function AdminConsole({
     url: string,
     method: "POST" | "PATCH" | "DELETE",
     body: unknown,
-    successMsg: string
+    successMsg: string,
+    options?: { conflictMessage?: string }
   ): Promise<boolean> {
     setError(null);
     setNotice(null);
@@ -206,7 +262,11 @@ export function AdminConsole({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(
+          res.status === 409 && options?.conflictMessage
+            ? options.conflictMessage
+            : data.error || t.common.actionFailed
+        );
         return false;
       }
       setNotice(successMsg);
@@ -832,165 +892,273 @@ export function AdminConsole({
         <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
           {t.admin.usersSection} ({users.length})
         </h2>
-        <DataTableWrap>
-          <DataTable>
-            <thead>
-              <tr>
-                <DataTh>{t.admin.userCol}</DataTh>
-                <DataTh>{t.nav.banks}</DataTh>
-                <DataTh>{t.admin.roleCol}</DataTh>
-                <DataTh>{t.admin.statusCol}</DataTh>
-                <DataTh align="right">{t.admin.manageCol}</DataTh>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => {
-                const isSelf = u.id === currentUserId;
-                const selectedBankId =
-                  userBankDrafts[u.id] ?? u.bank_id ?? verifiedBanks[0]?.id ?? "";
 
-                return (
-                  <tr key={u.id} className="bsl-row-interactive">
-                    <DataTd>
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-foreground">
-                          {u.full_name}
-                        </span>
-                        <span className="text-xs text-subtle-foreground">
-                          {u.email}
-                        </span>
-                      </div>
-                    </DataTd>
-                    <DataTd className="text-muted-foreground">
-                      {u.role_code === "ORG_MANAGER" ? (
+        <div className="grid grid-cols-1 gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:grid-cols-3">
+          <Field label={t.common.search} htmlFor="admin-user-search">
+            <Input
+              id="admin-user-search"
+              type="search"
+              value={userSearch}
+              placeholder={t.admin.userSearchPlaceholder}
+              onChange={(e) => {
+                setUserSearch(e.target.value);
+                setUserPage(1);
+              }}
+            />
+          </Field>
+          <Field label={t.admin.roleCol} htmlFor="admin-user-role-filter">
+            <Select
+              id="admin-user-role-filter"
+              value={userRoleFilter}
+              onChange={(e) => {
+                setUserRoleFilter(e.target.value as RoleCode | "ALL");
+                setUserPage(1);
+              }}
+            >
+              <option value="ALL">{t.common.all}</option>
+              {ROLE_FILTER_OPTIONS.map((r) => (
+                <option key={r} value={r}>
+                  {t.roles[r]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t.admin.statusCol} htmlFor="admin-user-status-filter">
+            <Select
+              id="admin-user-status-filter"
+              value={userStatusFilter}
+              onChange={(e) => {
+                setUserStatusFilter(
+                  e.target.value as "ALL" | "ACTIVE" | "INACTIVE"
+                );
+                setUserPage(1);
+              }}
+            >
+              <option value="ALL">{t.admin.userStatusAll}</option>
+              <option value="ACTIVE">{t.admin.userStatusActive}</option>
+              <option value="INACTIVE">{t.admin.userStatusInactive}</option>
+            </Select>
+          </Field>
+        </div>
+
+        {filteredUsers.length === 0 ? (
+          <EmptyState message={t.common.noData} />
+        ) : (
+          <DataTableWrap>
+            <DataTable>
+              <thead>
+                <tr>
+                  <DataTh>{t.admin.userCol}</DataTh>
+                  <DataTh>{t.nav.banks}</DataTh>
+                  <DataTh>{t.admin.roleCol}</DataTh>
+                  <DataTh>{t.admin.statusCol}</DataTh>
+                  <DataTh align="right">{t.admin.manageCol}</DataTh>
+                </tr>
+              </thead>
+              <tbody>
+                {pagedUsers.map((u) => {
+                  const isSelf = u.id === currentUserId;
+                  const selectedBankId =
+                    userBankDrafts[u.id] ??
+                    u.bank_id ??
+                    verifiedBanks[0]?.id ??
+                    "";
+
+                  return (
+                    <tr
+                      key={u.id}
+                      className="bsl-row-interactive hover-lift-row"
+                    >
+                      <DataTd>
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-foreground">
+                            {u.full_name}
+                          </span>
+                          <span className="text-xs text-subtle-foreground">
+                            {u.email}
+                          </span>
+                        </div>
+                      </DataTd>
+                      <DataTd className="text-muted-foreground">
+                        {u.role_code === "ORG_MANAGER" ? (
+                          <Select
+                            aria-label={`${t.nav.banks}: ${u.email}`}
+                            value={selectedBankId}
+                            disabled={busy || isSelf}
+                            onChange={(e) => {
+                              const nextBankId = e.target.value;
+                              setUserBankDrafts((prev) => ({
+                                ...prev,
+                                [u.id]: nextBankId,
+                              }));
+                              if (nextBankId) {
+                                apiCall(
+                                  `/api/admin/users/${u.id}`,
+                                  "PATCH",
+                                  {
+                                    roleCode: "ORG_MANAGER",
+                                    bankId: nextBankId,
+                                  },
+                                  t.admin.userUpdatedNotice
+                                );
+                              }
+                            }}
+                            className="min-w-[165px] max-w-[220px]"
+                          >
+                            <option value="">—</option>
+                            {verifiedBanks.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                {b.name}
+                              </option>
+                            ))}
+                          </Select>
+                        ) : (
+                          u.bank_name ?? "—"
+                        )}
+                      </DataTd>
+                      <DataTd>
                         <Select
-                          aria-label={`${t.nav.banks}: ${u.email}`}
-                          value={selectedBankId}
+                          aria-label={`Role for ${u.email}`}
+                          value={u.role_code}
                           disabled={busy || isSelf}
                           onChange={(e) => {
-                            const nextBankId = e.target.value;
-                            setUserBankDrafts((prev) => ({
-                              ...prev,
-                              [u.id]: nextBankId,
-                            }));
-                            if (nextBankId) {
-                              apiCall(
-                                `/api/admin/users/${u.id}`,
-                                "PATCH",
-                                {
-                                  roleCode: "ORG_MANAGER",
-                                  bankId: nextBankId,
-                                },
-                                t.admin.userUpdatedNotice
-                              );
+                            const nextRole = e.target.value as RoleCode;
+                            const assignedBank =
+                              nextRole === "ORG_MANAGER"
+                                ? selectedBankId || verifiedBanks[0]?.id || null
+                                : null;
+                            if (nextRole === "ORG_MANAGER" && !assignedBank) {
+                              setError(t.admin.bankAssignRequired);
+                              return;
                             }
-                          }}
-                          className="min-w-[165px] max-w-[220px]"
-                        >
-                          <option value="">—</option>
-                          {verifiedBanks.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              {b.name}
-                            </option>
-                          ))}
-                        </Select>
-                      ) : (
-                        u.bank_name ?? "—"
-                      )}
-                    </DataTd>
-                    <DataTd>
-                      <Select
-                        aria-label={`Role for ${u.email}`}
-                        value={u.role_code}
-                        disabled={busy || isSelf}
-                        onChange={(e) => {
-                          const nextRole = e.target.value as RoleCode;
-                          const assignedBank =
-                            nextRole === "ORG_MANAGER"
-                              ? selectedBankId || verifiedBanks[0]?.id || null
-                              : null;
-                          if (nextRole === "ORG_MANAGER" && !assignedBank) {
-                            setError(t.admin.bankAssignRequired);
-                            return;
-                          }
-                          apiCall(
-                            `/api/admin/users/${u.id}`,
-                            "PATCH",
-                            {
-                              roleCode: nextRole,
-                              bankId: assignedBank,
-                            },
-                            t.admin.userUpdatedNotice
-                          );
-                        }}
-                        className="min-w-[185px] max-w-[240px]"
-                      >
-                        {(
-                          [
-                            "SUPER_ADMIN",
-                            "ORGANIZER",
-                            "ORG_MANAGER",
-                            "GUEST",
-                          ] as const
-                        ).map((r) => (
-                          <option key={r} value={r}>
-                            {t.roles[r]}
-                          </option>
-                        ))}
-                      </Select>
-                    </DataTd>
-                    <DataTd>
-                      <Badge variant={u.is_active ? "success" : "danger"}>
-                        {u.is_active ? t.common.active : t.common.inactive}
-                      </Badge>
-                    </DataTd>
-                    <DataTd align="right">
-                      {isSelf ? (
-                        <span className="text-xs text-subtle-foreground">—</span>
-                      ) : u.is_active ? (
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          disabled={busy}
-                          onClick={() =>
-                            setDeactivateUserTarget({
-                              id: u.id,
-                              fullName: u.full_name,
-                              roleCode: u.role_code,
-                              bankId: u.bank_id,
-                            })
-                          }
-                        >
-                          {t.common.deactivate}
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          disabled={busy}
-                          onClick={() =>
                             apiCall(
                               `/api/admin/users/${u.id}`,
                               "PATCH",
                               {
-                                roleCode: u.role_code,
-                                bankId: u.bank_id,
-                                isActive: true,
+                                roleCode: nextRole,
+                                bankId: assignedBank,
                               },
-                              t.admin.userActivatedNotice
-                            )
-                          }
+                              t.admin.userUpdatedNotice
+                            );
+                          }}
+                          className="min-w-[185px] max-w-[240px]"
                         >
-                          {t.common.activate}
-                        </Button>
-                      )}
-                    </DataTd>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </DataTable>
-        </DataTableWrap>
+                          {ROLE_FILTER_OPTIONS.map((r) => (
+                            <option key={r} value={r}>
+                              {t.roles[r]}
+                            </option>
+                          ))}
+                        </Select>
+                      </DataTd>
+                      <DataTd>
+                        <Badge variant={u.is_active ? "success" : "danger"}>
+                          {u.is_active ? t.common.active : t.common.inactive}
+                        </Badge>
+                      </DataTd>
+                      <DataTd align="right">
+                        {isSelf ? (
+                          <span className="text-xs text-subtle-foreground">
+                            —
+                          </span>
+                        ) : (
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            {u.is_active ? (
+                              <Button
+                                size="sm"
+                                variant="danger"
+                                disabled={busy}
+                                onClick={() =>
+                                  setDeactivateUserTarget({
+                                    id: u.id,
+                                    fullName: u.full_name,
+                                    roleCode: u.role_code,
+                                    bankId: u.bank_id,
+                                  })
+                                }
+                              >
+                                {t.common.deactivate}
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiCall(
+                                    `/api/admin/users/${u.id}`,
+                                    "PATCH",
+                                    {
+                                      roleCode: u.role_code,
+                                      bankId: u.bank_id,
+                                      isActive: true,
+                                    },
+                                    t.admin.userActivatedNotice
+                                  )
+                                }
+                              >
+                                {t.common.activate}
+                              </Button>
+                            )}
+                            {u.role_code !== "SUPER_ADMIN" ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-[var(--color-danger)] hover:text-[var(--color-danger)]"
+                                disabled={busy}
+                                onClick={() =>
+                                  setDeleteUserTarget({
+                                    id: u.id,
+                                    fullName: u.full_name,
+                                  })
+                                }
+                              >
+                                {t.common.delete}
+                              </Button>
+                            ) : null}
+                          </div>
+                        )}
+                      </DataTd>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </DataTable>
+          </DataTableWrap>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="tabular-nums-mono text-xs text-subtle-foreground sm:text-sm">
+            {t.admin.usersShownRange
+              .replace("{from}", String(userRangeStart))
+              .replace("{to}", String(userRangeEnd))
+              .replace("{total}", String(filteredUsers.length))}
+          </span>
+          {totalUserPages > 1 ? (
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || safeUserPage <= 1}
+                onClick={() => setUserPage(Math.max(1, safeUserPage - 1))}
+              >
+                {t.admin.usersPrevPage}
+              </Button>
+              <span className="tabular-nums-mono text-xs text-muted-foreground">
+                {safeUserPage} / {totalUserPages}
+              </span>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || safeUserPage >= totalUserPages}
+                onClick={() =>
+                  setUserPage(Math.min(totalUserPages, safeUserPage + 1))
+                }
+              >
+                {t.admin.usersNextPage}
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {/* Invitations Management */}
@@ -1542,6 +1710,32 @@ export function AdminConsole({
           if (ok) setDeactivateUserTarget(null);
         }}
         onCancel={() => setDeactivateUserTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={deleteUserTarget !== null}
+        title={t.admin.deleteUserConfirmTitle}
+        description={
+          deleteUserTarget
+            ? `${deleteUserTarget.fullName} — ${t.admin.deleteUserConfirmDesc}`
+            : t.admin.deleteUserConfirmDesc
+        }
+        confirmLabel={t.common.delete}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={async () => {
+          if (!deleteUserTarget) return;
+          const ok = await apiCall(
+            `/api/admin/users/${deleteUserTarget.id}`,
+            "DELETE",
+            undefined,
+            t.admin.userDeletedNotice,
+            { conflictMessage: t.admin.userDeleteConflict }
+          );
+          if (ok) setDeleteUserTarget(null);
+        }}
+        onCancel={() => setDeleteUserTarget(null)}
       />
 
       <ConfirmDialog

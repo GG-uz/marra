@@ -825,6 +825,19 @@ export const uz: Dictionary = {
     deactivateUserConfirmTitle: "Foydalanuvçi akkauntini öçirasizmi?",
     deactivateUserConfirmDesc:
       "Foydalanuvçi tizimga kiriş huquqini darhol yöqotadi va uning barça faol sessiyalari bekor qilinadi.",
+    userSearchPlaceholder: "F.I.Ş., email yoki taşkilot böyiça qidiriş",
+    userStatusAll: "Barça holatlar",
+    userStatusActive: "Faol",
+    userStatusInactive: "Öçirilgan",
+    usersShownRange: "Korsatilgan {from}–{to} / {total}",
+    usersPrevPage: "Orqaga",
+    usersNextPage: "Keyingi",
+    deleteUserConfirmTitle: "Foydalanuvçini öçirasizmi?",
+    deleteUserConfirmDesc:
+      "Akkaunt qaytarib böliş imkoniyatisiz öçiriladi. Agar foydalanuvçida aloqador yozuvlar yoki tarix mavjud bölsa, öçiriş rad etiladi — deaktivatsiyadan foydalaning.",
+    userDeletedNotice: "Foydalanuvçi öçirildi.",
+    userDeleteConflict:
+      "Foydalanuvçida aloqador yozuvlar yoki tarix mavjud. Öçiriş örniga akkauntni deaktiv qiling.",
     seasonDefaultPrefix: "Mavsum",
   },
   footer: {

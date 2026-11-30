@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
-import { getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { updateUserRoleSchema } from "@/lib/validation/schemas";
 import {
   assertSameOrigin,
@@ -42,6 +42,29 @@ export async function PATCH(
       );
       const before = beforeRes.rows[0];
       if (!before) throw new HttpError("User not found", 404);
+
+      // Guard the platform against losing its last active SUPER_ADMIN.
+      const removesSuperAdmin =
+        before.role_code === "SUPER_ADMIN" &&
+        (input.roleCode !== "SUPER_ADMIN" || input.isActive === false);
+      if (removesSuperAdmin) {
+        const remainingSuperAdmins = await tx.query<{ id: string }>(
+          `SELECT u.id
+           FROM users u
+           JOIN roles r ON r.id = u.role_id
+           WHERE r.code = 'SUPER_ADMIN'
+             AND u.is_active = TRUE
+             AND u.id <> $1
+           FOR UPDATE OF u`,
+          [targetUserId]
+        );
+        if (remainingSuperAdmins.rows.length === 0) {
+          throw new HttpError(
+            "Cannot remove or deactivate the last active super administrator",
+            400
+          );
+        }
+      }
 
       const effectiveBankId =
         input.bankId !== undefined ? input.bankId : before.organization_id;
@@ -127,6 +150,89 @@ export async function PATCH(
         tx
       );
     });
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    assertSameOrigin(request);
+    const actor = await requireRole(["SUPER_ADMIN"]);
+    const ip = getClientIp(request);
+    const rl = await checkRateLimitAsync(
+      `admin-users-delete:${actor.id}:${ip}`,
+      20,
+      60_000
+    );
+    if (!rl.allowed) {
+      throw new HttpError(
+        `Too many requests. Retry in ${rl.retryAfterSeconds}s`,
+        429
+      );
+    }
+
+    const { id: targetUserId } = await context.params;
+    if (targetUserId === actor.id) {
+      throw new HttpError("Super administrator cannot delete own account", 400);
+    }
+
+    try {
+      await withTenantTransaction(actor, async (tx) => {
+        const beforeRes = await tx.query<{
+          id: string;
+          email: string;
+          full_name: string;
+          role_code: string;
+          organization_id: string | null;
+          is_active: boolean;
+        }>(
+          `SELECT u.id, u.email, u.full_name, r.code AS role_code,
+                  u.organization_id, u.is_active
+           FROM users u JOIN roles r ON r.id = u.role_id
+           WHERE u.id = $1 FOR UPDATE OF u`,
+          [targetUserId]
+        );
+        const before = beforeRes.rows[0];
+        if (!before) throw new HttpError("User not found", 404);
+        if (before.role_code === "SUPER_ADMIN") {
+          throw new HttpError(
+            "Super administrator accounts cannot be deleted. Deactivate the account instead.",
+            403
+          );
+        }
+
+        // Sessions and reset tokens cascade; user-authored history blocks deletion (23503).
+        await tx.query("DELETE FROM users WHERE id = $1", [targetUserId]);
+
+        await writeAuditLog(
+          {
+            actorUserId: actor.id,
+            actorRole: actor.role,
+            action: "USER_DELETED",
+            entityType: "user",
+            entityId: targetUserId,
+            before,
+            ipAddress: ip,
+          },
+          tx
+        );
+      });
+    } catch (error) {
+      const pgErr = error as { code?: string };
+      if (pgErr?.code === "23503") {
+        throw new HttpError(
+          "User has related records or history and cannot be deleted. Deactivate the account instead.",
+          409
+        );
+      }
+      throw error;
+    }
 
     return NextResponse.json({ ok: true });
   } catch (error) {
