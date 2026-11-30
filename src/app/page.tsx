@@ -263,7 +263,7 @@ export default async function HomePage() {
                       return (
                         <tr
                           key={row.organizationId}
-                          className={`bsl-row-interactive ${
+                          className={`bsl-row-interactive hover-lift-row ${
                             isLeader ? "bg-primary/[0.06]" : ""
                           }`}
                         >
@@ -373,7 +373,7 @@ export default async function HomePage() {
                   >
                     <Link
                       href={`/organizations/${row.organizationSlug}`}
-                      className={`bsl-card-interactive flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
+                      className={`bsl-card-interactive hover-lift-card flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
                         isLeader
                           ? "border-primary/50 border-l-[3px] border-l-primary"
                           : "border-border border-l-[3px] border-l-border-strong"
@@ -484,7 +484,7 @@ export default async function HomePage() {
                   >
                     <Link
                       href={`/tournaments/${trn.id}`}
-                      className="bsl-card-interactive group flex h-full flex-col justify-between gap-4 rounded-[var(--radius-md)] border border-border bg-background p-5"
+                      className="bsl-card-interactive hover-lift-card group flex h-full flex-col justify-between gap-4 rounded-[var(--radius-md)] border border-border bg-background p-5"
                     >
                       <div className="flex flex-col gap-2.5">
                         <div className="flex items-center justify-between gap-2">
@@ -587,7 +587,7 @@ export default async function HomePage() {
           {(
             [
               { key: "UNIVERSITY", badgeVariant: "success" },
-              { key: "CORPORATE", badgeVariant: "info" },
+              { key: "CORPORATE", badgeVariant: "success" },
               { key: "SCHOOL", badgeVariant: "warning" },
             ] as const
           ).map((meta, index) => {
@@ -607,7 +607,7 @@ export default async function HomePage() {
                 className="h-full"
               >
                 <div
-                  className={`flex h-full flex-col justify-between gap-5 rounded-[var(--radius-md)] border bg-surface p-6 ${
+                  className={`hover-lift-card group flex h-full flex-col justify-between gap-5 rounded-[var(--radius-md)] border bg-surface p-6 ${
                     isPrimary
                       ? "border-primary/50 border-t-[3px] border-t-primary"
                       : "border-border"
@@ -622,7 +622,10 @@ export default async function HomePage() {
                             : "border-border bg-background text-foreground"
                         }`}
                       >
-                        <Icon className="size-5" aria-hidden="true" />
+                        <Icon
+                          className="size-5 transition-transform duration-[230ms] group-hover:scale-105"
+                          aria-hidden="true"
+                        />
                       </span>
                       <Badge variant={meta.badgeVariant}>{div.status}</Badge>
                     </div>
@@ -638,17 +641,29 @@ export default async function HomePage() {
                   </div>
 
                   <div className="flex items-center justify-between border-t border-border pt-4">
-                    <Link
-                      href={`/register?type=${meta.key}`}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary"
-                    >
-                      <span>{div.ctaLabel}</span>
-                      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                    </Link>
-                    {isPrimary ? (
+                    {meta.key === "SCHOOL" ? (
+                      <span
+                        className="inline-flex cursor-not-allowed items-center gap-1.5 text-sm font-semibold text-muted-foreground"
+                        aria-disabled="true"
+                      >
+                        <span>{div.ctaLabel}</span>
+                      </span>
+                    ) : (
                       <Link
-                        href="/rankings?orgType=UNIVERSITY"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                        href={`/register?type=${meta.key}`}
+                        className="hover-lift-text inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary"
+                      >
+                        <span>{div.ctaLabel}</span>
+                        <ArrowRight
+                          className="size-4 shrink-0 transition-transform duration-[230ms] group-hover:translate-x-1"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    )}
+                    {meta.key !== "SCHOOL" ? (
+                      <Link
+                        href={`/rankings?orgType=${meta.key}`}
+                        className="hover-lift-text inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                       >
                         <Trophy className="size-3.5 text-primary" aria-hidden="true" />
                         <span>{t.nav.rankings}</span>

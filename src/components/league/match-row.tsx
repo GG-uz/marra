@@ -68,7 +68,7 @@ export function MatchRow({
     >
       {/* Desktop & Tablet (>= sm): Broadcast Data Row */}
       <div
-        className={`bsl-row-interactive hidden border-b border-border border-l-[3px] px-3.5 py-3.5 sm:grid sm:items-center sm:gap-3 ${
+        className={`bsl-row-interactive hover-lift-row hidden border-b border-border border-l-[3px] px-3.5 py-3.5 sm:grid sm:items-center sm:gap-3 ${
           showTournament
             ? "sm:grid-cols-[122px_minmax(0,1fr)_142px_18px]"
             : "sm:grid-cols-[136px_minmax(0,1fr)_154px_20px] lg:grid-cols-[164px_minmax(0,1fr)_206px_22px] lg:gap-4"
@@ -127,7 +127,7 @@ export function MatchRow({
 
       {/* Mobile (< sm): Stacked 2-Row Card (zero team-name truncation on 390px) */}
       <div
-        className={`bsl-card-interactive flex flex-col gap-2.5 rounded-[var(--radius-md)] border bg-surface p-3.5 sm:hidden ${
+        className={`bsl-card-interactive hover-lift-card flex flex-col gap-2.5 rounded-[var(--radius-md)] border bg-surface p-3.5 sm:hidden ${
           isLive
             ? "border-primary/55 border-l-[3px] border-l-primary"
             : isFinished

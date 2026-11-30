@@ -85,7 +85,7 @@ export function RankTierBadge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border font-semibold leading-tight tracking-tight",
+        "hover-lift-badge inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border font-semibold leading-tight tracking-tight",
         size === "xs"
           ? "px-1.5 py-0.5 text-[11px]"
           : size === "md"
@@ -120,7 +120,7 @@ export function DeltaBadge({
   return (
     <span
       className={cn(
-        "tabular-nums-mono inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border font-bold leading-tight",
+        "hover-lift-badge tabular-nums-mono inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border font-bold leading-tight",
         size === "xs" ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-xs",
         isPositive
           ? "border-[var(--color-success)]/35 bg-[var(--color-success-bg)] text-[var(--color-success)]"
@@ -170,7 +170,7 @@ export function OrgTypeBadge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border font-medium leading-tight",
+        "hover-lift-badge inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border font-medium leading-tight",
         size === "xs" ? "px-1.5 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-xs",
         tone,
         className

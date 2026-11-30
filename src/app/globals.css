@@ -366,6 +366,65 @@ textarea:focus-visible,
   transform: translateY(0);
 }
 
+/* Tactile hover micro-interactions (desktop pointers only, GPU-accelerated) */
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift-card {
+    transition:
+      transform var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      box-shadow var(--dur-short) var(--ease-out),
+      background-color var(--dur-short) var(--ease-out);
+    will-change: transform;
+  }
+
+  .hover-lift-card:hover {
+    transform: translate3d(0, -6px, 0);
+    border-color: color-mix(in oklch, var(--color-rule-strong) 75%, var(--color-accent));
+    box-shadow:
+      var(--shadow-floating),
+      0 0 0 1px color-mix(in oklch, var(--color-accent) 22%, transparent);
+  }
+
+  .hover-lift-text {
+    transition:
+      transform var(--dur-micro) var(--ease-out),
+      filter var(--dur-micro) var(--ease-out),
+      color var(--dur-micro) var(--ease-out);
+  }
+
+  .hover-lift-text:hover {
+    transform: translate3d(0, -1px, 0);
+    filter: brightness(1.08);
+  }
+
+  .hover-lift-row {
+    transition:
+      transform var(--dur-micro) var(--ease-out),
+      background-color var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out);
+    will-change: transform;
+  }
+
+  .hover-lift-row:hover {
+    transform: translate3d(0, -2px, 0);
+    border-color: var(--color-rule-strong);
+    background-color: color-mix(in oklch, var(--color-paper-3) 68%, transparent);
+  }
+
+  .hover-lift-badge {
+    transition:
+      transform var(--dur-micro) var(--ease-out),
+      filter var(--dur-micro) var(--ease-out),
+      border-color var(--dur-micro) var(--ease-out);
+  }
+
+  .hover-lift-badge:hover {
+    transform: translate3d(0, -1px, 0);
+    filter: brightness(1.1);
+    border-color: var(--color-rule-strong);
+  }
+}
+
 /* Broadcast live dot indicator */
 .bsl-live-dot {
   position: relative;
@@ -469,7 +528,13 @@ textarea:focus-visible,
   .bsl-card-interactive:hover,
   .bsl-card-interactive:active,
   .bsl-pill-interactive:hover,
-  .bsl-pill-interactive:active {
+  .bsl-pill-interactive:active,
+  .hover-lift-card:hover,
+  .hover-lift-text:hover,
+  .hover-lift-row:hover,
+  .hover-lift-badge:hover {
     transform: none !important;
+    filter: none !important;
+    will-change: auto !important;
   }
 }

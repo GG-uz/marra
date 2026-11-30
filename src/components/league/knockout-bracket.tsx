@@ -78,7 +78,7 @@ export function KnockoutBracket({
                   <Link
                     key={m.id}
                     href={`/matches/${m.id}`}
-                    className={`bsl-card-interactive group flex cursor-pointer flex-col gap-2.5 rounded-[var(--radius-md)] border bg-surface p-4 ${
+                    className={`bsl-card-interactive hover-lift-card group flex cursor-pointer flex-col gap-2.5 rounded-[var(--radius-md)] border bg-surface p-4 ${
                       isLive
                         ? "border-primary/65 border-l-[3px] border-l-primary"
                         : col.stage === "FINAL"

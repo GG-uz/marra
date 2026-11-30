@@ -570,7 +570,7 @@ export const uz: Dictionary = {
       "Universitet, kompaniya, bank yoki maktab vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
     registerStageTitle: "MARRA ekotizimida taşkilotlarni röyxatdan ötkaziş",
     registerStageBody:
-      "Taşkilotingiz turini tanlang: universitetlar joriy 2026-mavsumga darhol ulanadi, korporativ va bank arizalari kalit taslim işga tuşirişga yöllanadi, maktab arizalari esa divizion ustuvor röyxatida qayd etiladi.",
+      "Taşkilotingiz turini tanlang: universitetlar va korporatsiyalar 2026-mavsumga ulanadi, maktab divizioni esa keyinroq oçiladi — MARRA e'lonlarini kuzatib boring.",
     registerLearnMore: "MARRA divizionlari haqida batafsil",
     registerStepsHeading: "Ariza yuborilgandan söng nima böladi",
     registerSteps: [
@@ -919,7 +919,7 @@ export const uz: Dictionary = {
           ctaLabel: "Universitetni ulaş",
         },
         CORPORATE: {
-          status: "Kalit taslim / Ariza",
+          status: "Faol",
           title: "Korporatsiyalar va banklar",
           tagline: "Kalit taslim korporativ çempionatlar va jamoaviy reytinglar",
           description:
@@ -950,7 +950,7 @@ export const uz: Dictionary = {
       CORPORATE: {
         title: "Korporativ divizion kalit taslim ulaniş uçun oçiq",
         body: "Joriy mavsumda korporativ va bank taşkilotlari hali reytingda e'lon qilinmagan. Korporativ çempionatni kalit taslim işga tuşiriş uçun ariza qoldiring.",
-        cta: "Taşkilotlar uçun şartlar",
+        cta: "Ariza qoldiriş",
       },
       SCHOOL: {
         title: "MARRA maktablar divizioni tez kunda oçiladi",

@@ -102,7 +102,7 @@ export default async function ForOrganizationsPage() {
           {(
             [
               { key: "UNIVERSITY", badgeVariant: "success" },
-              { key: "CORPORATE", badgeVariant: "info" },
+              { key: "CORPORATE", badgeVariant: "success" },
               { key: "SCHOOL", badgeVariant: "warning" },
             ] as const
           ).map((meta, index) => {
@@ -124,7 +124,7 @@ export default async function ForOrganizationsPage() {
                 className="h-full"
               >
                 <div
-                  className={`flex h-full flex-col justify-between gap-6 rounded-[var(--radius-md)] border bg-surface p-6 ${
+                  className={`hover-lift-card group flex h-full flex-col justify-between gap-6 rounded-[var(--radius-md)] border bg-surface p-6 ${
                     isPrimary
                       ? "border-primary/55 border-t-[3px] border-t-primary"
                       : "border-border"
@@ -139,7 +139,10 @@ export default async function ForOrganizationsPage() {
                             : "border-border bg-background text-foreground"
                         }`}
                       >
-                        <Icon className="size-5" aria-hidden="true" />
+                        <Icon
+                          className="size-5 transition-transform duration-[230ms] group-hover:scale-105"
+                          aria-hidden="true"
+                        />
                       </span>
                       <Badge variant={meta.badgeVariant}>{div.status}</Badge>
                     </div>
@@ -174,16 +177,31 @@ export default async function ForOrganizationsPage() {
                   </div>
 
                   <div className="border-t border-border pt-4">
-                    <Link
-                      href={`/register?type=${meta.key}`}
-                      className={`${buttonVariants({
-                        variant: isPrimary ? "primary" : "secondary",
-                        size: "sm",
-                      })} w-full`}
-                    >
-                      <span>{div.ctaLabel}</span>
-                      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                    </Link>
+                    {isComingSoon ? (
+                      <span
+                        className={`${buttonVariants({
+                          variant: "secondary",
+                          size: "sm",
+                        })} w-full cursor-not-allowed opacity-60`}
+                        aria-disabled="true"
+                      >
+                        <span>{div.ctaLabel}</span>
+                      </span>
+                    ) : (
+                      <Link
+                        href={`/register?type=${meta.key}`}
+                        className={`${buttonVariants({
+                          variant: isPrimary ? "primary" : "secondary",
+                          size: "sm",
+                        })} hover-lift-text w-full`}
+                      >
+                        <span>{div.ctaLabel}</span>
+                        <ArrowRight
+                          className="size-4 shrink-0 transition-transform duration-[230ms] group-hover:translate-x-1"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    )}
                     {isComingSoon ? (
                       <div className="mt-2.5">
                         <TelegramSupportLink t={t} variant="footer" />

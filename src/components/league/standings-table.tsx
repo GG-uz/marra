@@ -126,7 +126,7 @@ export function StandingsTable({
                     return (
                       <tr
                         key={row.teamId}
-                        className={`bsl-row-interactive ${
+                        className={`bsl-row-interactive hover-lift-row ${
                           isLeader ? "bg-primary/[0.06]" : ""
                         }`}
                       >

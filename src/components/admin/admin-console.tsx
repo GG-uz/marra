@@ -311,7 +311,7 @@ export function AdminConsole({
       >
         <a
           href="#admin-applications"
-          className={`bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border bg-surface p-4 sm:p-5 ${
+          className={`bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border bg-surface p-4 sm:p-5 ${
             pendingApplicationsCount > 0
               ? "border-primary/50 border-l-[3px] border-l-primary"
               : "border-border"
@@ -336,7 +336,7 @@ export function AdminConsole({
 
         <a
           href="#admin-banks"
-          className="bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
+          className="bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
         >
           <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
             <Building2
@@ -357,7 +357,7 @@ export function AdminConsole({
 
         <a
           href="#admin-tournaments"
-          className="bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
+          className="bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
         >
           <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
             <Trophy
@@ -373,7 +373,7 @@ export function AdminConsole({
 
         <a
           href="#admin-users"
-          className="bsl-card-interactive flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
+          className="bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
         >
           <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
             <Users
@@ -451,7 +451,7 @@ export function AdminConsole({
               </thead>
               <tbody>
                 {applications.map((app) => (
-                  <tr key={app.id} className="bsl-row-interactive">
+                  <tr key={app.id} className="bsl-row-interactive hover-lift-row">
                     <DataTd>
                       <div className="flex flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -677,7 +677,7 @@ export function AdminConsole({
                 </thead>
                 <tbody>
                   {banks.map((b) => (
-                    <tr key={b.id} className="bsl-row-interactive">
+                    <tr key={b.id} className="bsl-row-interactive hover-lift-row">
                       <DataTd>
                         <div className="flex flex-col gap-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -773,7 +773,7 @@ export function AdminConsole({
                 {tournaments.map((trn) => {
                   const trnArchived = Boolean(trn.archivedAt);
                   return (
-                    <tr key={trn.id} className="bsl-row-interactive">
+                    <tr key={trn.id} className="bsl-row-interactive hover-lift-row">
                       <DataTd>
                         <div className="flex flex-col">
                           <span className="font-semibold text-foreground">
@@ -1296,7 +1296,7 @@ export function AdminConsole({
                 </thead>
                 <tbody>
                   {invitations.map((inv) => (
-                    <tr key={inv.id} className="bsl-row-interactive">
+                    <tr key={inv.id} className="bsl-row-interactive hover-lift-row">
                       <DataTd>
                         <div className="flex flex-col">
                           <span className="font-semibold text-foreground">
@@ -1583,7 +1583,7 @@ export function AdminConsole({
             </thead>
             <tbody>
               {auditLogs.map((log) => (
-                <tr key={log.id} className="bsl-row-interactive">
+                <tr key={log.id} className="bsl-row-interactive hover-lift-row">
                   <DataTd className="tabular-nums-mono whitespace-nowrap text-xs text-subtle-foreground">
                     {formatTashkentDateTime(log.created_at, locale)}
                   </DataTd>

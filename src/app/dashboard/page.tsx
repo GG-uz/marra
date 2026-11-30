@@ -16,7 +16,7 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Кабинет банка",
+  title: "Кабинет организации",
 };
 
 export default async function DashboardPage() {
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
         <ScrollReveal variant="card" staggerIndex={0} className="h-full">
           <Link
             href="/dashboard/teams"
-            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+            className="bsl-card-interactive hover-lift-card group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
@@ -129,7 +129,7 @@ export default async function DashboardPage() {
         <ScrollReveal variant="card" staggerIndex={1} className="h-full">
           <Link
             href="/dashboard/teams"
-            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+            className="bsl-card-interactive hover-lift-card group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
@@ -150,7 +150,7 @@ export default async function DashboardPage() {
         <ScrollReveal variant="card" staggerIndex={2} className="h-full">
           <Link
             href="/dashboard/applications"
-            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+            className="bsl-card-interactive hover-lift-card group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">
@@ -176,7 +176,7 @@ export default async function DashboardPage() {
         <ScrollReveal variant="card" staggerIndex={3} className="h-full">
           <Link
             href="/dashboard/challenges"
-            className="bsl-card-interactive group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
+            className="bsl-card-interactive hover-lift-card group flex h-full flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-sm font-medium text-subtle-foreground">

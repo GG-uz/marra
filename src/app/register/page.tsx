@@ -16,7 +16,6 @@ export const metadata: Metadata = {
 const VALID_ORG_TYPES = new Set<OrganizationType>([
   "UNIVERSITY",
   "CORPORATE",
-  "SCHOOL",
 ]);
 
 export default async function RegisterPage({

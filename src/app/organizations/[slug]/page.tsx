@@ -603,7 +603,7 @@ export default async function OrganizationProfilePage({
                   </thead>
                   <tbody>
                     {recentLedger.map((entry) => (
-                      <tr key={entry.id} className="bsl-row-interactive">
+                      <tr key={entry.id} className="bsl-row-interactive hover-lift-row">
                         <DataTd className="tabular-nums-mono whitespace-nowrap text-xs text-subtle-foreground">
                           {formatTashkentDateTime(entry.createdAt, locale)}
                         </DataTd>
@@ -696,7 +696,7 @@ export default async function OrganizationProfilePage({
                 <Link
                   key={item.id}
                   href={`/tournaments/${item.tournamentId}`}
-                  className="bsl-card-interactive group flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5"
+                  className="bsl-card-interactive hover-lift-card group flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5"
                 >
                   <div className="flex min-w-0 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -814,7 +814,7 @@ export default async function OrganizationProfilePage({
                   <Link
                     key={ps.seasonId}
                     href={`/organizations/${organization.slug}?season=${ps.seasonSlug}`}
-                    className="bsl-card-interactive flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-border bg-surface p-4"
+                    className="bsl-card-interactive hover-lift-card flex flex-col gap-2.5 rounded-[var(--radius-md)] border border-border bg-surface p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-bold text-foreground">

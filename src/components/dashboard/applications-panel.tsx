@@ -291,7 +291,7 @@ export function ApplicationsPanel({
               </thead>
               <tbody>
                 {entries.map((entry) => (
-                  <tr key={entry.id} className="bsl-row-interactive">
+                  <tr key={entry.id} className="bsl-row-interactive hover-lift-row">
                     <DataTd className="font-medium text-foreground">
                       <div className="flex flex-col gap-0.5">
                         <span className="leading-snug">{entry.tournament_name}</span>

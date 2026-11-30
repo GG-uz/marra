@@ -267,7 +267,7 @@ export default async function TournamentsPage({
               >
                 <Link
                   href={`/tournaments/${trn.id}`}
-                  className={`bsl-card-interactive group flex h-full cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-5 sm:p-6 ${
+                  className={`bsl-card-interactive hover-lift-card group flex h-full cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-5 sm:p-6 ${
                     trn.status === "ACTIVE" ? "border-l-2 border-l-primary" : ""
                   }`}
                 >

@@ -230,7 +230,11 @@ export function MarraRankingsClient({
 
   const emptyConfig = t.marra.divisionEmpty[orgType];
   const emptyCtaHref =
-    orgType === "UNIVERSITY" ? "/register" : "/for-organizations";
+    orgType === "UNIVERSITY"
+      ? "/register"
+      : orgType === "CORPORATE"
+        ? "/register?type=CORPORATE"
+        : "/for-organizations";
   const EmptyIcon =
     orgType === "CORPORATE"
       ? Building2
@@ -536,7 +540,7 @@ export function MarraRankingsClient({
                     return (
                       <tr
                         key={row.organizationId}
-                        className={`bsl-row-interactive ${
+                        className={`bsl-row-interactive hover-lift-row ${
                           isLeader ? "bg-primary/[0.06]" : ""
                         }`}
                       >
@@ -650,7 +654,7 @@ export function MarraRankingsClient({
                 <Link
                   key={row.organizationId}
                   href={`/organizations/${row.organizationSlug}`}
-                  className={`bsl-card-interactive flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
+                  className={`bsl-card-interactive hover-lift-card flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
                     isLeader
                       ? "border-primary/50 border-l-[3px] border-l-primary"
                       : "border-border border-l-[3px] border-l-border-strong"
@@ -769,7 +773,7 @@ export function MarraRankingsClient({
                     return (
                       <tr
                         key={row.organizationId}
-                        className={`bsl-row-interactive ${
+                        className={`bsl-row-interactive hover-lift-row ${
                           isLeader ? "bg-primary/[0.06]" : ""
                         }`}
                       >
@@ -924,7 +928,7 @@ export function MarraRankingsClient({
                 <Link
                   key={row.organizationId}
                   href={`/organizations/${row.organizationSlug}`}
-                  className={`bsl-card-interactive flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
+                  className={`bsl-card-interactive hover-lift-card flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
                     isLeader
                       ? "border-primary/50 border-l-[3px] border-l-primary"
                       : "border-border border-l-[3px] border-l-border-strong"

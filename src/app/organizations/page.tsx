@@ -79,7 +79,11 @@ export default async function OrganizationsDirectoryPage({
 
   const emptyConfig = t.marra.divisionEmpty[selectedType];
   const emptyCtaHref =
-    selectedType === "UNIVERSITY" ? "/register" : "/for-organizations";
+    selectedType === "UNIVERSITY"
+      ? "/register"
+      : selectedType === "CORPORATE"
+        ? "/register?type=CORPORATE"
+        : "/for-organizations";
   const EmptyIcon =
     selectedType === "CORPORATE"
       ? Building2
@@ -202,7 +206,7 @@ export default async function OrganizationsDirectoryPage({
             >
               <Link
                 href={`/organizations/${org.slug}`}
-                className="bsl-card-interactive group flex h-full cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6"
+                className="bsl-card-interactive hover-lift-card group flex h-full cursor-pointer flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-border bg-surface p-6"
               >
                 <div className="flex flex-col gap-3.5">
                   <div className="flex items-start gap-4">

@@ -528,7 +528,7 @@ export function OrganizerConsole({
                   <Link
                     key={trn.id}
                     href={`/organizer?tournament=${trn.id}`}
-                    className={`bsl-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4 ${
+                    className={`bsl-card-interactive hover-lift-card flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border p-4 ${
                       isSelected
                         ? "border-primary/60 border-l-[3px] border-l-primary bg-surface-raised"
                         : "border-border bg-surface"
@@ -1071,7 +1071,7 @@ export function OrganizerConsole({
                   </thead>
                   <tbody>
                     {selectedDetail.entries.map((entry) => (
-                      <tr key={entry.id} className="bsl-row-interactive">
+                      <tr key={entry.id} className="bsl-row-interactive hover-lift-row">
                         <DataTd className="font-semibold text-foreground">
                           {entry.teamName}
                         </DataTd>

@@ -471,7 +471,7 @@ export default async function TournamentDetailPage({
                         return (
                           <tr
                             key={row.key}
-                            className={`bsl-row-interactive ${medalRowAccent}`}
+                            className={`bsl-row-interactive hover-lift-row ${medalRowAccent}`}
                           >
                             <DataTd>
                               <RankBadge
@@ -632,7 +632,7 @@ export default async function TournamentDetailPage({
                   </thead>
                   <tbody>
                     {rewardDistributionRows.map((item) => (
-                      <tr key={item.place} className="bsl-row-interactive">
+                      <tr key={item.place} className="bsl-row-interactive hover-lift-row">
                         <DataTd>
                           <div className="flex items-center gap-3">
                             <RankBadge
@@ -835,7 +835,7 @@ export default async function TournamentDetailPage({
                 >
                   <Link
                     href={`/organizations/${entry.bankSlug}`}
-                    className="bsl-card-interactive group flex h-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5"
+                    className="bsl-card-interactive hover-lift-card group flex h-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border bg-surface px-4 py-3.5"
                   >
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate font-semibold text-foreground">
