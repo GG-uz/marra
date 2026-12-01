@@ -1,7 +1,7 @@
 import { START_RATING } from "@/lib/domain/elo-engine";
 import type { DisciplineCategory, MarraRankTier } from "@/types/domain";
 
-export const SPORTS_MIN_RATED_EVENTS = 5;
+export const SPORTS_MIN_RATED_EVENTS = 3;
 export const ACADEMICS_MIN_PARTICIPATION_RATIO = 0.5;
 export const ACADEMICS_MIN_RATED_EVENTS_FLOOR = 1;
 
@@ -17,7 +17,7 @@ export interface DisciplineActivityInput {
   /**
    * Required for ACADEMICS disciplines to determine the 50% participation threshold
    * (`Math.max(1, Math.ceil(totalAvailableOlympiadsInDiscipline * 0.5))`).
-   * Ignored for SPORTS disciplines (fixed threshold >= 5).
+   * Ignored for SPORTS disciplines (fixed threshold >= SPORTS_MIN_RATED_EVENTS).
    */
   totalAvailableOlympiadsInDiscipline?: number;
 }
@@ -55,6 +55,11 @@ export interface OrganizationOverallInput {
   organizationName: string;
   organizationSlug?: string;
   disciplines: readonly DisciplineActivityInput[];
+  /**
+   * Corporate organizations (banks, companies) are ranked on SPORTS only:
+   * academic olympiads are a university-division feature.
+   */
+  sportsOnly?: boolean;
 }
 
 export interface OverallRankingResult {
@@ -76,7 +81,7 @@ export interface RankedOrganizationOverall extends OverallRankingResult {
 
 /**
  * Returns the minimum rated events required for a discipline to qualify as active in Overall.
- * - SPORTS: >= 5 rated events
+ * - SPORTS: >= SPORTS_MIN_RATED_EVENTS (3) rated events
  * - ACADEMICS: >= Math.max(1, Math.ceil(totalAvailableOlympiadsInDiscipline * 0.5))
  */
 export function getDisciplineActivityThreshold(
@@ -210,9 +215,10 @@ export function computeOrganizationOverall(
     maxCategoryRatingInSeason: context.maxAcademicsRatingInSeason,
   });
 
-  const rawOverallScore =
-    CATEGORY_HALF_WEIGHT * sports.categoryScore +
-    CATEGORY_HALF_WEIGHT * academics.categoryScore;
+  const rawOverallScore = org.sportsOnly
+    ? sports.categoryScore
+    : CATEGORY_HALF_WEIGHT * sports.categoryScore +
+      CATEGORY_HALF_WEIGHT * academics.categoryScore;
   const overallScore = Math.round(rawOverallScore);
 
   return {

@@ -31,6 +31,8 @@ export async function POST(request: Request) {
 
     const input = bankApplicationSchema.parse(await readBoundedJson(request));
     const normalizedEmail = input.applicantEmail.toLowerCase();
+    const corporateKind =
+      input.organizationType === "CORPORATE" ? (input.corporateKind ?? "COMPANY") : null;
 
     // Pre-check email availability BEFORE running scrypt KDF to prevent CPU exhaustion on duplicates,
     // returning a uniform 409 message across both existing users and pending applications (anti-enumeration).
@@ -64,9 +66,9 @@ export async function POST(request: Request) {
       await tx.query(
         `INSERT INTO organization_applications (
            id, organization_type, bank_name, short_name, bank_slug, license_number, city, website_url, description,
-           applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status
+           applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status, corporate_kind
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, LOWER($11), $12, $13, $14, 'PENDING')`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, LOWER($11), $12, $13, $14, 'PENDING', $15)`,
         [
           applicationId,
           input.organizationType,
@@ -82,6 +84,7 @@ export async function POST(request: Request) {
           input.applicantPhone,
           input.applicantTitle,
           passwordHash,
+          corporateKind,
         ]
       );
 
@@ -94,6 +97,7 @@ export async function POST(request: Request) {
           entityId: applicationId,
           after: {
             organizationType: input.organizationType,
+            corporateKind,
             bankName: input.bankName,
             city: input.city,
             applicantEmail: normalizedEmail,

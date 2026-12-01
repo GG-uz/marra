@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BookOpen, Building2, GraduationCap } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
-import type { OrganizationType } from "@/types/domain";
+import type { CorporateKind, OrganizationType } from "@/types/domain";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -39,6 +39,7 @@ export function RegisterForm({
 }) {
   const [form, setForm] = useState({
     organizationType: initialOrganizationType as OrganizationType,
+    corporateKind: "COMPANY" as CorporateKind,
     bankName: "",
     shortName: "",
     licenseNumber: "",
@@ -72,7 +73,11 @@ export function RegisterForm({
       const res = await fetch("/api/bank-applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          corporateKind:
+            form.organizationType === "CORPORATE" ? form.corporateKind : null,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -219,6 +224,46 @@ export function RegisterForm({
             })}
           </div>
         </div>
+
+        {form.organizationType === "CORPORATE" ? (
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-foreground">
+              {t.auth.corporateKindLabel}
+            </span>
+            <div
+              role="radiogroup"
+              aria-label={t.auth.corporateKindLabel}
+              className="grid grid-cols-2 gap-2.5"
+            >
+              {(["BANK", "COMPANY"] as const).map((kind) => {
+                const selected = form.corporateKind === kind;
+                return (
+                  <label
+                    key={kind}
+                    className={cn(
+                      "flex cursor-pointer items-center justify-center rounded-[var(--radius-md)] border px-3 py-2.5 text-sm font-semibold transition-colors duration-[200ms]",
+                      selected
+                        ? "border-primary bg-primary/10 text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground"
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="corporateKind"
+                      value={kind}
+                      checked={selected}
+                      onChange={() =>
+                        setForm((prev) => ({ ...prev, corporateKind: kind }))
+                      }
+                      className="sr-only"
+                    />
+                    {t.marra.corporateKinds[kind]}
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t.auth.bankName} htmlFor="reg-bank-name" required>

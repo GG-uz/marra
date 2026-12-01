@@ -206,7 +206,7 @@ export async function ensureDbReady(options?: {
           // Prevent unhandled EventEmitter 'error' crashes when an idle PostgreSQL connection drops
           dbState.pgPool.on("error", (err) => {
             const pgCode = (err as { code?: string }).code ?? "POOL_ERROR";
-            console.error("[BSL PG Pool Error]", { code: pgCode });
+            console.error("[MARRA PG Pool Error]", { code: pgCode });
           });
         }
         if (shouldRunMigrations) {

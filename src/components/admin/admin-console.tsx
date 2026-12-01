@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Building2, ClipboardList, Trophy, Users } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
-import type { BankStatus, OrganizationType, RoleCode } from "@/types/domain";
+import type { BankStatus, CorporateKind, OrganizationType, RoleCode } from "@/types/domain";
 import type { TournamentListItem } from "@/lib/db/queries";
 import { formatCityName } from "@/lib/constants/cities";
 import { formatTashkentDateTime } from "@/lib/format";
@@ -58,6 +58,7 @@ export function AdminConsole({
   applications: {
     id: string;
     organization_type: OrganizationType;
+    corporate_kind?: CorporateKind | null;
     bank_name: string;
     short_name: string;
     city: string;
@@ -460,7 +461,11 @@ export function AdminConsole({
                           </span>
                           <OrgTypeBadge
                             type={app.organization_type}
-                            label={t.marra.orgTypes[app.organization_type]}
+                            label={
+                              app.corporate_kind
+                                ? t.marra.corporateKinds[app.corporate_kind]
+                                : t.marra.orgTypes[app.organization_type]
+                            }
                             size="xs"
                           />
                         </div>

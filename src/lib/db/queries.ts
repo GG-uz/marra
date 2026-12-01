@@ -47,7 +47,9 @@ import type {
   StandingRow,
   TournamentFormat,
   TournamentStatus,
+  TournamentDivision,
   TournamentTier,
+  CorporateKind,
 } from "@/types/domain";
 
 export interface PublicBankListItem extends BankRecord {
@@ -70,6 +72,7 @@ export interface TournamentListItem {
   scoringMode: ScoringMode;
   tier: TournamentTier;
   isRated: boolean;
+  division: TournamentDivision;
   organizerId: string | null;
   organizerName: string | null;
   name: string;
@@ -445,6 +448,7 @@ export async function listTournaments(filters?: {
     scoring_mode: ScoringMode;
     tier: TournamentTier;
     is_rated: boolean;
+    division: TournamentDivision;
     organizer_id: string | null;
     organizer_name: string | null;
     name: string;
@@ -475,7 +479,7 @@ export async function listTournaments(filters?: {
     `SELECT
        t.id, t.season_id, sea.name AS season_name, sea.slug AS season_slug,
        t.discipline_id AS sport_id, sp.slug AS sport_slug, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
-       sp.category AS discipline_category, t.scoring_mode, t.tier, t.is_rated,
+       sp.category AS discipline_category, t.scoring_mode, t.tier, t.is_rated, t.division,
        t.organizer_id, public.bsl_get_public_staff_name(t.organizer_id) AS organizer_name,
        t.name, t.slug, t.description_ru, t.description_uz, t.rules_ru, t.rules_uz,
        t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
@@ -542,6 +546,7 @@ export async function listTournaments(filters?: {
       scoringMode: r.scoring_mode,
       tier: r.tier,
       isRated: r.is_rated,
+      division: r.division,
       organizerId: r.organizer_id,
       organizerName: r.organizer_name,
       name: r.name,
@@ -596,6 +601,10 @@ export async function getTournamentDetail(
       scoring_mode: ScoringMode;
       tier: TournamentTier;
       is_rated: boolean;
+      division: TournamentDivision;
+      sponsor_name: string | null;
+      sponsor_url: string | null;
+      sponsor_logo_url: string | null;
       organizer_id: string | null;
       organizer_name: string | null;
       name: string;
@@ -623,7 +632,8 @@ export async function getTournamentDetail(
       `SELECT
          t.id, t.season_id, sea.name AS season_name, sea.slug AS season_slug,
          t.discipline_id AS sport_id, sp.slug AS sport_slug, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
-         sp.category AS discipline_category, t.scoring_mode, t.tier, t.is_rated,
+         sp.category AS discipline_category, t.scoring_mode, t.tier, t.is_rated, t.division,
+         t.sponsor_name, t.sponsor_url, t.sponsor_logo_url,
          t.organizer_id, public.bsl_get_public_staff_name(t.organizer_id) AS organizer_name,
          t.name, t.slug, t.description_ru, t.description_uz, t.rules_ru, t.rules_uz,
          t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
@@ -982,6 +992,10 @@ export async function getTournamentDetail(
         scoringMode: row.scoring_mode,
         tier: row.tier,
         isRated: row.is_rated,
+        division: row.division,
+        sponsorName: row.sponsor_name,
+        sponsorUrl: row.sponsor_url,
+        sponsorLogoUrl: row.sponsor_logo_url,
         organizerId: row.organizer_id,
         organizerName: row.organizer_name,
         name: row.name,
@@ -1175,7 +1189,28 @@ export async function getMatchDetail(matchId: string) {
       [matchId]
     );
 
+    const photosRes = await tx.query<{ id: string; image_url: string; created_at: string }>(
+      `SELECT id, image_url, created_at
+       FROM match_photos
+       WHERE match_id = $1
+       ORDER BY created_at ASC
+       LIMIT 3`,
+      [matchId]
+    );
+    const organizerRes = m.tournament_id
+      ? await tx.query<{ organizer_id: string | null }>(
+          "SELECT organizer_id FROM tournaments WHERE id = $1 LIMIT 1",
+          [m.tournament_id]
+        )
+      : null;
+
     return {
+      photos: photosRes.rows.map((ph) => ({
+        id: ph.id,
+        imageUrl: ph.image_url,
+        createdAt: new Date(ph.created_at).toISOString(),
+      })),
+      tournamentOrganizerId: organizerRes?.rows[0]?.organizer_id ?? null,
       match: {
         id: m.id,
         tournamentId: m.tournament_id,
@@ -1572,12 +1607,18 @@ export async function getBankDashboardData(
       min_roster_size: number;
       max_roster_size: number;
       status: TournamentStatus;
+      sport_id: string;
+      division: TournamentDivision;
     }>(
-      `SELECT t.id, t.name, sp.slug AS sport_slug, t.min_roster_size, t.max_roster_size, t.status
+      // Only tournaments this organization may enter: its own division or OPEN ones.
+      `SELECT t.id, t.name, sp.slug AS sport_slug, t.min_roster_size, t.max_roster_size, t.status,
+              t.discipline_id AS sport_id, t.division
        FROM tournaments t
        JOIN disciplines sp ON sp.id = t.discipline_id
        WHERE t.status = 'REGISTRATION_OPEN' AND t.archived_at IS NULL
-       ORDER BY t.starts_at ASC NULLS LAST`
+         AND (t.division = 'OPEN' OR t.division = $1)
+       ORDER BY t.starts_at ASC NULLS LAST`,
+      [bankRes.rows[0]?.type ?? "UNIVERSITY"]
     );
 
     return {
@@ -1595,6 +1636,7 @@ export async function getAdminOverviewData(actor: TenantActor) {
     const applicationsRes = await tx.query<{
       id: string;
       organization_type: OrganizationType;
+      corporate_kind: CorporateKind | null;
       bank_name: string;
       short_name: string;
       city: string;
@@ -1607,7 +1649,7 @@ export async function getAdminOverviewData(actor: TenantActor) {
       review_notes: string | null;
       created_at: string;
     }>(
-      `SELECT id, organization_type, bank_name, short_name, city, license_number,
+      `SELECT id, organization_type, corporate_kind, bank_name, short_name, city, license_number,
               applicant_name, applicant_email, applicant_phone, applicant_title,
               status, review_notes, created_at
        FROM organization_applications
@@ -2292,6 +2334,7 @@ export async function getMarraRankings(params?: {
         organizationName: org.name,
         organizationSlug: org.slug,
         disciplines: inputsByOrg.get(org.id) ?? [],
+        sportsOnly: org.type === "CORPORATE",
       },
       seasonContext
     );
@@ -2409,6 +2452,7 @@ export async function getOrganizationProfile(
     short_name: string;
     slug: string;
     type: OrganizationType;
+    corporate_kind: CorporateKind | null;
     license_number: string | null;
     city: string;
     website_url: string | null;
@@ -2419,7 +2463,7 @@ export async function getOrganizationProfile(
     verified_at: string | null;
     created_at: string;
   }>(
-    `SELECT id, name, short_name, slug, type, license_number, city, website_url, logo_url,
+    `SELECT id, name, short_name, slug, type, corporate_kind, license_number, city, website_url, logo_url,
             description_ru, description_uz, status, verified_at, created_at
      FROM organizations
      WHERE ${isUuid ? "id = $1" : "slug = $1"} AND status = 'VERIFIED'
@@ -2767,6 +2811,7 @@ export async function getOrganizationProfile(
       shortName: org.short_name,
       slug: org.slug,
       type: org.type,
+      corporateKind: org.corporate_kind,
       licenseNumber: org.license_number,
       city: org.city,
       websiteUrl: org.website_url,
@@ -2854,6 +2899,7 @@ export interface PublicOrganizationListItem {
   shortName: string;
   slug: string;
   type: OrganizationType;
+  corporateKind: CorporateKind | null;
   city: string;
   logoUrl: string | null;
   descriptionRu: string;
@@ -2903,6 +2949,7 @@ export async function listPublicOrganizations(filters?: {
       short_name: string;
       slug: string;
       type: OrganizationType;
+      corporate_kind: CorporateKind | null;
       city: string;
       logo_url: string | null;
       description_ru: string;
@@ -2912,7 +2959,7 @@ export async function listPublicOrganizations(filters?: {
       discipline_slugs: string | null;
     }>(
       `SELECT
-         o.id, o.name, o.short_name, o.slug, o.type, o.city,
+         o.id, o.name, o.short_name, o.slug, o.type, o.corporate_kind, o.city,
          o.logo_url, o.description_ru, o.description_uz,
          (SELECT COUNT(*)::text FROM teams t WHERE t.organization_id = o.id AND t.is_active = TRUE) AS teams_count,
          (SELECT COUNT(DISTINCT te.tournament_id)::text FROM tournament_entries te WHERE te.organization_id = o.id AND te.status = 'APPROVED') AS tournaments_count,
@@ -2944,6 +2991,7 @@ export async function listPublicOrganizations(filters?: {
         shortName: o.short_name,
         slug: o.slug,
         type: o.type,
+        corporateKind: o.corporate_kind,
         city: o.city,
         logoUrl: o.logo_url,
         descriptionRu: o.description_ru,
@@ -2975,7 +3023,14 @@ export async function listPublicOrganizations(filters?: {
 }
 
 export async function getMarraHomepageData() {
-  const [tournaments, universityRankings, disciplines, recentMatchesRes, liveOrUpcomingRes] =
+  const [
+    tournaments,
+    universityRankings,
+    disciplines,
+    recentMatchesRes,
+    liveOrUpcomingRes,
+    orgCountsRes,
+  ] =
     await Promise.all([
       listTournaments(),
       getMarraRankings({ mode: "overall", orgType: "UNIVERSITY" }),
@@ -3076,6 +3131,12 @@ export async function getMarraHomepageData() {
          ORDER BY CASE m.status WHEN 'LIVE' THEN 0 ELSE 1 END, m.scheduled_at ASC NULLS LAST
          LIMIT 4`
       ),
+      query<{ type: string; cnt: string }>(
+        `SELECT type, COUNT(*)::text AS cnt
+         FROM organizations
+         WHERE status = 'VERIFIED' AND type IN ('UNIVERSITY', 'CORPORATE')
+         GROUP BY type`
+      ),
     ]);
 
   const mapMatch = (
@@ -3129,7 +3190,13 @@ export async function getMarraHomepageData() {
     season: universityRankings.season,
     rankingsContext: universityRankings.context,
     topUniversities,
-    totalUniversitiesCount: universityRankings.rankings.length,
+    totalUniversitiesCount: Number(
+      orgCountsRes.rows.find((r) => r.type === "UNIVERSITY")?.cnt ?? 0
+    ),
+    totalCorporateCount: Number(
+      orgCountsRes.rows.find((r) => r.type === "CORPORATE")?.cnt ?? 0
+    ),
+    totalTournamentsCount: tournaments.filter((trn) => trn.archivedAt === null).length,
     sportsDisciplinesCount: disciplines.grouped.SPORTS.length,
     academicsDisciplinesCount: disciplines.grouped.ACADEMICS.length,
     tournaments: tournaments.slice(0, 6),

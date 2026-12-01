@@ -132,7 +132,7 @@ export async function POST(request: Request) {
       });
     } catch (mailErr) {
       const errCode = (mailErr as { code?: string })?.code ?? "SMTP_ERROR";
-      console.error("[BSL Invitation Mail Error]", { code: errCode });
+      console.error("[MARRA Invitation Mail Error]", { code: errCode });
       // Expire the undelivered invitation immediately so it cannot linger as Active
       await withTenantTransaction(actor, (tx) =>
         tx.query(

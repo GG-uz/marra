@@ -74,7 +74,10 @@ export const loginSchema = z.object({
 });
 
 export const bankApplicationSchema = z.object({
-  organizationType: z.enum(["UNIVERSITY", "CORPORATE", "SCHOOL"]),
+  // SCHOOL division is a "coming soon" teaser only: registrations are rejected server-side.
+  organizationType: z.enum(["UNIVERSITY", "CORPORATE"]),
+  // Only for CORPORATE: bank vs. regular business. Ignored for universities.
+  corporateKind: z.enum(["BANK", "COMPANY"]).optional().nullable(),
   bankName: z.string().trim().min(2).max(140),
   shortName: z.string().trim().min(2).max(40),
   licenseNumber: z.string().trim().max(60).optional().or(z.literal("")),
@@ -166,6 +169,9 @@ export const createTournamentSchema = z
     scoringMode: z.enum(["ELO", "NON_ELO"]).optional(),
     tier: z.enum(["LOCAL", "CITY", "NATIONAL"]).default("LOCAL"),
     isRated: z.boolean().default(true),
+    // UNIVERSITY / CORPORATE tournaments accept only that organization type;
+    // OPEN accepts everyone and is never rated.
+    division: z.enum(["UNIVERSITY", "CORPORATE", "OPEN"]).default("UNIVERSITY"),
     status: z
       .enum([
         "UPCOMING",

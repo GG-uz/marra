@@ -5,6 +5,8 @@ import { notFound } from "next/navigation";
 import { ArrowUpRight, Info, Trophy } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { TournamentSponsor } from "@/components/league/tournament-sponsor";
+import { SponsorEditor } from "@/components/admin/sponsor-editor";
 import { getTournamentDetail } from "@/lib/db/queries";
 import {
   NON_ELO_TIER_PRESETS,
@@ -273,8 +275,16 @@ export default async function TournamentDetailPage({
           scoringMode={tournament.scoringMode}
           tier={tournament.tier}
           isRated={tournament.isRated}
+          division={tournament.division}
           t={t}
           size="sm"
+        />
+
+        <TournamentSponsor
+          name={tournament.sponsorName}
+          url={tournament.sponsorUrl}
+          logoUrl={tournament.sponsorLogoUrl}
+          t={t}
         />
 
         <p className="max-w-[70ch] text-[15px] leading-relaxed text-muted-foreground sm:text-base">
@@ -319,6 +329,17 @@ export default async function TournamentDetailPage({
           </div>
         </dl>
       </div>
+
+      {user?.role === "SUPER_ADMIN" && !tournament.archivedAt ? (
+        <div className="mt-6">
+          <SponsorEditor
+            tournamentId={tournament.id}
+            initialName={tournament.sponsorName}
+            initialUrl={tournament.sponsorUrl}
+            t={t}
+          />
+        </div>
+      ) : null}
 
       {/* Quick-Jump Section Navigation & Live/Leader Snapshot */}
       <nav

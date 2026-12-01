@@ -90,7 +90,7 @@ export const uz: Dictionary = {
   },
   demoBanner: {
     label: "MARRA demo muhiti",
-    note: "Demo universitetlar, sun'iy tarkiblar, sport öyinlari va akademik olimpiadalar bilan ajratilgan mahalliy stend (işçi ma'lumotlar emas).",
+    note: "Demo universitetlar, demo banklar va kompaniyalar, sun'iy tarkiblar, sport öyinlari va olimpiadalar bilan ajratilgan mahalliy stend (işçi ma'lumotlar emas).",
   },
   roles: {
     SUPER_ADMIN: "Superadministrator",
@@ -580,6 +580,7 @@ export const uz: Dictionary = {
     ],
     bankSection: "Taşkilot ma'lumotlari",
     organizationTypeLabel: "Taşkilot turi",
+    corporateKindLabel: "Siz kimsiz?",
     organizationTypeHint:
       "Taşkilotingizning MARRA reytingi va turnirlaridagi divizionini belgilaydi.",
     bankName: "Taşkilotning rasmiy nomi",
@@ -863,6 +864,37 @@ export const uz: Dictionary = {
       SCHOOL: "Maktablar",
       ALL: "Barça taşkilotlar",
     },
+    divisionNames: {
+      UNIVERSITY: "Universitetlar divizioni",
+      CORPORATE: "Kompaniyalar va banklar divizioni",
+      OPEN: "Oçiq turnir",
+    },
+    sponsor: {
+      supportedBy: "Homiyligida",
+      editTitle: "Turnir homiysi",
+      nameLabel: "Homiy nomi",
+      urlLabel: "Homiy sayti (https://)",
+      logoLabel: "Logotip (PNG, JPG yoki WebP, 1 MB gaça)",
+      save: "Homiyni saqlaş",
+      remove: "Homiyni olib taşlaş",
+      onlyReal:
+        "Faqat şartnomasi bor haqiqiy homiyni körsating — sayt uni hammaga körsatadi.",
+      saved: "Homiy saqlandi",
+      removed: "Homiy olib taşlandi",
+    },
+    matchPhotos: {
+      title: "Öyin suratlari",
+      add: "Surat qöşiş",
+      hint: "3 tagaça surat, PNG, JPG yoki WebP 1 MB gaça.",
+      remove: "Öçiriş",
+      limitReached: "Allaqaçon 3 ta surat bor — yangisini qöşiş uçun bittasini öçiring.",
+      alt: "Öyindan surat",
+      uploaded: "Surat qöşildi",
+    },
+    corporateKinds: {
+      BANK: "Bank",
+      COMPANY: "Kompaniya",
+    },
     rankTiers: {
       Bronze: "Bronze",
       Silver: "Silver",
@@ -971,7 +1003,7 @@ export const uz: Dictionary = {
     rankings: {
       title: "MARRA reytingi",
       subtitle:
-        "Universitetlar va taşkilotlarning rasmiy mavsumiy M-reytingi: 50% Sport (Elo) + 50% Akademiya (olimpiadalar).",
+        "Rasmiy mavsumiy M-reyting: universitetlarda 50% Sport (Elo) + 50% Akademiya (olimpiadalar), kompaniyalar va banklarda — 100% Sport (Elo).",
       modes: {
         overall: "Umumiy (Overall)",
         sports: "Sport",
@@ -1035,6 +1067,7 @@ export const uz: Dictionary = {
       unranked: "Reytingdan taşqari",
       overallCardLabel: "Umumiy reyting (Overall)",
       sportsCardLabel: "Sport (50% uluş)",
+      sportsCardLabelCorporate: "Sport (100% uluş)",
       academicsCardLabel: "Akademiya (50% uluş)",
       activeCountPrefix: "Faol yönalişlar:",
       sportsDisciplinesHeading: "Sport yönalişlari",
@@ -1152,6 +1185,9 @@ export const uz: Dictionary = {
         disciplineLabel: "Yönaliş",
         scoringModeLabel: "Reyting modeli",
         tierLabel: "Daraja (Tier)",
+        divisionLabel: "Divizion",
+        openUnratedNote:
+          "Oçiq turnir — körgazmali: universitetlar va kompaniyalar birga öynaydi, reyting özgarmaydi.",
         tierPresetPrefix: "M-ballar (1 / 2 / 3 / 4 / işt.):",
         isRatedLabel: "MARRA reytingida hisobga oliş",
         standaloneSectionTitle:

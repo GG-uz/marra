@@ -21,6 +21,10 @@ import {
   type TournamentParticipantPlacement,
 } from "@/lib/domain/non-elo-engine";
 import { computeSeasonReset } from "@/lib/domain/season-engine";
+import {
+  divisionAcceptsOrganization,
+  isCrossDivisionMatch,
+} from "@/lib/domain/divisions";
 import { writeAuditLog } from "@/lib/security/audit";
 import { HttpError } from "@/lib/http";
 import {
@@ -30,6 +34,7 @@ import {
 } from "@/lib/auth/session";
 import { slugify } from "@/lib/format";
 import type {
+  CorporateKind,
   MatchStage,
   MatchStatus,
   MatchType,
@@ -37,6 +42,7 @@ import type {
   RankingPolicy,
   ScoringMode,
   SessionUser,
+  TournamentDivision,
   TournamentTier,
 } from "@/types/domain";
 
@@ -263,8 +269,10 @@ export async function createStandaloneMatchTx(params: {
       discipline_id: string;
       is_active: boolean;
       org_status: string;
+      org_type: string;
     }>(
-      `SELECT t.id, t.organization_id, t.discipline_id, t.is_active, o.status AS org_status
+      `SELECT t.id, t.organization_id, t.discipline_id, t.is_active, o.status AS org_status,
+              o.type AS org_type
        FROM teams t
        JOIN organizations o ON o.id = t.organization_id
        WHERE t.id = ANY($1::uuid[])`,
@@ -303,7 +311,11 @@ export async function createStandaloneMatchTx(params: {
     const stage: MatchStage = isQualification
       ? "QUALIFICATION"
       : (params.stage ?? "GROUP");
-    const isRated = isQualification ? false : (params.isRated ?? true);
+    // Divisions keep separate ratings: a cross-division match (university vs company) is a
+    // friendly exhibition and never moves either division's Elo.
+    const isCrossDivision = isCrossDivisionMatch(homeTeam.org_type, awayTeam.org_type);
+    const isRated =
+      isQualification || isCrossDivision ? false : (params.isRated ?? true);
 
     const inserted = await tx.query<{
       id: string;
@@ -391,6 +403,7 @@ export async function reviewBankApplicationTx(params: {
     const appRes = await tx.query<{
       id: string;
       organization_type: OrganizationType;
+      corporate_kind: CorporateKind | null;
       bank_name: string;
       short_name: string;
       bank_slug: string;
@@ -479,13 +492,15 @@ export async function reviewBankApplicationTx(params: {
     }
 
     const orgType: OrganizationType = app.organization_type || "UNIVERSITY";
+    const corporateKind: CorporateKind | null =
+      orgType === "CORPORATE" ? (app.corporate_kind ?? "COMPANY") : null;
 
     const bankInsert = await tx.query<{ id: string }>(
       `INSERT INTO organizations (
          name, short_name, slug, type, license_number, city, website_url,
-         description_ru, description_uz, status, verified_at, verified_by
+         description_ru, description_uz, status, verified_at, verified_by, corporate_kind
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, 'VERIFIED', NOW(), $9)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, 'VERIFIED', NOW(), $9, $10)
        RETURNING id`,
       [
         app.bank_name,
@@ -497,6 +512,7 @@ export async function reviewBankApplicationTx(params: {
         app.website_url || null,
         app.description || "",
         params.actor.id,
+        corporateKind,
       ]
     );
     const bankId = bankInsert.rows[0]!.id;
@@ -2311,6 +2327,7 @@ export async function completeAcademicCompetitionTx(params: {
       scoring_mode: ScoringMode;
       tier: TournamentTier;
       is_rated: boolean;
+      division: TournamentDivision;
       ranking_policy_json: Partial<RankingPolicy> | null;
     }>("SELECT * FROM tournaments WHERE id = $1 FOR UPDATE", [
       params.tournamentId,
@@ -2379,11 +2396,22 @@ export async function completeAcademicCompetitionTx(params: {
     }
 
     // Validate all referenced organizations exist and are verified
-    const orgsRes = await tx.query<{ id: string; status: string }>(
-      "SELECT id, status FROM organizations WHERE id = ANY($1::uuid[])",
+    const orgsRes = await tx.query<{ id: string; status: string; type: string }>(
+      "SELECT id, status, type FROM organizations WHERE id = ANY($1::uuid[])",
       [uniqueOrgIds]
     );
     const orgMap = new Map(orgsRes.rows.map((o) => [o.id, o.status]));
+    {
+      const outOfDivision = orgsRes.rows.find(
+        (o) => !divisionAcceptsOrganization(tournament.division, o.type)
+      );
+      if (outOfDivision) {
+        throw new HttpError(
+          "All placed organizations must belong to this competition's division",
+          400
+        );
+      }
+    }
     for (const orgId of uniqueOrgIds) {
       const status = orgMap.get(orgId);
       if (!status) {
@@ -2843,11 +2871,20 @@ export async function createMatchChallengeTx(params: {
       );
     }
 
-    const oppOrgRes = await tx.query<{ id: string; status: string }>(
-      "SELECT id, status FROM organizations WHERE id = $1 LIMIT 1",
+    const oppOrgRes = await tx.query<{ id: string; status: string; type: string }>(
+      "SELECT id, status, type FROM organizations WHERE id = $1 LIMIT 1",
       [params.opponentOrgId]
     );
     const oppOrg = oppOrgRes.rows[0];
+    const challengerOrgRes = await tx.query<{ type: string }>(
+      "SELECT type FROM organizations WHERE id = $1 LIMIT 1",
+      [challengerOrgId]
+    );
+    // Cross-division challenges (university vs company) are friendlies: never Elo-rated.
+    const isCrossDivision =
+      !!oppOrg &&
+      isCrossDivisionMatch(challengerOrgRes.rows[0]?.type ?? "", oppOrg.type);
+    const challengeIsRated = isCrossDivision ? false : params.isRated;
     if (!oppOrg) {
       throw new HttpError("Opponent organization not found", 404);
     }
@@ -2914,7 +2951,7 @@ export async function createMatchChallengeTx(params: {
         challengerOrgId,
         params.challengerTeamId,
         params.opponentOrgId,
-        params.isRated,
+        challengeIsRated,
         params.proposedAt,
         cleanVenue,
         cleanNote,
@@ -3516,5 +3553,178 @@ export async function updatePlayerTx(params: {
     );
 
     return res.rows[0]!;
+  });
+}
+
+/**
+ * Submits (or re-submits after withdrawal) a team's application to a tournament.
+ * Enforces: open registration, roster size, organization scope, division
+ * (UNIVERSITY / CORPORATE / OPEN), discipline match and player ownership.
+ *
+ * Concurrency: serialized per tournament with a transaction-scoped advisory lock.
+ * A row lock (`FOR UPDATE`) cannot be used: under RLS an ORG_MANAGER has no UPDATE
+ * policy on `tournaments` (or on approved entries), so a locking read silently
+ * returns zero rows and the request failed with a false "Tournament not found".
+ */
+export async function submitTournamentEntryTx(params: {
+  tournamentId: string;
+  teamId: string;
+  playerIds: string[];
+  actor: SessionUser;
+  ipAddress?: string | null;
+}) {
+  const uniquePlayerIds = Array.from(new Set(params.playerIds));
+
+  return withTenantTransaction(params.actor, async (tx) => {
+    await tx.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+      `tournament-entry:${params.tournamentId}`,
+    ]);
+
+    const trnRes = await tx.query<{
+      id: string;
+      discipline_id: string;
+      status: string;
+      archived_at: string | null;
+      min_roster_size: number;
+      max_roster_size: number;
+      division: TournamentDivision;
+    }>(
+      `SELECT id, discipline_id, status, archived_at, min_roster_size, max_roster_size, division
+       FROM tournaments WHERE id = $1`,
+      [params.tournamentId]
+    );
+    const trn = trnRes.rows[0];
+    if (!trn) throw new HttpError("Tournament not found", 404);
+    if (trn.archived_at !== null || trn.status !== "REGISTRATION_OPEN") {
+      throw new HttpError("Registration is not open for this tournament", 409);
+    }
+    if (
+      uniquePlayerIds.length < trn.min_roster_size ||
+      uniquePlayerIds.length > trn.max_roster_size
+    ) {
+      throw new HttpError(
+        `Tournament roster must include between ${trn.min_roster_size} and ${trn.max_roster_size} players`,
+        400
+      );
+    }
+
+    const teamRes = await tx.query<{
+      id: string;
+      organization_id: string;
+      discipline_id: string;
+      org_type: string;
+    }>(
+      `SELECT t.id, t.organization_id, t.discipline_id, o.type AS org_type
+       FROM teams t
+       JOIN organizations o ON o.id = t.organization_id
+       WHERE t.id = $1 AND t.is_active = TRUE
+       LIMIT 1`,
+      [params.teamId]
+    );
+    const team = teamRes.rows[0];
+    if (!team) throw new HttpError("Team not found", 404);
+
+    assertBankScope(params.actor, team.organization_id);
+
+    if (!divisionAcceptsOrganization(trn.division, team.org_type)) {
+      throw new HttpError(
+        "This tournament is for a different division (universities or companies only)",
+        403
+      );
+    }
+    if (team.discipline_id !== trn.discipline_id) {
+      throw new HttpError("Team discipline does not match tournament discipline", 400);
+    }
+
+    const playersRes = await tx.query<{
+      id: string;
+      jersey_number: number | null;
+      position: string;
+    }>(
+      `SELECT id, jersey_number, position
+       FROM players
+       WHERE organization_id = $1 AND is_active = TRUE AND id = ANY($2::uuid[])`,
+      [team.organization_id, uniquePlayerIds]
+    );
+    if (playersRes.rows.length !== uniquePlayerIds.length) {
+      throw new HttpError(
+        "All submitted roster players must belong to your verified organization",
+        403
+      );
+    }
+
+    const existingRes = await tx.query<{ id: string; status: string }>(
+      `SELECT id, status FROM tournament_entries
+       WHERE tournament_id = $1 AND team_id = $2`,
+      [params.tournamentId, team.id]
+    );
+    const existing = existingRes.rows[0];
+    let entryRow: { id: string; status: string };
+
+    if (existing) {
+      if (existing.status !== "WITHDRAWN") {
+        throw new HttpError("This team already has an application for this tournament", 409);
+      }
+      // Replace the withdrawn roster snapshot BEFORE WITHDRAWN -> PENDING
+      // (strictly enforced by RLS bsl_entry_is_unapproved_open).
+      await tx.query(
+        `DELETE FROM team_rosters WHERE team_id = $1 AND tournament_id = $2`,
+        [team.id, params.tournamentId]
+      );
+      const reactivated = await tx.query<{ id: string; status: string }>(
+        `UPDATE tournament_entries
+         SET status = 'PENDING',
+             submitted_by = $2,
+             review_notes = NULL,
+             reviewed_by = NULL,
+             reviewed_at = NULL,
+             updated_at = NOW()
+         WHERE id = $1 AND status = 'WITHDRAWN'
+         RETURNING id, status`,
+        [existing.id, params.actor.id]
+      );
+      if (reactivated.rows.length === 0) {
+        throw new HttpError("This team already has an application for this tournament", 409);
+      }
+      entryRow = reactivated.rows[0]!;
+    } else {
+      const inserted = await tx.query<{ id: string; status: string }>(
+        `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status)
+         VALUES ($1, $2, $3, $4, 'PENDING')
+         RETURNING id, status`,
+        [params.tournamentId, team.id, team.organization_id, params.actor.id]
+      );
+      entryRow = inserted.rows[0]!;
+    }
+
+    // Freeze the historical tournament roster snapshot separately from the active roster
+    for (const p of playersRes.rows) {
+      await tx.query(
+        `INSERT INTO team_rosters (team_id, player_id, tournament_id, jersey_number, position, status)
+         VALUES ($1, $2, $3, $4, $5, 'ACTIVE')
+         ON CONFLICT DO NOTHING`,
+        [team.id, p.id, params.tournamentId, p.jersey_number, p.position]
+      );
+    }
+
+    await writeAuditLog(
+      {
+        actorUserId: params.actor.id,
+        actorRole: params.actor.role,
+        action: existing ? "TOURNAMENT_ENTRY_RESUBMITTED" : "TOURNAMENT_ENTRY_SUBMITTED",
+        entityType: "tournament_entry",
+        entityId: entryRow.id,
+        after: {
+          tournamentId: params.tournamentId,
+          teamId: team.id,
+          organizationId: team.organization_id,
+          rosterSize: playersRes.rows.length,
+        },
+        ipAddress: params.ipAddress,
+      },
+      tx
+    );
+
+    return entryRow;
   });
 }

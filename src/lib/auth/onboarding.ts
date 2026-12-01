@@ -268,7 +268,7 @@ export async function requestPasswordResetTx(params: {
     // Roll back undelivered reset token and swallow SMTP failure cleanly so
     // /api/auth/forgot-password never leaks account existence via 500 vs 200.
     const errCode = (err as { code?: string })?.code ?? "SMTP_ERROR";
-    console.error("[BSL Password Reset Mail Error]", { code: errCode });
+    console.error("[MARRA Password Reset Mail Error]", { code: errCode });
     await withAuthSystemTransaction((tx) =>
       tx.query(
         "UPDATE password_reset_tokens SET used_at = NOW() WHERE id = $1 AND used_at IS NULL",

@@ -5,7 +5,7 @@ Generated from project sources at 2026-11-20T22:31:34.368Z.
 
 ## Project
 
-- Name: bank-sports-league
+- Name: marra
 - Product type: Unknown
 - Stack: nextjs, react, tailwind-v4
 - Color mode: light

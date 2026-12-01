@@ -5,7 +5,7 @@ import { getServerI18n } from "@/i18n/server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Политика конфиденциальности — MARRA",
+  title: "Политика конфиденциальности",
   description: "Порядок сбора, хранения и обработки персональных данных на платформе MARRA.",
 };
 

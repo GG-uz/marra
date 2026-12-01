@@ -16,18 +16,18 @@ DUMP_FILE="${1:?Usage: $0 <path-to-bsl-backup.dump>}"
 : "${ADMIN_DATABASE_URL:?ADMIN_DATABASE_URL must point to maintenance database (e.g. /postgres)}"
 
 if [[ ! -f "${DUMP_FILE}" ]]; then
-  echo "[BSL restore-verify] Backup file not found: ${DUMP_FILE}" >&2
+  echo "[MARRA restore-verify] Backup file not found: ${DUMP_FILE}" >&2
   exit 1
 fi
 
 if [[ -f "${DUMP_FILE}.sha256" ]]; then
-  echo "[BSL restore-verify] Verifying SHA-256 checksum..."
+  echo "[MARRA restore-verify] Verifying SHA-256 checksum..."
   sha256sum -c "${DUMP_FILE}.sha256"
 fi
 
 VERIFY_DB="bsl_restore_verify_$(date -u +%s)_$$"
 if [[ ! "${VERIFY_DB}" =~ ^[a-z0-9_]+$ ]]; then
-  echo "[BSL restore-verify] Invalid generated database identifier" >&2
+  echo "[MARRA restore-verify] Invalid generated database identifier" >&2
   exit 1
 fi
 
@@ -41,15 +41,15 @@ BASE_URL="${URL_NO_QUERY%/*}"
 VERIFY_URL="${BASE_URL}/${VERIFY_DB}${URL_QUERY}"
 
 cleanup() {
-  echo "[BSL restore-verify] Dropping temporary verification database ${VERIFY_DB}..."
+  echo "[MARRA restore-verify] Dropping temporary verification database ${VERIFY_DB}..."
   PGDATABASE="${ADMIN_DATABASE_URL}" psql -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"${VERIFY_DB}\";" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
-echo "[BSL restore-verify] Creating temporary database ${VERIFY_DB}..."
+echo "[MARRA restore-verify] Creating temporary database ${VERIFY_DB}..."
 PGDATABASE="${ADMIN_DATABASE_URL}" psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"${VERIFY_DB}\";"
 
-echo "[BSL restore-verify] Restoring backup into ${VERIFY_DB}..."
+echo "[MARRA restore-verify] Restoring backup into ${VERIFY_DB}..."
 PGDATABASE="${VERIFY_URL}" pg_restore \
   --no-owner \
   --no-privileges \
@@ -57,7 +57,7 @@ PGDATABASE="${VERIFY_URL}" pg_restore \
   --dbname="${VERIFY_DB}" \
   "${DUMP_FILE}"
 
-echo "[BSL restore-verify] Running integrity assertions..."
+echo "[MARRA restore-verify] Running integrity assertions..."
 PGDATABASE="${VERIFY_URL}" psql -v ON_ERROR_STOP=1 <<'SQL'
 SELECT
   (SELECT COUNT(*) FROM schema_migrations) AS migrations_applied,
@@ -67,4 +67,4 @@ SELECT
   (SELECT COUNT(*) FROM audit_logs) AS audit_logs_count;
 SQL
 
-echo "[BSL restore-verify] Restore verification PASSED."
+echo "[MARRA restore-verify] Restore verification PASSED."

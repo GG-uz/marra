@@ -28,6 +28,13 @@ async function main() {
     process.exit(1);
   }
 
+  if (process.env.DATABASE_URL?.trim() && process.env.ALLOW_DEV_SEED !== "true") {
+    console.error(
+      "[MARRA seed-dev] Refusing to seed dev data against external DATABASE_URL (could be production). Unset DATABASE_URL to use local PGlite."
+    );
+    process.exit(1);
+  }
+
   await ensureDbReady({ preferDirect: true });
 
   const existingSeason = await query<{ id: string }>(

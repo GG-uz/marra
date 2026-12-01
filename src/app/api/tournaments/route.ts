@@ -6,6 +6,7 @@ import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
 import { createTournamentSchema } from "@/lib/validation/schemas";
 import { getTierRankingPolicy } from "@/lib/domain/non-elo-engine";
+import { resolveTournamentIsRated } from "@/lib/domain/divisions";
 import {
   DEFAULT_PILOT_RANKING_POLICY,
   type ScoringMode,
@@ -94,7 +95,8 @@ export async function POST(request: Request) {
       const scoringMode: ScoringMode =
         input.scoringMode ?? sport.default_scoring_mode;
       const tier: TournamentTier = input.tier;
-      const isRated = input.isRated;
+      // OPEN (cross-division) tournaments are exhibition events and never move ratings.
+      const isRated = resolveTournamentIsRated(input.division, input.isRated);
       const rankingPolicy =
         scoringMode === "NON_ELO"
           ? getTierRankingPolicy(tier)
@@ -116,16 +118,17 @@ export async function POST(request: Request) {
         scoring_mode: ScoringMode;
         tier: TournamentTier;
         is_rated: boolean;
+        division: string;
       }>(
         `INSERT INTO tournaments (
            season_id, discipline_id, organizer_id, name, slug,
            description_ru, description_uz, rules_ru, rules_uz,
            format, status, scoring_mode, tier, is_rated, ranking_policy_json,
            max_teams, min_roster_size, max_roster_size,
-           starts_at, ends_at
+           starts_at, ends_at, division
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, $18, $19, $20)
-         RETURNING id, slug, name, scoring_mode, tier, is_rated`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17, $18, $19, $20, $21)
+         RETURNING id, slug, name, scoring_mode, tier, is_rated, division`,
         [
           input.seasonId,
           sport.id,
@@ -147,6 +150,7 @@ export async function POST(request: Request) {
           input.maxRosterSize,
           input.startsAt ?? null,
           input.endsAt ?? null,
+          input.division,
         ]
       );
 
@@ -165,6 +169,7 @@ export async function POST(request: Request) {
             scoringMode: created.scoring_mode,
             tier: created.tier,
             isRated: created.is_rated,
+            division: created.division,
           },
           ipAddress: getClientIp(request),
         },

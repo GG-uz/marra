@@ -19,7 +19,7 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Кабинет организатора — MARRA",
+  title: "Кабинет организатора",
 };
 
 export default async function OrganizerPage({

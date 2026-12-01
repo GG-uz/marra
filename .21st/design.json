@@ -1,7 +1,7 @@
 {
   "version": 1,
   "project": {
-    "name": "bank-sports-league",
+    "name": "marra",
     "productType": null,
     "stack": [
       "nextjs",

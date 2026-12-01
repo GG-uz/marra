@@ -1,4 +1,4 @@
-# Bank Sports League (BSL) — Uzbekistan VPS PostgreSQL 16 Deployment Stack
+# MARRA — Uzbekistan VPS PostgreSQL 16 Deployment Stack
 #
 # Security design:
 # - PostgreSQL binds strictly to 127.0.0.1:5432 (never exposed to public internet)

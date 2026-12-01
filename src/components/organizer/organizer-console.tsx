@@ -22,6 +22,7 @@ import type {
   ScoringMode,
   TournamentFormat,
   TournamentStatus,
+  TournamentDivision,
   TournamentTier,
 } from "@/types/domain";
 import type {
@@ -146,6 +147,7 @@ export function OrganizerConsole({
   );
   const [tier, setTier] = useState<TournamentTier>("LOCAL");
   const [isRated, setIsRated] = useState(true);
+  const [division, setDivision] = useState<TournamentDivision>("UNIVERSITY");
   const [format, setFormat] = useState<TournamentFormat>("GROUP_AND_KNOCKOUT");
   const [maxTeams, setMaxTeams] = useState("16");
   const [minRoster, setMinRoster] = useState("5");
@@ -289,7 +291,8 @@ export function OrganizerConsole({
         format,
         scoringMode,
         tier,
-        isRated,
+        isRated: division === "OPEN" ? false : isRated,
+        division,
         status: "REGISTRATION_OPEN",
         maxTeams: Number(maxTeams),
         minRosterSize: Number(minRoster),
@@ -682,6 +685,23 @@ export function OrganizerConsole({
             ) : null}
           </div>
 
+          <Field label={t.marra.ops.organizer.divisionLabel} htmlFor="org-division">
+            <Select
+              id="org-division"
+              value={division}
+              onChange={(e) => setDivision(e.target.value as TournamentDivision)}
+            >
+              <option value="UNIVERSITY">{t.marra.divisionNames.UNIVERSITY}</option>
+              <option value="CORPORATE">{t.marra.divisionNames.CORPORATE}</option>
+              <option value="OPEN">{t.marra.divisionNames.OPEN}</option>
+            </Select>
+          </Field>
+          {division === "OPEN" ? (
+            <p className="text-xs text-muted-foreground">
+              {t.marra.ops.organizer.openUnratedNote}
+            </p>
+          ) : null}
+
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border bg-surface-raised px-3.5 py-2.5 text-xs">
             <span className="text-muted-foreground">
               {t.marra.ops.organizer.tierPresetPrefix}{" "}
@@ -692,7 +712,8 @@ export function OrganizerConsole({
             <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-foreground">
               <input
                 type="checkbox"
-                checked={isRated}
+                checked={division === "OPEN" ? false : isRated}
+                disabled={division === "OPEN"}
                 onChange={(e) => setIsRated(e.target.checked)}
                 className="size-4 rounded border-border accent-[var(--color-accent)]"
               />

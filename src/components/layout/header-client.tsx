@@ -207,7 +207,11 @@ export function HeaderClient({
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "bsl-nav-link hover-lift-text inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-3 xl:text-[15px]",
+                    // These links are always available in the account dropdown. A single role link
+                    // fits the bar from xl; several (super admin) never fit next to RU/UZ + account,
+                    // so they stay in the dropdown only and the header never overlaps.
+                    "bsl-nav-link hover-lift-text hidden items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-3 xl:text-[15px]",
+                    roleLinks.length === 1 ? "xl:inline-flex" : null,
                     active
                       ? "bg-surface-raised/85 text-foreground"
                       : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"

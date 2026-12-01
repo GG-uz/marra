@@ -94,6 +94,8 @@ export default async function OrganizationProfilePage({
     trophiesAndPlacements,
     pastSeasons,
   } = profile;
+  // Banks and companies are ranked on sports only (no academics half).
+  const isCorporate = organization.type === "CORPORATE";
 
   const description =
     locale === "uz"
@@ -163,7 +165,11 @@ export default async function OrganizationProfilePage({
               <div className="flex flex-wrap items-center gap-2">
                 <OrgTypeBadge
                   type={organization.type}
-                  label={t.marra.orgTypes[organization.type]}
+                  label={
+                  organization.corporateKind
+                    ? t.marra.corporateKinds[organization.corporateKind]
+                    : t.marra.orgTypes[organization.type]
+                }
                 />
                 <Badge variant="success">{t.common.verified}</Badge>
                 {season ? (
@@ -224,7 +230,12 @@ export default async function OrganizationProfilePage({
         </div>
 
         {/* 3 Score Summary Cards: Overall / Sports (50%) / Academics (50%) */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4",
+            isCorporate ? "md:grid-cols-2" : "md:grid-cols-3"
+          )}
+        >
           {/* Overall Card */}
           <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-primary/50 border-t-[3px] border-t-primary bg-surface p-5">
             <div className="flex items-center justify-between gap-2">
@@ -252,8 +263,8 @@ export default async function OrganizationProfilePage({
                 </span>
               ) : (
                 <span>
-                  {t.marra.inactiveHints.sportsNeedShort} /{" "}
-                  {t.marra.inactiveHints.academicsNeedShort}
+                  {t.marra.inactiveHints.sportsNeedShort}
+                  {isCorporate ? null : ` / ${t.marra.inactiveHints.academicsNeedShort}`}
                 </span>
               )}
             </div>
@@ -263,7 +274,7 @@ export default async function OrganizationProfilePage({
           <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted-foreground">
-                {p.sportsCardLabel}
+                {isCorporate ? p.sportsCardLabelCorporate : p.sportsCardLabel}
               </span>
               <Award className="size-4 shrink-0 text-subtle-foreground" aria-hidden="true" />
             </div>
@@ -300,6 +311,7 @@ export default async function OrganizationProfilePage({
           </div>
 
           {/* Academics Half Card */}
+          {isCorporate ? null : (
           <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted-foreground">
@@ -341,11 +353,17 @@ export default async function OrganizationProfilePage({
               )}
             </div>
           </div>
+          )}
         </div>
       </section>
 
       {/* Discipline Breakdown: Sports & Academics Side-by-Side / Stacked */}
-      <section className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <section
+        className={cn(
+          "mt-10 grid grid-cols-1 gap-8",
+          isCorporate ? null : "lg:grid-cols-2"
+        )}
+      >
         {/* Sports Disciplines */}
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
@@ -459,6 +477,7 @@ export default async function OrganizationProfilePage({
         </div>
 
         {/* Academics Disciplines */}
+        {isCorporate ? null : (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
@@ -568,6 +587,7 @@ export default async function OrganizationProfilePage({
             </div>
           )}
         </div>
+        )}
       </section>
 
       {/* Transparent Rating Ledger (History) */}

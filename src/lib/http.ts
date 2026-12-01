@@ -176,7 +176,7 @@ export function handleApiError(error: unknown): NextResponse {
   // Handle PostgreSQL unique / FK / check / availability errors cleanly
   const pgErr = error as { code?: string; constraint?: string; name?: string };
   if (pgErr?.code && DB_UNAVAILABLE_CODES.has(pgErr.code)) {
-    console.error("[BSL DB Unavailable]", { code: pgErr.code });
+    console.error("[MARRA DB Unavailable]", { code: pgErr.code });
     return NextResponse.json(
       { error: "Service temporarily unavailable. Please try again shortly." },
       { status: 503 }
@@ -221,7 +221,7 @@ export function handleApiError(error: unknown): NextResponse {
   // Log only sanitized error metadata (never dump full error objects containing credentials/PII)
   const errName = error instanceof Error ? error.name : "UnknownError";
   const errCode = typeof pgErr?.code === "string" ? pgErr.code : null;
-  console.error("[BSL API Error]", { name: errName, code: errCode });
+  console.error("[MARRA API Error]", { name: errName, code: errCode });
   return NextResponse.json(
     { error: "Internal server error" },
     { status: 500 }

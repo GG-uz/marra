@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, MapPin, Calendar } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth/session";
+import { MatchPhotos } from "@/components/league/match-photos";
 import { getMatchDetail } from "@/lib/db/queries";
 import { formatTashkentDateTime } from "@/lib/format";
 import { MatchStatusBadge } from "@/components/league/status-badges";
@@ -20,11 +22,20 @@ export default async function MatchDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const [{ locale, t }, { id }] = await Promise.all([getServerI18n(), params]);
+  const [{ locale, t }, { id }, user] = await Promise.all([
+    getServerI18n(),
+    params,
+    getCurrentUser(),
+  ]);
   const data = await getMatchDetail(id);
   if (!data) notFound();
 
-  const { match, events } = data;
+  const { match, events, photos, tournamentOrganizerId } = data;
+  const matchHasBeenPlayed = match.status === "LIVE" || match.status === "FINISHED";
+  const canManagePhotos =
+    matchHasBeenPlayed &&
+    (user?.role === "SUPER_ADMIN" ||
+      (user?.role === "ORGANIZER" && tournamentOrganizerId === user.id));
   const homeLabel = match.homeTeamName ?? match.homePlaceholder ?? t.common.tba;
   const awayLabel = match.awayTeamName ?? match.awayPlaceholder ?? t.common.tba;
   const hasScore = match.homeScore !== null && match.awayScore !== null;
@@ -190,6 +201,13 @@ export default async function MatchDetailPage({
           </ScrollReveal>
         )}
       </section>
+
+      <MatchPhotos
+        matchId={match.id}
+        photos={photos}
+        canManage={canManagePhotos}
+        t={t}
+      />
     </div>
   );
 }

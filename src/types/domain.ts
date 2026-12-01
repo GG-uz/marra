@@ -11,6 +11,10 @@ export type BankApplicationStatus = OrganizationApplicationStatus;
 export type DisciplineCategory = "SPORTS" | "ACADEMICS";
 export type ScoringMode = "ELO" | "NON_ELO";
 export type TournamentTier = "LOCAL" | "CITY" | "NATIONAL";
+/** Competition division: UNIVERSITY / CORPORATE accept only that org type; OPEN is unrated and open to all. */
+export type TournamentDivision = "UNIVERSITY" | "CORPORATE" | "OPEN";
+/** Only for CORPORATE organizations: bank vs. regular business. */
+export type CorporateKind = "BANK" | "COMPANY";
 
 export type TournamentFormat = "GROUP_AND_KNOCKOUT" | "LEAGUE" | "KNOCKOUT";
 export type TournamentStatus =

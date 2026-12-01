@@ -1,4 +1,4 @@
-# Bank Sports League (BSL)
+# MARRA
 
 **ONE LEAGUE. MANY BANKS. ONE CHAMPION.**
 

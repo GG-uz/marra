@@ -231,7 +231,11 @@ export default async function OrganizationsDirectoryPage({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <OrgTypeBadge
                           type={org.type}
-                          label={t.marra.orgTypes[org.type]}
+                          label={
+                  org.corporateKind
+                    ? t.marra.corporateKinds[org.corporateKind]
+                    : t.marra.orgTypes[org.type]
+                }
                           size="xs"
                         />
                         <RankTierBadge
@@ -281,20 +285,22 @@ export default async function OrganizationsDirectoryPage({
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-subtle-foreground">
-                        {t.marra.organizationsPage.academicsShort}
-                      </span>
-                      {org.activeAcademicsCount > 0 ? (
-                        <span className="tabular-nums-mono font-bold text-foreground">
-                          {org.academicsScore} M
+                    {org.type === "CORPORATE" ? null : (
+                      <div className="flex flex-col">
+                        <span className="text-subtle-foreground">
+                          {t.marra.organizationsPage.academicsShort}
                         </span>
-                      ) : (
-                        <span className="text-[11px] text-subtle-foreground">
-                          {t.marra.inactiveHints.academicsZero}
-                        </span>
-                      )}
-                    </div>
+                        {org.activeAcademicsCount > 0 ? (
+                          <span className="tabular-nums-mono font-bold text-foreground">
+                            {org.academicsScore} M
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-subtle-foreground">
+                            {t.marra.inactiveHints.academicsZero}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </Link>

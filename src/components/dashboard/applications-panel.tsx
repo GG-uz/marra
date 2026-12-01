@@ -34,7 +34,7 @@ export function ApplicationsPanel({
   entries,
   t,
 }: {
-  teams: { id: string; name: string; short_code: string }[];
+  teams: { id: string; name: string; short_code: string; sport_id: string }[];
   players: {
     id: string;
     primary_team_id: string | null;
@@ -46,13 +46,20 @@ export function ApplicationsPanel({
     name: string;
     min_roster_size: number;
     max_roster_size: number;
+    sport_id: string;
   }[];
   entries: EntryRow[];
   t: Dictionary;
 }) {
   const router = useRouter();
   const [tournamentId, setTournamentId] = useState(openTournaments[0]?.id ?? "");
-  const [teamId, setTeamId] = useState(teams[0]?.id ?? "");
+  // Only teams of the selected tournament's sport can enter it.
+  const teamsForTournament = (nextTournamentId: string) => {
+    const sportId = openTournaments.find((tr) => tr.id === nextTournamentId)?.sport_id;
+    return sportId ? teams.filter((tm) => tm.sport_id === sportId) : teams;
+  };
+  const eligibleTeams = teamsForTournament(tournamentId);
+  const [teamId, setTeamId] = useState(eligibleTeams[0]?.id ?? "");
   const teamFilteredPlayers = players.filter(
     (p) => !teamId || !p.primary_team_id || p.primary_team_id === teamId
   );
@@ -182,7 +189,14 @@ export function ApplicationsPanel({
             <Select
               id="app-tournament"
               value={tournamentId}
-              onChange={(e) => setTournamentId(e.target.value)}
+              onChange={(e) => {
+                const nextTournamentId = e.target.value;
+                setTournamentId(nextTournamentId);
+                const nextTeams = teamsForTournament(nextTournamentId);
+                if (!nextTeams.some((tm) => tm.id === teamId)) {
+                  handleTeamChange(nextTeams[0]?.id ?? "");
+                }
+              }}
             >
               {openTournaments.length === 0 ? (
                 <option value="">{t.common.noData}</option>
@@ -202,10 +216,10 @@ export function ApplicationsPanel({
               value={teamId}
               onChange={(e) => handleTeamChange(e.target.value)}
             >
-              {teams.length === 0 ? (
+              {eligibleTeams.length === 0 ? (
                 <option value="">{t.common.noData}</option>
               ) : (
-                teams.map((tm) => (
+                eligibleTeams.map((tm) => (
                   <option key={tm.id} value={tm.id}>
                     {tm.name}
                   </option>
@@ -264,7 +278,7 @@ export function ApplicationsPanel({
           <Button
             type="submit"
             loading={busy}
-            disabled={openTournaments.length === 0 || teams.length === 0}
+            disabled={openTournaments.length === 0 || eligibleTeams.length === 0}
           >
             {busy ? t.common.loading : t.common.submit}
           </Button>

@@ -112,18 +112,18 @@ export default async function HomePage() {
                 </div>
                 <div className="rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3">
                   <div className="text-[11px] font-medium text-subtle-foreground">
-                    {t.marra.categories.SPORTS}
+                    {t.marra.orgTypesPlural.CORPORATE}
                   </div>
                   <div className="tabular-nums-mono mt-1 text-xl font-extrabold text-foreground">
-                    {data.sportsDisciplinesCount}
+                    {data.totalCorporateCount}
                   </div>
                 </div>
                 <div className="rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3">
                   <div className="text-[11px] font-medium text-subtle-foreground">
-                    {t.marra.categories.ACADEMICS}
+                    {t.nav.tournaments}
                   </div>
                   <div className="tabular-nums-mono mt-1 text-xl font-extrabold text-foreground">
-                    {data.academicsDisciplinesCount}
+                    {data.totalTournamentsCount}
                   </div>
                 </div>
               </div>

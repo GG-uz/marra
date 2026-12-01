@@ -20,7 +20,7 @@ export async function GET() {
       typeof (error as { code?: unknown })?.code === "string"
         ? (error as { code: string }).code
         : "DB_UNAVAILABLE";
-    console.error("[BSL Health Check Failed]", { code });
+    console.error("[MARRA Health Check Failed]", { code });
     return NextResponse.json(
       { status: "degraded", db: "unavailable", timestamp },
       { status: 503, headers: { "Cache-Control": "no-store" } }

@@ -10,14 +10,14 @@ import {
 } from "@/lib/domain/overall-ranking-engine";
 
 describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
-  it("enforces exact discipline activity thresholds for SPORTS (>=5) and ACADEMICS (ceil(50%), min 1)", () => {
-    expect(getDisciplineActivityThreshold("SPORTS")).toBe(5);
+  it("enforces exact discipline activity thresholds for SPORTS (>=3) and ACADEMICS (ceil(50%), min 1)", () => {
+    expect(getDisciplineActivityThreshold("SPORTS")).toBe(3);
     expect(
       isDisciplineActiveForOverall({
         disciplineId: "football",
         category: "SPORTS",
         ratingM: 1300,
-        ratedEventsCount: 4,
+        ratedEventsCount: 2,
       })
     ).toBe(false);
     expect(
@@ -25,7 +25,7 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
         disciplineId: "football",
         category: "SPORTS",
         ratingM: 1300,
-        ratedEventsCount: 5,
+        ratedEventsCount: 3,
       })
     ).toBe(true);
 
@@ -68,8 +68,8 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
       disciplines: [
         { disciplineId: "football", category: "SPORTS", ratingM: 1300, ratedEventsCount: 6 },
         { disciplineId: "volleyball", category: "SPORTS", ratingM: 1100, ratedEventsCount: 5 },
-        // Inactive (< 5 rated events) — excluded from both quality and diversity
-        { disciplineId: "chess", category: "SPORTS", ratingM: 1800, ratedEventsCount: 4 },
+        // Inactive (< 3 rated events) — excluded from both quality and diversity
+        { disciplineId: "chess", category: "SPORTS", ratingM: 1800, ratedEventsCount: 2 },
       ],
       totalDisciplinesInCategory: 4,
       maxCategoryRatingInSeason: 1500,
@@ -204,6 +204,28 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
     expect(leaderboard[0]?.rank).toBe(1);
     expect(leaderboard[1]?.organizationId).toBe("uni-sports-only");
     expect(leaderboard[1]?.rank).toBe(2);
+  });
+
+  it("ranks corporate organizations on SPORTS only (no academics half)", () => {
+    const context = {
+      totalSportsDisciplinesInSeason: 1,
+      totalAcademicsDisciplinesInSeason: 2,
+      maxSportsRatingInSeason: 1200,
+      maxAcademicsRatingInSeason: 1000,
+    };
+    const disciplines = [
+      { disciplineId: "football", category: "SPORTS" as const, ratingM: 1200, ratedEventsCount: 3 },
+    ];
+    const university = computeOrganizationOverall(
+      { organizationId: "u", organizationName: "Uni", disciplines },
+      context
+    );
+    const bank = computeOrganizationOverall(
+      { organizationId: "b", organizationName: "Bank", disciplines, sportsOnly: true },
+      context
+    );
+    expect(bank.rawOverallScore).toBeCloseTo(university.sports.categoryScore);
+    expect(university.rawOverallScore).toBeCloseTo(university.sports.categoryScore / 2);
   });
 
   it("maps M-point boundaries cleanly across all 6 MARRA rank tiers", () => {

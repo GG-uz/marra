@@ -65,11 +65,11 @@ async function main() {
     after: { email, fullName, sessionsRevoked: true },
   });
 
-  console.info(`[BSL bootstrap-admin] SUPER_ADMIN ready: ${email}`);
+  console.info(`[MARRA bootstrap-admin] SUPER_ADMIN ready: ${email}`);
   await closeDb();
 }
 
 main().catch((err) => {
-  console.error("[BSL bootstrap-admin] Failed:", err);
+  console.error("[MARRA bootstrap-admin] Failed:", err);
   process.exit(1);
 });

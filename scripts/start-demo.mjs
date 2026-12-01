@@ -1,5 +1,5 @@
 /**
- * Isolated Local Demo Launcher for Bank Sports League (BSL).
+ * Isolated Local Demo Launcher for MARRA.
  *
  * Launches the app strictly against the isolated `.data/bsl-demo-pg` database with
  * `BSL_DEMO_MODE=true` so demo records never mix with dev or production databases.
@@ -43,8 +43,8 @@ const nextCli = path.join(cwd, "node_modules", "next", "dist", "bin", "next");
 // so all demo accounts (SUPER_ADMIN, ORGANIZER, BANK_MANAGER) are guaranteed valid.
 console.info(
   shouldReset || !fs.existsSync(demoPgDir)
-    ? "[BSL demo] Preparing isolated demo database (.data/bsl-demo-pg)..."
-    : "[BSL demo] Verifying isolated demo database & accounts (.data/bsl-demo-pg)..."
+    ? "[MARRA demo] Preparing isolated demo database (.data/bsl-demo-pg)..."
+    : "[MARRA demo] Verifying isolated demo database & accounts (.data/bsl-demo-pg)..."
 );
 const seedArgs = [tsxCli, "scripts/seed-demo.ts", ...(shouldReset ? ["--reset"] : [])];
 const res = spawnSync(process.execPath, seedArgs, {
@@ -59,14 +59,14 @@ if (res.status !== 0) {
 
 if (!isDev && !fs.existsSync(path.join(cwd, ".next", "BUILD_ID"))) {
   console.error(
-    "[BSL demo] Production build not found (.next/BUILD_ID). Run `npm run build` first, or use `npm run demo:dev`."
+    "[MARRA demo] Production build not found (.next/BUILD_ID). Run `npm run build` first, or use `npm run demo:dev`."
   );
   process.exit(1);
 }
 
 console.info("");
 console.info("======================================================================");
-console.info(`  Bank Sports League (BSL) — Isolated Local Demo`);
+console.info(`  MARRA — Isolated Local Demo`);
 console.info(`  URL:           http://${host}:${port}`);
 console.info(`  Database:      ${demoPgRel} (isolated, non-production)`);
 console.info(`  Mail Sink:     .data/demo-mail-sink (local reset/invite emails; external SMTP disabled)`);

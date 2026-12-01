@@ -1,4 +1,4 @@
--- Bank Sports League (BSL) — Least-Privilege PostgreSQL Role Provisioning
+-- MARRA — Least-Privilege PostgreSQL Role Provisioning
 --
 -- Usage (run ONCE as PostgreSQL bootstrap superuser on your Uzbekistan PostgreSQL 16+ instance):
 --   psql "$POSTGRES_ADMIN_URL" \

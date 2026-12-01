@@ -143,7 +143,7 @@ function warnRedisFallback(reason: string): void {
   const now = Date.now();
   if (now - lastRedisFallbackWarnAt < 60_000) return;
   lastRedisFallbackWarnAt = now;
-  console.warn("[BSL RateLimit] Redis REST degraded, falling back to local memory store:", {
+  console.warn("[MARRA RateLimit] Redis REST degraded, falling back to local memory store:", {
     reason,
   });
 }
@@ -286,7 +286,7 @@ export function getRateLimitStore(
   ) {
     warnedServerlessMemory = true;
     console.warn(
-      "[BSL RateLimit] Running in-memory rate limiter on serverless runtime; set BSL_RATE_LIMIT_BACKEND=redis with REDIS_REST_URL/REDIS_REST_TOKEN for cross-isolate enforcement."
+      "[MARRA RateLimit] Running in-memory rate limiter on serverless runtime; set BSL_RATE_LIMIT_BACKEND=redis with REDIS_REST_URL/REDIS_REST_TOKEN for cross-isolate enforcement."
     );
   }
 

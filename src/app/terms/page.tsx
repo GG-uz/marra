@@ -5,7 +5,7 @@ import { getServerI18n } from "@/i18n/server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Пользовательское соглашение — MARRA",
+  title: "Пользовательское соглашение",
   description: "Условия использования платформы MARRA, правила честной игры и ограничения ответственности.",
 };
 

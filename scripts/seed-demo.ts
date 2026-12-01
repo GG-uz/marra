@@ -409,7 +409,7 @@ async function main() {
   const seasonId = (
     await query<{ id: string }>(
       `INSERT INTO seasons (name, slug, year, starts_at, ends_at, is_active)
-       VALUES ('Сезон 2026 (Университетская лига MARRA)', 'marra-demo-season-2026', 2026, '2026-03-01T00:00:00Z', '2026-12-20T23:59:59Z', TRUE)
+       VALUES ('Сезон MARRA 2026', 'marra-demo-season-2026', 2026, '2026-03-01T00:00:00Z', '2026-12-20T23:59:59Z', TRUE)
        RETURNING id`
     )
   ).rows[0]!.id;
@@ -939,6 +939,195 @@ async function main() {
     [autumnId, footballId, seasonId, autumnGroupId, t0!.teamId, t4!.teamId, venueA, t1!.teamId, venueB]
   );
 
+  // 6b. CORPORATE division demo: fictional banks & companies (clearly marked "Демо",
+  // no real brands or logos) + a corporate football league with rated, confirmed matches.
+  const DEMO_CORPORATES: {
+    name: string;
+    shortName: string;
+    slug: string;
+    kind: "BANK" | "COMPANY";
+    email: string;
+    managerName: string;
+    teamName: string;
+    shortCode: string;
+    color: string;
+  }[] = [
+    {
+      name: "Демо Банк «Восток»",
+      shortName: "Vostok Demo",
+      slug: "demo-bank-vostok",
+      kind: "BANK",
+      email: "manager.vostok@marra-demo.example",
+      managerName: "Азиз Каримов (Демо)",
+      teamName: "Vostok Bank FC",
+      shortCode: "VBK",
+      color: "#1D4ED8",
+    },
+    {
+      name: "Демо Банк «Самарканд Финанс»",
+      shortName: "SamFin Demo",
+      slug: "demo-bank-samfin",
+      kind: "BANK",
+      email: "manager.samfin@marra-demo.example",
+      managerName: "Нодира Юсупова (Демо)",
+      teamName: "SamFin FC",
+      shortCode: "SFN",
+      color: "#047857",
+    },
+    {
+      name: "Демо Food Group",
+      shortName: "Food Demo",
+      slug: "demo-food-group",
+      kind: "COMPANY",
+      email: "manager.food@marra-demo.example",
+      managerName: "Бекзод Алиев (Демо)",
+      teamName: "Food Group United",
+      shortCode: "FGU",
+      color: "#B45309",
+    },
+    {
+      name: "Демо Tech Company",
+      shortName: "Tech Demo",
+      slug: "demo-tech-company",
+      kind: "COMPANY",
+      email: "manager.tech@marra-demo.example",
+      managerName: "Шахзод Тошматов (Демо)",
+      teamName: "Tech Company FC",
+      shortCode: "TCF",
+      color: "#7C3AED",
+    },
+  ];
+  const DEMO_POSITIONS = ["GOALKEEPER", "DEFENDER", "DEFENDER", "MIDFIELDER", "MIDFIELDER", "FORWARD"] as const;
+
+  const corpOrgs: { orgId: string; teamId: string; managerId: string; playerIds: string[] }[] = [];
+  for (const c of DEMO_CORPORATES) {
+    const orgId = (
+      await query<{ id: string }>(
+        `INSERT INTO organizations (
+           name, short_name, slug, type, corporate_kind, city,
+           description_ru, description_uz, status, verified_at, verified_by
+         )
+         VALUES ($1, $2, $3, 'CORPORATE', $4, 'Ташкент', $5, $6, 'VERIFIED', NOW(), $7)
+         RETURNING id`,
+        [
+          c.name,
+          c.shortName,
+          c.slug,
+          c.kind,
+          "Вымышленная организация для демонстрации корпоративного дивизиона MARRA.",
+          "MARRA korporativ divizionini namoyiş qiliş uçun öylab topilgan taşkilot.",
+          adminId,
+        ]
+      )
+    ).rows[0]!.id;
+    const managerId = (
+      await query<{ id: string }>(
+        `INSERT INTO users (email, password_hash, full_name, job_title, role_id, organization_id, is_active, email_verified_at)
+         VALUES ($1, $2, $3, 'HR / корпоративная культура', $4, $5, TRUE, NOW())
+         RETURNING id`,
+        [c.email, demoPassHash, c.managerName, roleMap.get("ORG_MANAGER"), orgId]
+      )
+    ).rows[0]!.id;
+    const teamId = (
+      await query<{ id: string }>(
+        `INSERT INTO teams (organization_id, discipline_id, name, short_code, primary_color, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id`,
+        [orgId, footballId, c.teamName, c.shortCode, c.color, managerId]
+      )
+    ).rows[0]!.id;
+    const playerIds: string[] = [];
+    for (let i = 0; i < DEMO_POSITIONS.length; i += 1) {
+      const pid = (
+        await query<{ id: string }>(
+          `INSERT INTO players (organization_id, primary_team_id, full_name, position, jersey_number, birth_year)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           RETURNING id`,
+          [orgId, teamId, `Сотрудник ${c.shortCode}-${i + 1} (Демо)`, DEMO_POSITIONS[i], i + 1, 1990 + i]
+        )
+      ).rows[0]!.id;
+      playerIds.push(pid);
+      await query(
+        `INSERT INTO team_rosters (team_id, player_id, tournament_id, jersey_number, position, status)
+         VALUES ($1, $2, NULL, $3, $4, 'ACTIVE')`,
+        [teamId, pid, i + 1, DEMO_POSITIONS[i]]
+      );
+    }
+    corpOrgs.push({ orgId, teamId, managerId, playerIds });
+  }
+
+  const corpLeagueId = (
+    await query<{ id: string }>(
+      `INSERT INTO tournaments (
+         season_id, discipline_id, organizer_id, name, slug,
+         description_ru, description_uz, rules_ru, rules_uz,
+         format, status, scoring_mode, tier, is_rated, division,
+         max_teams, min_roster_size, max_roster_size,
+         ranking_policy_json, starts_at, ends_at
+       )
+       VALUES (
+         $1, $2, $3,
+         'MARRA Corporate Football League 2026 (Демо)', 'marra-corporate-football-league-2026',
+         'Демонстрационная корпоративная лига: команды банков и компаний играют по круговой системе, рейтинг считается отдельно от университетов.',
+         'Namoyiş korporativ ligasi: banklar va kompaniyalar jamoalari aylanma tizimda öynaydi, reyting universitetlardan alohida hisoblanadi.',
+         'Круговая система, 3 очка за победу. Рейтинговые матчи MARRA Elo только внутри корпоративного дивизиона.',
+         'Aylanma tizim, ğalaba uçun 3 oçko. MARRA Elo reytingi faqat korporativ divizion içida.',
+         'LEAGUE', 'ACTIVE', 'ELO', 'CITY', TRUE, 'CORPORATE',
+         8, 5, 18,
+         $4::jsonb, '2026-10-01T13:00:00Z', '2026-12-20T17:00:00Z'
+       )
+       RETURNING id`,
+      [seasonId, footballId, organizerId, JSON.stringify(getTierRankingPolicy("CITY"))]
+    )
+  ).rows[0]!.id;
+
+  for (const org of corpOrgs) {
+    await query(
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, submitted_by, status, reviewed_by, reviewed_at)
+       VALUES ($1, $2, $3, $4, 'APPROVED', $5, NOW())`,
+      [corpLeagueId, org.teamId, org.orgId, org.managerId, organizerId]
+    );
+    for (const pid of org.playerIds) {
+      await query(
+        `INSERT INTO team_rosters (team_id, player_id, tournament_id, status)
+         VALUES ($1, $2, $3, 'ACTIVE')`,
+        [org.teamId, pid, corpLeagueId]
+      );
+    }
+  }
+
+  const [c0, c1, c2, c3] = corpOrgs;
+  const corpFixtures: [string, string, number | null, number | null, string][] = [
+    [c0!.teamId, c1!.teamId, 2, 1, "2026-10-05T13:00:00Z"],
+    [c2!.teamId, c3!.teamId, 0, 0, "2026-10-05T15:00:00Z"],
+    [c0!.teamId, c2!.teamId, 1, 3, "2026-10-19T13:00:00Z"],
+    [c1!.teamId, c3!.teamId, 2, 2, "2026-10-19T15:00:00Z"],
+    [c0!.teamId, c3!.teamId, 1, 0, "2026-11-02T13:00:00Z"],
+    [c1!.teamId, c2!.teamId, 0, 2, "2026-11-02T15:00:00Z"],
+    // Second round: upcoming fixtures
+    [c1!.teamId, c0!.teamId, null, null, "2026-12-07T13:00:00Z"],
+    [c3!.teamId, c2!.teamId, null, null, "2026-12-07T15:00:00Z"],
+  ];
+  let corpMatchNumber = 1;
+  for (const [home, away, hs, as, dt] of corpFixtures) {
+    const mid = (
+      await query<{ id: string }>(
+        `INSERT INTO matches (
+           tournament_id, discipline_id, season_id,
+           stage, match_type, is_rated, round_name, match_number,
+           home_team_id, away_team_id, venue_id, scheduled_at, status
+         )
+         VALUES ($1, $2, $3, 'GROUP', 'CHAMPIONSHIP', TRUE, $4, $5, $6, $7, $8, $9, 'SCHEDULED')
+         RETURNING id`,
+        [corpLeagueId, footballId, seasonId, `Тур ${Math.ceil(corpMatchNumber / 2)}`, corpMatchNumber, home, away, venueA, dt]
+      )
+    ).rows[0]!.id;
+    if (hs !== null && as !== null) {
+      await confirmMatchResultTx({ matchId: mid, homeScore: hs, awayScore: as, actor: organizerActor });
+    }
+    corpMatchNumber += 1;
+  }
+
   // 7. Pending Organization Verification Application + Active Invitation for /admin demo
   await query(
     `INSERT INTO organization_applications (
@@ -964,6 +1153,8 @@ async function main() {
   console.info("======================================================================");
   console.info(`[MARRA demo:seed] Isolated university demo dataset ready at: ${demoPgDir}`);
   console.info("  Organizations: 8 Uzbekistan Universities (TEAM, WIUT, INHA, TUIT, MDIS, Webster, TDIU, NUUz)");
+  console.info("                 + 4 fictional corporates (2 demo banks, 2 demo companies) in a corporate football league");
+  console.info("  CORP MANAGER:  manager.vostok@marra-demo.example / BslDemo2026! (Демо Банк «Восток»)");
   console.info("  Disciplines:   Football, Volleyball, Chess (SPORTS) + Mathematics, IT/Algorithms (ACADEMICS)");
   console.info("  SUPER_ADMIN:   admin@marra-demo.example         / BslDemo2026!");
   console.info("  ORGANIZER:     organizer@marra-demo.example     / BslDemo2026!");

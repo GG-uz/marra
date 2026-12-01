@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Bank Sports League (BSL) — Multi-Stage Production Container
+# MARRA — Multi-Stage Production Container
 #
 # Targets:
 #   runner (default): Minimal non-root Next.js standalone production server

@@ -19,11 +19,20 @@ export async function GET(
     // after organization suspension/rejection or logo replacement).
     const canonicalPath = `/api/uploads/banks/${filename}`;
     const verifiedOwner = await withTenantTransaction(null, async (tx) => {
+      // Also serve images actively bound to a tournament sponsor or a match photo.
       const res = await tx.query<{ id: string }>(
         `SELECT id
          FROM organizations
          WHERE status = 'VERIFIED'
            AND (logo_url = $1 OR logo_url LIKE $2 ESCAPE '\\')
+         UNION ALL
+         SELECT id
+         FROM tournaments
+         WHERE sponsor_logo_url = $1 OR sponsor_logo_url LIKE $2 ESCAPE '\\'
+         UNION ALL
+         SELECT id
+         FROM match_photos
+         WHERE image_url = $1 OR image_url LIKE $2 ESCAPE '\\'
          LIMIT 1`,
         [canonicalPath, `%/${filename}`]
       );

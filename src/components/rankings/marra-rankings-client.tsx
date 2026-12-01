@@ -181,8 +181,11 @@ export function MarraRankingsClient({
   function handleOrgTypeChange(nextOrgType: MarraOrgTypeFilter) {
     if (nextOrgType === orgType) return;
     setOrgType(nextOrgType);
+    // Corporates have no academics ranking: fall back to overall.
+    const nextMode = nextOrgType === "CORPORATE" && mode === "academics" ? "overall" : mode;
+    if (nextMode !== mode) setMode(nextMode);
     void fetchRankings({
-      mode,
+      mode: nextMode,
       orgType: nextOrgType,
       seasonId,
       disciplineSlug,
@@ -210,6 +213,9 @@ export function MarraRankingsClient({
   }
 
   const isDisciplineMode = data.mode === "discipline";
+  // Corporate organizations (banks, companies) are ranked on sports only: no academics half.
+  const isCorporateView = data.orgType === "CORPORATE";
+  const showAcademicsColumn = data.mode === "overall" && !isCorporateView;
   const overallRows = isDisciplineMode
     ? []
     : (data.rankings as MarraOverallRankingEntry[]);
@@ -225,8 +231,10 @@ export function MarraRankingsClient({
           academicsDisciplines.length)
         : (data.context?.totalSportsDisciplinesInSeason ??
             sportsDisciplines.length) +
-          (data.context?.totalAcademicsDisciplinesInSeason ??
-            academicsDisciplines.length);
+          (isCorporateView
+            ? 0
+            : (data.context?.totalAcademicsDisciplinesInSeason ??
+              academicsDisciplines.length));
 
   const emptyConfig = t.marra.divisionEmpty[orgType];
   const emptyCtaHref =
@@ -259,7 +267,7 @@ export function MarraRankingsClient({
             aria-label={t.marra.rankings.title}
             className="grid grid-cols-2 gap-1.5 rounded-[var(--radius-md)] border border-border bg-background p-1 sm:inline-flex sm:flex-wrap"
           >
-            {MODE_ORDER.map((m) => {
+            {MODE_ORDER.filter((m) => !(isCorporateView && m === "academics")).map((m) => {
               const active = mode === m;
               return (
                 <button
@@ -741,9 +749,11 @@ export function MarraRankingsClient({
                         <DataTh align="right">
                           {t.marra.rankings.cols.sportsScore}
                         </DataTh>
-                        <DataTh align="right">
-                          {t.marra.rankings.cols.academicsScore}
-                        </DataTh>
+                        {showAcademicsColumn ? (
+                          <DataTh align="right">
+                            {t.marra.rankings.cols.academicsScore}
+                          </DataTh>
+                        ) : null}
                       </>
                     ) : null}
                     <DataTh align="right">
@@ -767,7 +777,9 @@ export function MarraRankingsClient({
                         ? row.activeSportsCount
                         : data.mode === "academics"
                           ? row.activeAcademicsCount
-                          : row.activeDisciplinesCount;
+                          : isCorporateView
+                            ? row.activeSportsCount
+                            : row.activeDisciplinesCount;
                     const isLeader = row.rank === 1 && primaryScore > 0;
 
                     return (
@@ -853,7 +865,9 @@ export function MarraRankingsClient({
                                   ? t.marra.inactiveHints.sportsZero
                                   : data.mode === "academics"
                                     ? t.marra.inactiveHints.academicsZero
-                                    : `${t.marra.inactiveHints.sportsNeedShort} / ${t.marra.inactiveHints.academicsNeedShort}`}
+                                    : isCorporateView
+                                      ? t.marra.inactiveHints.sportsNeedShort
+                                      : `${t.marra.inactiveHints.sportsNeedShort} / ${t.marra.inactiveHints.academicsNeedShort}`}
                               </span>
                             </div>
                           )}
@@ -877,22 +891,24 @@ export function MarraRankingsClient({
                                 </div>
                               )}
                             </DataTd>
-                            <DataTd align="right">
-                              {row.activeAcademicsCount > 0 ? (
-                                <span className="tabular-nums-mono text-sm font-semibold text-foreground">
-                                  {row.academicsScore} M
-                                </span>
-                              ) : (
-                                <div className="flex flex-col items-end">
-                                  <span className="tabular-nums-mono text-sm text-subtle-foreground">
-                                    0 M
+                            {showAcademicsColumn ? (
+                              <DataTd align="right">
+                                {row.activeAcademicsCount > 0 ? (
+                                  <span className="tabular-nums-mono text-sm font-semibold text-foreground">
+                                    {row.academicsScore} M
                                   </span>
-                                  <span className="text-[11px] text-subtle-foreground/85">
-                                    {t.marra.inactiveHints.academicsZero}
-                                  </span>
-                                </div>
-                              )}
-                            </DataTd>
+                                ) : (
+                                  <div className="flex flex-col items-end">
+                                    <span className="tabular-nums-mono text-sm text-subtle-foreground">
+                                      0 M
+                                    </span>
+                                    <span className="text-[11px] text-subtle-foreground/85">
+                                      {t.marra.inactiveHints.academicsZero}
+                                    </span>
+                                  </div>
+                                )}
+                              </DataTd>
+                            ) : null}
                           </>
                         ) : null}
 
@@ -982,21 +998,23 @@ export function MarraRankingsClient({
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-subtle-foreground">
-                        {t.marra.rankings.cols.academicsScore}
-                      </span>
-                      {row.activeAcademicsCount > 0 ? (
-                        <span className="tabular-nums-mono font-bold text-foreground">
-                          {row.academicsScore} M ({row.activeAcademicsCount}{" "}
-                          {t.marra.rankings.activeDisciplinesShort})
+                    {isCorporateView ? null : (
+                      <div className="flex flex-col">
+                        <span className="text-subtle-foreground">
+                          {t.marra.rankings.cols.academicsScore}
                         </span>
-                      ) : (
-                        <span className="text-[11px] text-subtle-foreground">
-                          {t.marra.inactiveHints.academicsZero}
-                        </span>
-                      )}
-                    </div>
+                        {row.activeAcademicsCount > 0 ? (
+                          <span className="tabular-nums-mono font-bold text-foreground">
+                            {row.academicsScore} M ({row.activeAcademicsCount}{" "}
+                            {t.marra.rankings.activeDisciplinesShort})
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-subtle-foreground">
+                            {t.marra.inactiveHints.academicsZero}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </Link>
               );

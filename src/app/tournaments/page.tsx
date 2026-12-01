@@ -294,6 +294,7 @@ export default async function TournamentsPage({
                     scoringMode={trn.scoringMode}
                     tier={trn.tier}
                     isRated={trn.isRated}
+          division={trn.division}
                     t={t}
                     size="xs"
                   />

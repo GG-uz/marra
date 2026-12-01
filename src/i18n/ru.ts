@@ -88,7 +88,7 @@ export const ru = {
   },
   demoBanner: {
     label: "Демонстрационная среда MARRA",
-    note: "Изолированный локальный стенд с демо-университетами, спортивными матчами и академическими олимпиадами (не рабочие данные).",
+    note: "Изолированный локальный стенд с демо-университетами, демо-банками и компаниями, матчами и олимпиадами (не рабочие данные).",
   },
   roles: {
     SUPER_ADMIN: "Суперадминистратор",
@@ -578,6 +578,7 @@ export const ru = {
     ],
     bankSection: "Сведения об организации",
     organizationTypeLabel: "Тип организации",
+    corporateKindLabel: "Кто вы?",
     organizationTypeHint:
       "Определяет дивизион вашей организации в рейтинге и турнирах MARRA.",
     bankName: "Официальное название организации",
@@ -860,6 +861,37 @@ export const ru = {
       SCHOOL: "Школы",
       ALL: "Все организации",
     },
+    divisionNames: {
+      UNIVERSITY: "Дивизион университетов",
+      CORPORATE: "Дивизион компаний и банков",
+      OPEN: "Открытый турнир",
+    },
+    sponsor: {
+      supportedBy: "При поддержке",
+      editTitle: "Спонсор турнира",
+      nameLabel: "Название спонсора",
+      urlLabel: "Сайт спонсора (https://)",
+      logoLabel: "Логотип (PNG, JPG или WebP, до 1 МБ)",
+      save: "Сохранить спонсора",
+      remove: "Убрать спонсора",
+      onlyReal:
+        "Указывайте только реального спонсора с договором — сайт показывает его публично.",
+      saved: "Спонсор сохранён",
+      removed: "Спонсор убран",
+    },
+    matchPhotos: {
+      title: "Фото матча",
+      add: "Добавить фото",
+      hint: "До 3 фото, PNG, JPG или WebP до 1 МБ.",
+      remove: "Удалить",
+      limitReached: "Уже 3 фото — удалите одно, чтобы добавить новое.",
+      alt: "Фото с матча",
+      uploaded: "Фото добавлено",
+    },
+    corporateKinds: {
+      BANK: "Банк",
+      COMPANY: "Компания",
+    },
     rankTiers: {
       Bronze: "Bronze",
       Silver: "Silver",
@@ -968,7 +1000,7 @@ export const ru = {
     rankings: {
       title: "Рейтинг MARRA",
       subtitle:
-        "Официальный сезонный M-рейтинг университетов и организаций: 50% Спорт (Elo) + 50% Академия (олимпиады).",
+        "Официальный сезонный M-рейтинг: у университетов 50% Спорт (Elo) + 50% Академия (олимпиады), у компаний и банков — 100% Спорт (Elo).",
       modes: {
         overall: "Общий (Overall)",
         sports: "Спорт",
@@ -1032,6 +1064,7 @@ export const ru = {
       unranked: "Вне рейтинга",
       overallCardLabel: "Общий рейтинг (Overall)",
       sportsCardLabel: "Спорт (50% веса)",
+      sportsCardLabelCorporate: "Спорт (100% веса)",
       academicsCardLabel: "Академия (50% веса)",
       activeCountPrefix: "Активных дисциплин:",
       sportsDisciplinesHeading: "Спортивные дисциплины",
@@ -1149,6 +1182,9 @@ export const ru = {
         disciplineLabel: "Дисциплина",
         scoringModeLabel: "Модель рейтинга",
         tierLabel: "Уровень (Tier)",
+        divisionLabel: "Дивизион",
+        openUnratedNote:
+          "Открытый турнир — показательный: университеты и компании играют вместе, рейтинг не меняется.",
         tierPresetPrefix: "M-очки (1 / 2 / 3 / 4 / уч.):",
         isRatedLabel: "Учитывать в рейтинге MARRA",
         standaloneSectionTitle: "Внетурнирные матчи и принятые вызовы",

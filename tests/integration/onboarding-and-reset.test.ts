@@ -325,7 +325,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
     };
     expect(corpJson.organizationType).toBe("CORPORATE");
 
-    // Register & approve SCHOOL organization
+    // SCHOOL division is "coming soon": a direct API submission must be rejected server-side
     const schoolReq = new Request("http://localhost:3000/api/bank-applications", {
       method: "POST",
       headers: {
@@ -346,50 +346,40 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
       }),
     });
     const schoolRes = await submitOrgApplicationRoute(schoolReq);
-    expect(schoolRes.status).toBe(201);
-    const schoolJson = (await schoolRes.json()) as {
-      id: string;
-      status: string;
-      organizationType: string;
-    };
-    expect(schoolJson.organizationType).toBe("SCHOOL");
+    expect(schoolRes.status).toBe(400);
+    const schoolRows = await query<{ id: string }>(
+      "SELECT id FROM organization_applications WHERE organization_type = 'SCHOOL'"
+    );
+    expect(schoolRows.rows).toHaveLength(0);
 
-    // Verify SUPER_ADMIN overview sees both requested organization_type values
+    // Verify SUPER_ADMIN overview sees the requested organization_type value
     const adminOverview = await getAdminOverviewData(superAdminActor);
     const corpApp = adminOverview.applications.find((a) => a.id === corpJson.id);
-    const schoolApp = adminOverview.applications.find((a) => a.id === schoolJson.id);
     expect(corpApp?.organization_type).toBe("CORPORATE");
-    expect(schoolApp?.organization_type).toBe("SCHOOL");
 
-    // Approve both applications and assert created organizations.type matches exactly
+    // Approve and assert created organizations.type matches exactly
     const corpApproved = await reviewBankApplicationTx({
       applicationId: corpJson.id,
       decision: "APPROVED",
       reviewNotes: "Verified corporate club",
       actor: superAdminActor,
     });
-    const schoolApproved = await reviewBankApplicationTx({
-      applicationId: schoolJson.id,
-      decision: "APPROVED",
-      reviewNotes: "Verified school",
-      actor: superAdminActor,
-    });
-
     expect(corpApproved.organizationType).toBe("CORPORATE");
-    expect(schoolApproved.organizationType).toBe("SCHOOL");
 
-    const orgRows = await query<{ id: string; type: string; status: string }>(
-      "SELECT id, type, status FROM organizations WHERE id = ANY($1::uuid[])",
-      [[corpApproved.bankId, schoolApproved.bankId]]
+    const orgRows = await query<{
+      id: string;
+      type: string;
+      status: string;
+      corporate_kind: string | null;
+    }>(
+      "SELECT id, type, status, corporate_kind FROM organizations WHERE id = $1",
+      [corpApproved.bankId]
     );
-    const orgById = new Map(orgRows.rows.map((r) => [r.id, r]));
-    expect(orgById.get(corpApproved.bankId!)).toMatchObject({
+    // No explicit kind submitted -> corporate organizations default to COMPANY
+    expect(orgRows.rows[0]).toMatchObject({
       type: "CORPORATE",
       status: "VERIFIED",
-    });
-    expect(orgById.get(schoolApproved.bankId!)).toMatchObject({
-      type: "SCHOOL",
-      status: "VERIFIED",
+      corporate_kind: "COMPANY",
     });
   });
 });

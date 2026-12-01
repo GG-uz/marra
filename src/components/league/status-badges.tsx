@@ -7,6 +7,7 @@ import type {
   EntryStatus,
   MatchStatus,
   ScoringMode,
+  TournamentDivision,
   TournamentStatus,
   TournamentTier,
 } from "@/types/domain";
@@ -81,6 +82,7 @@ export function TournamentMarraBadges({
   scoringMode,
   tier,
   isRated,
+  division,
   t,
   size = "sm",
   className,
@@ -89,6 +91,7 @@ export function TournamentMarraBadges({
   scoringMode: ScoringMode;
   tier: TournamentTier;
   isRated: boolean;
+  division?: TournamentDivision;
   t: Dictionary;
   size?: "xs" | "sm";
   className?: string;
@@ -104,6 +107,11 @@ export function TournamentMarraBadges({
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
+      {division ? (
+        <Badge variant={division === "OPEN" ? "warning" : "info"} className={pillSize}>
+          {t.marra.divisionNames[division]}
+        </Badge>
+      ) : null}
       <Badge
         variant={category === "ACADEMICS" ? "info" : "neutral"}
         className={pillSize}

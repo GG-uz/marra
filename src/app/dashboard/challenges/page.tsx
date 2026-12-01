@@ -18,7 +18,7 @@ import { ChallengesPanel } from "@/components/dashboard/challenges-panel";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Вызовы на матчи — MARRA",
+  title: "Вызовы на матчи",
 };
 
 export default async function DashboardChallengesPage() {

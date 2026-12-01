@@ -31,7 +31,7 @@ async function signOut(page: Page) {
   }
 }
 
-test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
+test.describe("MARRA — Full Independent Audit E2E Suite", () => {
   test("1. Public routes render with 0 errors, RU/UZ switching, and zero overflow across 390/768/1280/1920px", async ({
     page,
   }) => {
@@ -272,7 +272,8 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
     expect(metaAudit.favStatus).toBe(200);
     expect(metaAudit.ogStatus).toBe(200);
 
-    // Verify ZERO visible old "Bank Sports League" or standalone "BSL" branding AND zero educational (school/university/student) claims on public MARRA surfaces
+    // Verify ZERO visible old "Bank Sports League" / "BSL" branding or old domains on public MARRA surfaces
+    // (universities, companies/banks and the "coming soon" school division are all part of MARRA)
     for (const checkRoute of ["/", "/for-organizations", "/tournaments", "/banks", "/rankings", "/login", "/register", "/forgot-password"]) {
       await page.goto(checkRoute);
       const visibleText = await page.evaluate(() => {
@@ -283,9 +284,7 @@ test.describe("Bank Sports League — Full Independent Audit E2E Suite", () => {
       });
       expect(visibleText.header).not.toMatch(/Bank Sports League|\bBSL\b/);
       expect(visibleText.footer).not.toMatch(/Bank Sports League|\bBSL\b/);
-      expect(visibleText.main).not.toMatch(
-        /университет|студенческ|школ|universitet|talabalar|maktab/i
-      );
+      expect(visibleText.main).not.toMatch(/Bank Sports League|\bBSL\b|mara\.uz|marrasport\.uz/);
       // Exclude seeded demo tournament/bank sample descriptions if any, check headings & chrome strictly
       const h1Text = await page.locator("h1").first().innerText();
       expect(h1Text).not.toMatch(/Bank Sports League|\bBSL\b/);

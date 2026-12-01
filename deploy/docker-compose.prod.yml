@@ -1,4 +1,4 @@
-# Bank Sports League (BSL) — Single-Server Production Pilot Stack (Uzbekistan VPS)
+# MARRA — Single-Server Production Pilot Stack (Uzbekistan VPS)
 #
 # Services:
 #   postgres : PostgreSQL 16 (SCRAM-SHA-256, 127.0.0.1 host-only port, persistent volume)
