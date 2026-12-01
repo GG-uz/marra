@@ -24,10 +24,18 @@ npm run build && npm run start
 npm run db:seed
 npm run dev
 ```
-Development seed accounts (`.example` synthetic emails only):
-- `SUPER_ADMIN`: `admin@bsl-dev.example` / `BslDemo2026!`
-- `ORGANIZER`: `organizer@bsl-dev.example` / `BslDemo2026!`
-- `BANK_MANAGER`: `manager.tcb@bsl-dev.example` / `BslDemo2026!`
+Development seed accounts (`.example` synthetic emails only): see `scripts/seed-dev.ts`
+(`admin@marra-dev.example`, `manager.team@marra-dev.example`, ...).
+
+### Isolated Demo + E2E
+```bash
+npm run demo:reset
+DEMO_PORT=3005 npm run demo:start   # in another terminal
+npm run test:e2e
+```
+Demo accounts (password `BslDemo2026!`): `admin@marra-demo.example`,
+`organizer@marra-demo.example`, `manager.team@marra-demo.example` (university),
+`manager.vostok@marra-demo.example` (demo bank).
 
 ## Verification Commands
 

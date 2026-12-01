@@ -70,10 +70,10 @@ console.info(`  MARRA — Isolated Local Demo`);
 console.info(`  URL:           http://${host}:${port}`);
 console.info(`  Database:      ${demoPgRel} (isolated, non-production)`);
 console.info(`  Mail Sink:     .data/demo-mail-sink (local reset/invite emails; external SMTP disabled)`);
-console.info(`  SUPER_ADMIN:   admin@bsl-demo.example       / BslDemo2026!`);
-console.info(`  ORGANIZER:     organizer@bsl-demo.example   / BslDemo2026!`);
-console.info(`  BANK_MANAGER:  manager.tcb@bsl-demo.example / BslDemo2026!`);
-console.info(`  BANK_MANAGER:  manager.nib@bsl-demo.example / BslDemo2026!`);
+console.info(`  SUPER_ADMIN:   admin@marra-demo.example           / BslDemo2026!`);
+console.info(`  ORGANIZER:     organizer@marra-demo.example       / BslDemo2026!`);
+console.info(`  ORG_MANAGER:   manager.team@marra-demo.example    / BslDemo2026! (university)`);
+console.info(`  ORG_MANAGER:   manager.vostok@marra-demo.example  / BslDemo2026! (demo bank)`);
 console.info("======================================================================");
 console.info("");
 
