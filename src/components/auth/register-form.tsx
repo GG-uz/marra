@@ -18,6 +18,7 @@ import {
   LegalConsentCheckbox,
   getLegalConsentError,
 } from "@/components/auth/legal-consent-checkbox";
+import { localizeApiError } from "@/lib/api-error";
 
 const ORG_TYPE_OPTIONS: {
   value: OrganizationType;
@@ -90,7 +91,7 @@ export function RegisterForm({
         ) {
           setError(t.auth.duplicatePendingApp);
         } else {
-          setError(data.error || t.common.actionFailed);
+          setError(localizeApiError(data, t, t.common.actionFailed));
         }
         return;
       }

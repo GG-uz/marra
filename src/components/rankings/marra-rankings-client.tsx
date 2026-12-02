@@ -41,6 +41,7 @@ import {
   OrgTypeBadge,
   RankTierBadge,
 } from "@/components/league/rank-tier-badge";
+import { localizeApiError } from "@/lib/api-error";
 
 const TIER_THRESHOLDS: { tier: MarraRankTier; range: string }[] = [
   { tier: "Bronze", range: "< 1050 M" },
@@ -143,22 +144,22 @@ export function MarraRankingsClient({
           const errJson = (await resp.json().catch(() => ({}))) as {
             error?: string;
           };
-          throw new Error(errJson.error || t.common.actionFailed);
+          setErrorMsg(localizeApiError(errJson, t));
+          return;
         }
         const json = (await resp.json()) as MarraRankingsResponse;
         setData(json);
       } catch (err) {
         if ((err as { name?: string })?.name === "AbortError") return;
-        setErrorMsg(
-          err instanceof Error ? err.message : t.common.networkError
-        );
+        // fetch() failures carry English browser messages: always show the localized text.
+        setErrorMsg(t.common.networkError);
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
         }
       }
     },
-    [t.common.actionFailed, t.common.networkError]
+    [t]
   );
 
   function handleModeChange(nextMode: MarraRankingsMode) {

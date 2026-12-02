@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
+import { localizeApiError } from "@/lib/api-error";
 
 export function ResetPasswordForm({
   token,
@@ -49,7 +50,7 @@ export function ResetPasswordForm({
               ? t.auth.resetTokenUsed
               : res.status === 410
                 ? t.auth.resetTokenExpired
-                : data.error || t.auth.resetTokenInvalid
+                : localizeApiError(data, t, t.auth.resetTokenInvalid)
         );
         return;
       }

@@ -17,6 +17,7 @@ import {
   DataTd,
   DataTh,
 } from "@/components/ui/table";
+import { localizeApiError } from "@/lib/api-error";
 
 interface EntryRow {
   id: string;
@@ -121,7 +122,7 @@ export function ApplicationsPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setNotice(t.dashboard.entrySubmitted);
@@ -145,7 +146,7 @@ export function ApplicationsPanel({
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setWithdrawTarget(null);

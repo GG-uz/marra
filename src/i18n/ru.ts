@@ -1,3 +1,5 @@
+import { buildApiErrorDictionary } from "./api-errors";
+
 export const ru = {
   brand: {
     name: "MARRA",
@@ -1240,6 +1242,7 @@ export const ru = {
       },
     },
   },
+  apiErrors: buildApiErrorDictionary("ru"),
 };
 
 export type Dictionary = typeof ru;

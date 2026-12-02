@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { ToastBanner } from "@/components/ui/toast";
+import { localizeApiError } from "@/lib/api-error";
 
 const MAX_PHOTOS = 3;
 
@@ -37,7 +38,7 @@ export function MatchPhotos({
       const res = await fetch(`/api/matches/${matchId}/photos`, { method: "POST", body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ kind: "error", text: data.error || t.common.actionFailed });
+        setMessage({ kind: "error", text: localizeApiError(data, t, t.common.actionFailed) });
         return;
       }
       setMessage({ kind: "success", text: t.marra.matchPhotos.uploaded });
@@ -58,7 +59,7 @@ export function MatchPhotos({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ kind: "error", text: data.error || t.common.actionFailed });
+        setMessage({ kind: "error", text: localizeApiError(data, t, t.common.actionFailed) });
         return;
       }
       router.refresh();

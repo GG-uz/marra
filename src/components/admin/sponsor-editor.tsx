@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
+import { localizeApiError } from "@/lib/api-error";
 
 /** SUPER_ADMIN-only editor for a tournament's real, contracted sponsor. */
 export function SponsorEditor({
@@ -44,7 +45,7 @@ export function SponsorEditor({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ kind: "error", text: data.error || t.common.actionFailed });
+        setMessage({ kind: "error", text: localizeApiError(data, t, t.common.actionFailed) });
         return;
       }
       setMessage({ kind: "success", text: t.marra.sponsor.saved });
@@ -66,7 +67,7 @@ export function SponsorEditor({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ kind: "error", text: data.error || t.common.actionFailed });
+        setMessage({ kind: "error", text: localizeApiError(data, t, t.common.actionFailed) });
         return;
       }
       setName("");

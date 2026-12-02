@@ -24,6 +24,7 @@ import {
   DataTd,
   DataTh,
 } from "@/components/ui/table";
+import { localizeApiError } from "@/lib/api-error";
 
 const POSITIONS = [
   "GOALKEEPER",
@@ -120,7 +121,7 @@ export function TeamsPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setTeamName("");
@@ -167,7 +168,7 @@ export function TeamsPanel({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(
-          data.details?.[0]?.message || data.error || t.common.actionFailed
+          localizeApiError(data, t, t.common.actionFailed)
         );
         return;
       }
@@ -223,7 +224,7 @@ export function TeamsPanel({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(
-          data.details?.[0]?.message || data.error || t.common.actionFailed
+          localizeApiError(data, t, t.common.actionFailed)
         );
         return;
       }
@@ -248,7 +249,7 @@ export function TeamsPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       if (editingPlayerId === archiveTarget.id) {

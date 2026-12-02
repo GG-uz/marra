@@ -27,6 +27,7 @@ import {
   DataTd,
   DataTh,
 } from "@/components/ui/table";
+import { localizeApiError } from "@/lib/api-error";
 
 type AdminTournamentAction = {
   type: "DELETE_DRAFT" | "CANCEL" | "ARCHIVE" | "RESTORE";
@@ -268,7 +269,7 @@ export function AdminConsole({
         setError(
           res.status === 409 && options?.conflictMessage
             ? options.conflictMessage
-            : data.error || t.common.actionFailed
+            : localizeApiError(data, t, t.common.actionFailed)
         );
         return false;
       }
@@ -1198,7 +1199,7 @@ export function AdminConsole({
               });
               const data = await res.json().catch(() => ({}));
               if (!res.ok) {
-                setError(data.error || t.common.actionFailed);
+                setError(localizeApiError(data, t, t.common.actionFailed));
                 return;
               }
               setNotice(t.admin.invitationCreated);

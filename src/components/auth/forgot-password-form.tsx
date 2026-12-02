@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
+import { localizeApiError } from "@/lib/api-error";
 
 export function ForgotPasswordForm({
   t,
@@ -49,7 +50,7 @@ export function ForgotPasswordForm({
         } else if (res.status >= 500) {
           setError(t.auth.serverError);
         } else {
-          setError(data.error || t.common.actionFailed);
+          setError(localizeApiError(data, t, t.common.actionFailed));
         }
         return;
       }

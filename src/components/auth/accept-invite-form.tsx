@@ -13,6 +13,7 @@ import {
   LegalConsentCheckbox,
   getLegalConsentError,
 } from "@/components/auth/legal-consent-checkbox";
+import { localizeApiError } from "@/lib/api-error";
 
 export function AcceptInviteForm({
   token,
@@ -70,7 +71,7 @@ export function AcceptInviteForm({
               ? t.auth.inviteTokenUsed
               : res.status === 410
                 ? t.auth.inviteTokenExpired
-                : data.error || t.auth.inviteTokenInvalid
+                : localizeApiError(data, t, t.auth.inviteTokenInvalid)
         );
         return;
       }

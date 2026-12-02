@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
+import { localizeApiError } from "@/lib/api-error";
 
 interface OwnTeamItem {
   id: string;
@@ -115,7 +116,7 @@ export function ChallengesPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setVenue("");
@@ -149,7 +150,7 @@ export function ChallengesPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setNotice(successMsg);

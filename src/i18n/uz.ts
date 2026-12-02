@@ -1,4 +1,5 @@
 import type { Dictionary } from "./ru";
+import { buildApiErrorDictionary } from "./api-errors";
 
 export const uz: Dictionary = {
   brand: {
@@ -1244,4 +1245,5 @@ export const uz: Dictionary = {
       },
     },
   },
+  apiErrors: buildApiErrorDictionary("uz"),
 };

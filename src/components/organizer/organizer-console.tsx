@@ -61,6 +61,7 @@ import {
   DataTd,
   DataTh,
 } from "@/components/ui/table";
+import { localizeApiError } from "@/lib/api-error";
 
 interface SelectedTournamentPayload {
   tournament: TournamentListItem;
@@ -265,7 +266,7 @@ export function OrganizerConsole({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return null;
       }
       if (successText) setNotice(successText);

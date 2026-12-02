@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { BankEmblem } from "@/components/league/bank-emblem";
+import { localizeApiError } from "@/lib/api-error";
 
 export function BankProfilePanel({
   bank,
@@ -57,7 +58,7 @@ export function BankProfilePanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setMessage(t.dashboard.bankProfileSaved);
@@ -82,7 +83,7 @@ export function BankProfilePanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || t.common.actionFailed);
+        setError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setMessage(t.dashboard.logoUploaded);

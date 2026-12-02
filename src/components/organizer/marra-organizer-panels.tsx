@@ -24,6 +24,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { MatchStatusBadge } from "@/components/league/status-badges";
+import { localizeApiError } from "@/lib/api-error";
 
 export interface MatchConfirmFeedback {
   ratingStatus: string;
@@ -177,7 +178,7 @@ export function StandaloneMatchesPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onError(data.error || t.common.actionFailed);
+        onError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       setScheduledLocal("");
@@ -207,7 +208,7 @@ export function StandaloneMatchesPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onError(data.error || t.common.actionFailed);
+        onError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       const fb = buildMatchConfirmFeedback(
@@ -589,7 +590,7 @@ export function AcademicPlacementsPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        onError(data.error || t.common.actionFailed);
+        onError(localizeApiError(data, t, t.common.actionFailed));
         return;
       }
       onSuccess(oText.placementsSubmittedNotice);
