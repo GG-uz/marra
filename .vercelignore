@@ -1,0 +1,23 @@
+# Never upload local secrets, databases, build output or tooling to Vercel CLI deploys
+.env
+.env*
+!.env.example
+deploy/.env.*
+/.data/
+/public/uploads/
+/node_modules/
+/.next/
+/out/
+/coverage/
+/playwright-report/
+/test-results/
+/.agents/
+/.claude/
+/.opencode/
+/.21st/
+*.pem
+*.key
+*.log
+*.dump
+*.bak
+repomix-output.txt
