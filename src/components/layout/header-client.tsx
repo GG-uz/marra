@@ -15,9 +15,12 @@ import {
   ClipboardList,
   Layers,
   User as UserIcon,
+  Sun,
+  Moon,
 } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import { LOCALE_COOKIE_NAME } from "@/i18n/config";
+import { THEME_COOKIE_NAME, type Theme } from "@/lib/theme";
 import type { Dictionary } from "@/i18n/ru";
 import type { SessionUser } from "@/types/domain";
 import { cn } from "@/lib/utils";
@@ -29,10 +32,12 @@ export function HeaderClient({
   locale,
   t,
   user,
+  theme,
 }: {
   locale: Locale;
   t: Dictionary;
   user: SessionUser | null;
+  theme: Theme;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -156,6 +161,25 @@ export function HeaderClient({
     });
   }
 
+  function toggleTheme() {
+    const nextTheme: Theme = theme === "dark" ? "light" : "dark";
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${THEME_COOKIE_NAME}=${nextTheme}; Path=/; Max-Age=${
+      60 * 60 * 24 * 365
+    }; SameSite=Lax${secure}`;
+    // Swap tokens instantly; the refresh then re-renders theme-specific logo assets.
+    const root = document.documentElement;
+    root.dataset.theme = nextTheme;
+    root.style.colorScheme = nextTheme;
+    startTransition(() => {
+      router.refresh();
+    });
+  }
+
+  const themeToggleLabel =
+    theme === "dark" ? t.nav.themeToLight : t.nav.themeToDark;
+  const ThemeIcon = theme === "dark" ? Sun : Moon;
+
   const isLoginActive = pathname === "/login";
 
   return (
@@ -170,7 +194,7 @@ export function HeaderClient({
           >
             <MarraLogo
               variant="full"
-              theme="dark"
+              theme={theme}
               size="header"
               alt={t.brand.name}
               priority
@@ -267,6 +291,17 @@ export function HeaderClient({
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={toggleTheme}
+            disabled={isPending}
+            aria-label={themeToggleLabel}
+            title={themeToggleLabel}
+            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-subtle-foreground transition-[background-color,border-color,color,transform] duration-[230ms] hover:border-border-strong hover:text-foreground active:scale-[0.94] active:duration-[90ms] [&_svg]:transition-transform [&_svg]:duration-[400ms] hover:[&_svg]:rotate-[18deg]"
+          >
+            <ThemeIcon className="size-[18px]" aria-hidden="true" />
+          </button>
+
           <span className="h-5 w-px bg-border" aria-hidden="true" />
 
           {user ? (
@@ -325,6 +360,15 @@ export function HeaderClient({
             aria-label={locale === "ru" ? "Switch to Uzbek" : "Переключить на русский"}
           >
             {locale === "ru" ? "UZ" : "RU"}
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            disabled={isPending}
+            aria-label={themeToggleLabel}
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground transition-colors duration-[230ms] hover:border-border-strong hover:bg-surface-raised"
+          >
+            <ThemeIcon className="size-5" aria-hidden="true" />
           </button>
           <button
             ref={mobileToggleRef}

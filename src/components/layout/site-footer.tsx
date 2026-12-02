@@ -1,15 +1,18 @@
 import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
+import type { Theme } from "@/lib/theme";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 import { MarraLogo } from "@/components/brand/marra-logo";
 
 export function SiteFooter({
   locale,
   t,
+  theme,
 }: {
   locale: Locale;
   t: Dictionary;
+  theme: Theme;
 }) {
   return (
     <footer className="mt-24 border-t border-border bg-surface">
@@ -21,7 +24,7 @@ export function SiteFooter({
               aria-label={t.brand.tagline}
               className="hover-lift-text inline-flex w-fit items-center"
             >
-              <MarraLogo variant="full" theme="dark" size="md" alt={t.brand.name} />
+              <MarraLogo variant="full" theme={theme} size="md" alt={t.brand.name} />
             </Link>
             <p className="max-w-[52ch] text-[15px] text-muted-foreground">
               {t.footer.description}

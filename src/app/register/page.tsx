@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import type { OrganizationType } from "@/types/domain";
 import { RegisterForm } from "@/components/auth/register-form";
-import { MarraLogo } from "@/components/brand/marra-logo";
+import { ThemedMarraLogo } from "@/components/brand/themed-marra-logo";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export default async function RegisterPage({
     <div className="bsl-container py-14">
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
         <div className="flex flex-col gap-3">
-          <MarraLogo variant="full" theme="dark" size="md" alt={t.brand.name} />
+          <ThemedMarraLogo variant="full" size="md" alt={t.brand.name} />
           <div className="flex flex-col gap-2">
             <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">
               {t.auth.registerTitle}
