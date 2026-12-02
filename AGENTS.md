@@ -21,6 +21,8 @@
   - Primary ink: `#FFFFFF` (`--color-ink`)
   - Muted ink: `#CBD5E1` (`--color-muted`)
   - All colors are defined via OKLCH CSS tokens in `src/app/globals.css`. Preserve this palette across all new UI and UX work.
+  - **Light theme (owner-approved, Dec 2026):** `:root[data-theme="light"]` overrides the same token names (warm off-white paper, white layered surfaces, navy ink, same `#E10600` accent). Theme is chosen by the `marra_theme` cookie (`dark` default), read on the server in `layout.tsx` (no flash); the only toggle is the Sun/Moon icon next to RU/UZ. Every new UI must look right in BOTH themes.
+  - **Homepage direction (owner-approved, Dec 2026):** broadcast-style hero — one concrete headline, three unboxed numbers, the featured match as a scoreboard card, "finish line" CSS backdrop (`hero-backdrop.tsx`). Keep it minimalist: no extra words, buttons or badges (tournament cards show only division + tier, plus "unrated" when applicable).
 - **Approved Typography (Mission 15.2 — Full Manrope + JetBrains Mono):**
   - **Manrope** (`400`, `500`, `600`, `700`, `800`, `latin` + `latin-ext` + `cyrillic`): used across all headings (`H1: 800`, `H2/H3: 700`), navigation, footer, body copy (`400`/`500`), forms, buttons (`600`), and dashboards.
   - **JetBrains Mono** (`tabular-nums-mono`): strictly for match scores, standings figures, match codes, and timestamps.

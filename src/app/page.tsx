@@ -21,16 +21,12 @@ import {
 } from "@/components/ui/table";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { RankBadge } from "@/components/league/rank-badge";
-import {
-  DeltaBadge,
-  RankTierBadge,
-} from "@/components/league/rank-tier-badge";
+import { DeltaBadge } from "@/components/league/rank-tier-badge";
 import {
   MatchStatusBadge,
   TournamentStatusBadge,
 } from "@/components/league/status-badges";
 import { MatchRow } from "@/components/league/match-row";
-import { ThemedMarraLogo } from "@/components/brand/themed-marra-logo";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { HeroBackdrop } from "@/components/brand/hero-backdrop";
 
@@ -47,39 +43,34 @@ export default async function HomePage() {
       ? data.featuredMatches
       : data.recentResults.slice(0, 3);
 
+  const featuredMatch = scoreboardMatches[0] ?? null;
+  const nextMatches = scoreboardMatches.slice(1, 4);
+
   const visibleTournaments = data.tournaments.slice(0, 4);
 
   return (
     <div className="flex flex-col">
-      {/* Hero Section — Strictly focused on the live Inter-University Sports & Academics League */}
+      {/* Hero — broadcast-style: one clear promise, three numbers, the featured match as the hero object */}
       <section className="relative isolate flex overflow-hidden border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
         <HeroBackdrop />
-        <div className="bsl-container relative z-10 py-12 lg:py-16">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="flex flex-col gap-6 lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-3">
-                <ThemedMarraLogo
-                  variant="full"
-                  size="md"
-                  alt={t.brand.name}
-                  priority
-                />
-                <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-primary/45 bg-primary/10 px-3 py-1 text-xs font-semibold text-foreground">
-                  <span className="bsl-live-dot text-primary" aria-hidden="true" />
-                  <span>{data.season?.name ?? t.home.heroEyebrow}</span>
-                </span>
-              </div>
+        <div className="bsl-container relative z-10 py-14 sm:py-16 lg:py-20">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
+            <div className="flex flex-col gap-7 lg:col-span-7">
+              <p className="inline-flex items-center gap-2.5 text-sm font-semibold text-muted-foreground">
+                <span className="bsl-live-dot text-primary" aria-hidden="true" />
+                <span>{data.season?.name ?? t.home.heroEyebrow}</span>
+              </p>
 
-              <h1 className="max-w-[20ch] text-balance font-display text-[clamp(2.15rem,4.1vw,3.55rem)] font-extrabold leading-[1.1] tracking-[-0.025em] text-foreground">
+              <h1 className="max-w-[15ch] text-balance font-display text-[clamp(2.6rem,5.6vw,4.75rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground">
                 {t.home.heroTitle}
               </h1>
 
-              <p className="max-w-[56ch] text-lg leading-[1.55] text-muted-foreground">
+              <p className="max-w-[40ch] text-lg leading-[1.5] text-muted-foreground sm:text-xl">
                 {t.home.heroLead}
               </p>
 
               <div
-                className="marra-rise flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center"
+                className="marra-rise flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
                 style={{ "--rise-delay": "80ms" } as CSSProperties}
               >
                 <Link
@@ -94,122 +85,127 @@ export default async function HomePage() {
                 </Link>
                 <Link
                   href="/register"
-                  className={`${buttonVariants({
-                    variant: "secondary",
-                    size: "lg",
-                  })} w-full sm:w-auto`}
+                  className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full sm:w-auto`}
                 >
                   <span>{t.home.ctaSecondary}</span>
                 </Link>
               </div>
+
+              {/* Three numbers, no boxes: the season at a glance */}
+              <dl
+                className="marra-rise mt-2 grid max-w-[34rem] grid-cols-3 divide-x divide-border border-t border-border pt-6"
+                style={{ "--rise-delay": "160ms" } as CSSProperties}
+              >
+                {[
+                  { label: t.marra.orgTypesPlural.UNIVERSITY, value: data.totalUniversitiesCount },
+                  { label: t.marra.orgTypesPlural.CORPORATE, value: data.totalCorporateCount },
+                  { label: t.nav.tournaments, value: data.totalTournamentsCount },
+                ].map((stat) => (
+                  <div key={stat.label} className="flex flex-col-reverse justify-end gap-1.5 px-4 first:pl-0">
+                    <dt className="text-xs font-medium text-subtle-foreground sm:text-sm">
+                      {stat.label}
+                    </dt>
+                    <dd className="tabular-nums-mono text-3xl font-extrabold leading-none text-foreground sm:text-4xl">
+                      {stat.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
-            <div className="flex flex-col gap-4 lg:col-span-5">
-              {/* Compact Live Season Stats Strip */}
-              <div
-                className="marra-rise grid grid-cols-3 gap-2.5"
-                style={{ "--rise-delay": "180ms" } as CSSProperties}
-              >
-                <div className="rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3">
-                  <div className="text-[11px] font-medium text-subtle-foreground">
-                    {t.marra.orgTypesPlural.UNIVERSITY}
-                  </div>
-                  <div className="tabular-nums-mono mt-1 text-xl font-extrabold text-foreground">
-                    {data.totalUniversitiesCount}
-                  </div>
-                </div>
-                <div className="rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3">
-                  <div className="text-[11px] font-medium text-subtle-foreground">
-                    {t.marra.orgTypesPlural.CORPORATE}
-                  </div>
-                  <div className="tabular-nums-mono mt-1 text-xl font-extrabold text-foreground">
-                    {data.totalCorporateCount}
-                  </div>
-                </div>
-                <div className="rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3">
-                  <div className="text-[11px] font-medium text-subtle-foreground">
-                    {t.nav.tournaments}
-                  </div>
-                  <div className="tabular-nums-mono mt-1 text-xl font-extrabold text-foreground">
-                    {data.totalTournamentsCount}
-                  </div>
-                </div>
+            {/* Featured match: the hero object */}
+            <div
+              className="marra-rise flex flex-col gap-3 lg:col-span-5"
+              style={{ "--rise-delay": "240ms" } as CSSProperties}
+            >
+              <div className="flex items-center justify-between gap-3 px-1">
+                <h2 className="font-display text-base font-bold text-foreground">
+                  {t.home.scoreboardTitle}
+                </h2>
+                <Link
+                  href="/tournaments"
+                  className="text-sm font-medium text-muted-foreground transition-colors duration-[230ms] hover:text-foreground"
+                >
+                  {t.common.viewAll}
+                </Link>
               </div>
 
-              {/* Match Center Preview */}
-              <div
-                className="marra-rise flex flex-col rounded-[var(--radius-lg)] border border-border bg-surface/90 shadow-[var(--shadow-surface)]"
-                style={{ "--rise-delay": "280ms" } as CSSProperties}
-              >
-                <div className="flex items-center justify-between border-b border-border px-5 py-4">
-                  <h2 className="font-display text-lg font-bold text-foreground">
-                    {t.home.scoreboardTitle}
-                  </h2>
-                  <Link
-                    href="/tournaments"
-                    className="text-sm font-medium text-muted-foreground hover:text-foreground"
-                  >
-                    {t.common.viewAll}
-                  </Link>
-                </div>
-
-                {scoreboardMatches.length === 0 ? (
-                  <div className="px-5 py-8 text-[15px] text-muted-foreground">
-                    {t.home.scoreboardEmpty}
+              {featuredMatch ? (
+                <Link
+                  href={`/matches/${featuredMatch.id}`}
+                  className="group relative flex flex-col gap-6 overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface p-6 shadow-[var(--shadow-surface)] transition-[border-color,transform] duration-[230ms] hover:-translate-y-0.5 hover:border-border-strong sm:p-7"
+                >
+                  <span
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-primary to-transparent opacity-80"
+                    aria-hidden="true"
+                  />
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="truncate text-sm text-subtle-foreground">
+                      {featuredMatch.tournamentName}
+                    </span>
+                    <MatchStatusBadge status={featuredMatch.status} t={t} />
                   </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {scoreboardMatches.map((m) => (
+
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-5">
+                    <TeamCrest
+                      code={featuredMatch.homeTeamCode}
+                      name={featuredMatch.homeTeamName ?? featuredMatch.homePlaceholder ?? t.common.tba}
+                    />
+                    <span className="tabular-nums-mono text-[clamp(2.25rem,4.5vw,3.25rem)] font-extrabold leading-none tracking-tight text-foreground">
+                      {featuredMatch.homeScore !== null && featuredMatch.awayScore !== null
+                        ? `${featuredMatch.homeScore}:${featuredMatch.awayScore}`
+                        : "vs"}
+                    </span>
+                    <TeamCrest
+                      code={featuredMatch.awayTeamCode}
+                      name={featuredMatch.awayTeamName ?? featuredMatch.awayPlaceholder ?? t.common.tba}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-border pt-4 text-sm text-subtle-foreground">
+                    <span className="tabular-nums-mono shrink-0 whitespace-nowrap">
+                      {formatTashkentDateTime(featuredMatch.scheduledAt, locale)}
+                    </span>
+                    <span className="min-w-0 truncate">{featuredMatch.venueName ?? t.common.tba}</span>
+                  </div>
+                </Link>
+              ) : (
+                <div className="rounded-[var(--radius-lg)] border border-border bg-surface px-6 py-10 text-[15px] text-muted-foreground">
+                  {t.home.scoreboardEmpty}
+                </div>
+              )}
+
+              {nextMatches.length > 0 ? (
+                <ul className="flex flex-col">
+                  {nextMatches.map((m) => (
+                    <li key={m.id}>
                       <Link
-                        key={m.id}
                         href={`/matches/${m.id}`}
-                        className={`flex flex-col gap-2.5 px-5 py-4 transition-colors duration-[230ms] hover:bg-surface-raised ${
-                          m.status === "LIVE"
-                            ? "border-l-2 border-l-primary bg-surface-raised/35"
-                            : ""
-                        }`}
+                        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 text-sm transition-colors duration-[230ms] hover:bg-surface"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs text-subtle-foreground">
-                            {m.tournamentName}
-                          </span>
-                          <MatchStatusBadge status={m.status} t={t} />
-                        </div>
-
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-                          <span className="truncate text-right text-[15px] font-semibold text-foreground">
-                            {m.homeTeamName ?? m.homePlaceholder ?? t.common.tba}
-                          </span>
-                          <span className="tabular-nums-mono rounded-[var(--radius-sm)] border border-border bg-background px-2.5 py-1 text-base font-bold text-foreground">
-                            {m.homeScore !== null && m.awayScore !== null
-                              ? `${m.homeScore} : ${m.awayScore}`
-                              : "vs"}
-                          </span>
-                          <span className="truncate text-left text-[15px] font-semibold text-foreground">
-                            {m.awayTeamName ?? m.awayPlaceholder ?? t.common.tba}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 text-xs text-subtle-foreground">
-                          <span className="tabular-nums-mono">
-                            {formatTashkentDateTime(m.scheduledAt, locale)}
-                          </span>
-                          <span className="truncate">
-                            {m.venueName ?? t.common.tba}
-                          </span>
-                        </div>
+                        <span className="truncate text-right font-medium text-foreground">
+                          {m.homeTeamName ?? m.homePlaceholder ?? t.common.tba}
+                        </span>
+                        <span className="tabular-nums-mono text-xs text-subtle-foreground">
+                          {m.homeScore !== null && m.awayScore !== null
+                            ? `${m.homeScore}:${m.awayScore}`
+                            : formatTashkentDate(m.scheduledAt, locale)}
+                        </span>
+                        <span className="truncate font-medium text-foreground">
+                          {m.awayTeamName ?? m.awayPlaceholder ?? t.common.tba}
+                        </span>
                       </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </div>
           </div>
         </div>
       </section>
 
       {/* Live Top Universities Leaderboard Preview */}
-      <section className="bsl-container py-16">
+      <section className="bsl-container py-20 sm:py-24">
         <ScrollReveal
           variant="heading"
           className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4"
@@ -248,15 +244,8 @@ export default async function HomePage() {
                     <tr>
                       <DataTh className="w-12">{t.marra.rankings.cols.rank}</DataTh>
                       <DataTh>{t.marra.rankings.cols.organization}</DataTh>
-                      <DataTh>{t.marra.rankings.cols.tier}</DataTh>
                       <DataTh align="right" className="text-foreground">
                         {t.marra.rankings.cols.overallScore}
-                      </DataTh>
-                      <DataTh align="right">
-                        {t.marra.rankings.cols.sportsScore}
-                      </DataTh>
-                      <DataTh align="right">
-                        {t.marra.rankings.cols.academicsScore}
                       </DataTh>
                       <DataTh align="right">
                         {t.marra.rankings.cols.delta}
@@ -306,54 +295,14 @@ export default async function HomePage() {
                               />
                             </Link>
                           </DataTd>
-                          <DataTd>
-                            <RankTierBadge
-                              tier={row.rankTier}
-                              label={t.marra.rankTiers[row.rankTier]}
-                            />
-                          </DataTd>
                           <DataTd align="right" className="tabular-nums-mono">
                             <span
-                              className={`text-base font-extrabold text-foreground ${
-                                isLeader
-                                  ? "rounded-[var(--radius-sm)] border border-primary/45 bg-[var(--color-accent-subtle)] px-2 py-0.5"
-                                  : ""
+                              className={`text-base font-extrabold ${
+                                isLeader ? "text-primary" : "text-foreground"
                               }`}
                             >
                               {row.overallScore} M
                             </span>
-                          </DataTd>
-                          <DataTd align="right">
-                            {row.activeSportsCount > 0 ? (
-                              <span className="tabular-nums-mono text-sm font-semibold text-foreground">
-                                {row.sportsScore} M
-                              </span>
-                            ) : (
-                              <div className="flex flex-col items-end">
-                                <span className="tabular-nums-mono text-sm text-subtle-foreground">
-                                  0 M
-                                </span>
-                                <span className="text-[11px] text-subtle-foreground/85">
-                                  {t.marra.inactiveHints.sportsZero}
-                                </span>
-                              </div>
-                            )}
-                          </DataTd>
-                          <DataTd align="right">
-                            {row.activeAcademicsCount > 0 ? (
-                              <span className="tabular-nums-mono text-sm font-semibold text-foreground">
-                                {row.academicsScore} M
-                              </span>
-                            ) : (
-                              <div className="flex flex-col items-end">
-                                <span className="tabular-nums-mono text-sm text-subtle-foreground">
-                                  0 M
-                                </span>
-                                <span className="text-[11px] text-subtle-foreground/85">
-                                  {t.marra.inactiveHints.academicsZero}
-                                </span>
-                              </div>
-                            )}
                           </DataTd>
                           <DataTd align="right">
                             <DeltaBadge delta={row.recentDelta} />
@@ -381,8 +330,8 @@ export default async function HomePage() {
                       href={`/organizations/${row.organizationSlug}`}
                       className={`bsl-card-interactive hover-lift-card flex flex-col gap-3 rounded-[var(--radius-md)] border bg-surface p-3.5 ${
                         isLeader
-                          ? "border-primary/50 border-l-[3px] border-l-primary"
-                          : "border-border border-l-[3px] border-l-border-strong"
+                          ? "border-primary/50"
+                          : "border-border"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2.5">
@@ -399,55 +348,17 @@ export default async function HomePage() {
                               {row.organizationName}
                             </span>
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <RankTierBadge
-                                tier={row.rankTier}
-                                label={t.marra.rankTiers[row.rankTier]}
-                                size="xs"
-                              />
                               <DeltaBadge delta={row.recentDelta} size="xs" />
                             </div>
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
                           <div className="tabular-nums-mono text-lg font-extrabold text-foreground">
-                            {row.overallScore}
-                          </div>
-                          <div className="text-[11px] text-subtle-foreground">
-                            Overall M
+                            {row.overallScore} M
                           </div>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-2.5 text-xs">
-                        <div className="flex flex-col">
-                          <span className="text-subtle-foreground">
-                            {t.marra.rankings.cols.sportsScore}
-                          </span>
-                          {row.activeSportsCount > 0 ? (
-                            <span className="tabular-nums-mono font-bold text-foreground">
-                              {row.sportsScore} M
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-subtle-foreground">
-                              {t.marra.inactiveHints.sportsZero}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-subtle-foreground">
-                            {t.marra.rankings.cols.academicsScore}
-                          </span>
-                          {row.activeAcademicsCount > 0 ? (
-                            <span className="tabular-nums-mono font-bold text-foreground">
-                              {row.academicsScore} M
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-subtle-foreground">
-                              {t.marra.inactiveHints.academicsZero}
-                            </span>
-                          )}
-                        </div>
-                      </div>
                     </Link>
                   </ScrollReveal>
                 );
@@ -682,6 +593,20 @@ export default async function HomePage() {
           })}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Broadcast-style team crest: short code in a ring above the team name. */
+function TeamCrest({ code, name }: { code: string | null; name: string }) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-2.5 text-center">
+      <span className="tabular-nums-mono flex size-14 items-center justify-center rounded-full border border-border-strong bg-background text-sm font-bold text-foreground sm:size-16">
+        {(code ?? name).slice(0, 4)}
+      </span>
+      <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground">
+        {name}
+      </span>
     </div>
   );
 }

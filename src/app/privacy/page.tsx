@@ -103,7 +103,7 @@ export default async function PrivacyPage() {
                 </h2>
                 <p>
                   MARRA faqat saytning ishlashi uchun zarur bo‘lgan texnik cookie fayllardan foydalanadi:
-                  tizimga kirish sessiyasi va interfeys tili (<code className="text-foreground">bsl_locale</code>).
+                  tizimga kirish sessiyasi, interfeys tili (<code className="text-foreground">bsl_locale</code>) va tanlangan mavzu (<code className="text-foreground">marra_theme</code>).
                   Reklama trekerlari va uchinchi tomon kuzatuv piksellari ishlatilmaydi. Brauzer sozlamalarida
                   cookie fayllarni o‘chirish mumkin, biroq bu shaxsiy kabinetga kirishni cheklaydi.
                 </p>
@@ -220,7 +220,7 @@ export default async function PrivacyPage() {
                 </h2>
                 <p>
                   MARRA использует только строго необходимые технические cookies: токен авторизованной
-                  сессии и выбранный язык интерфейса (<code className="text-foreground">bsl_locale</code>).
+                  сессии, выбранный язык интерфейса (<code className="text-foreground">bsl_locale</code>) и тема оформления (<code className="text-foreground">marra_theme</code>).
                   Рекламные трекеры и сторонние счётчики поведенческого отслеживания не используются.
                   Вы можете отключить cookies в настройках браузера, однако это сделает невозможным вход в личный кабинет.
                 </p>

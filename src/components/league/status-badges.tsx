@@ -1,4 +1,3 @@
-import { GraduationCap, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Dictionary } from "@/i18n/ru";
@@ -78,8 +77,6 @@ export function EntryStatusBadge({
 }
 
 export function TournamentMarraBadges({
-  category,
-  scoringMode,
   tier,
   isRated,
   division,
@@ -87,8 +84,9 @@ export function TournamentMarraBadges({
   size = "sm",
   className,
 }: {
-  category: DisciplineCategory;
-  scoringMode: ScoringMode;
+  /** Kept for call-site compatibility; intentionally not rendered (see below). */
+  category?: DisciplineCategory;
+  scoringMode?: ScoringMode;
   tier: TournamentTier;
   isRated: boolean;
   division?: TournamentDivision;
@@ -100,7 +98,6 @@ export function TournamentMarraBadges({
     size === "xs"
       ? "px-2 py-0.5 text-[11px] leading-tight"
       : "px-2.5 py-0.5 text-xs leading-tight";
-  const iconSize = size === "xs" ? "size-3" : "size-3.5";
 
   const tierVariant =
     tier === "NATIONAL" ? "warning" : tier === "CITY" ? "info" : "neutral";
@@ -112,31 +109,17 @@ export function TournamentMarraBadges({
           {t.marra.divisionNames[division]}
         </Badge>
       ) : null}
-      <Badge
-        variant={category === "ACADEMICS" ? "info" : "neutral"}
-        className={pillSize}
-      >
-        {category === "ACADEMICS" ? (
-          <GraduationCap className={cn(iconSize, "shrink-0")} aria-hidden="true" />
-        ) : (
-          <Trophy className={cn(iconSize, "shrink-0 text-primary")} aria-hidden="true" />
-        )}
-        <span>{t.marra.categories[category]}</span>
-      </Badge>
-
-      <Badge variant="neutral" className={cn(pillSize, "tabular-nums-mono")}>
-        {t.marra.scoringModes[scoringMode]}
-      </Badge>
-
       <Badge variant={tierVariant} className={pillSize}>
         {t.marra.tiers[tier]}
       </Badge>
 
-      <Badge variant={isRated ? "success" : "neutral"} className={pillSize}>
-        {isRated
-          ? t.tournamentsPage.ratedBadge
-          : t.tournamentsPage.unratedBadge}
-      </Badge>
+      {/* Minimal on purpose: the sport is shown next to the title, Elo is internal;
+          only flag the exception (unrated). */}
+      {isRated ? null : (
+        <Badge variant="neutral" className={pillSize}>
+          {t.tournamentsPage.unratedBadge}
+        </Badge>
+      )}
     </div>
   );
 }

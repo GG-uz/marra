@@ -552,8 +552,8 @@ textarea:focus-visible,
     transparent 0 calc(var(--lane) - 1px),
     var(--hero-lane-ink) calc(var(--lane) - 1px) var(--lane)
   );
-  -webkit-mask-image: radial-gradient(120% 90% at 80% 70%, #000 20%, transparent 75%);
-  mask-image: radial-gradient(120% 90% at 80% 70%, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(70% 80% at 92% 75%, #000 15%, transparent 70%);
+  mask-image: radial-gradient(70% 80% at 92% 75%, #000 15%, transparent 70%);
   /* lanes are counted from the bottom edge so trails can sit on them */
   background-position: 0 100%;
 }

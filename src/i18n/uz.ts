@@ -154,9 +154,9 @@ export const uz: Dictionary = {
   },
   home: {
     heroEyebrow: "2026-mavsum · Universitetlar, kompaniyalar va maktablar",
-    heroTitle: "Taşkilotlar uçun yagona musobaqa platformasi",
+    heroTitle: "Özbekiston universitetlari va kompaniyalari ligasi",
     heroLead:
-      "MARRA universitetlar, kompaniyalar, banklar va maktablarni rasmiy sport hamda akademik musobaqalarda yagona şaffof M-reyting, taqvim va tasdiqlangan profillar bilan birlaştiradi.",
+      "Jadval, hisob va har bir jamoaning reytingi — bir joyda.",
     heroLaunchStage:
       "Universitetlar · Kompaniyalar va banklar · Maktablar — 50% Sport (Elo) + 50% Akademiya (olimpiadalar).",
     heroCapabilities: [
@@ -926,12 +926,12 @@ export const uz: Dictionary = {
       MANUAL_ADJUSTMENT: "Tuzatiş",
     },
     inactiveHints: {
-      sportsZero: "0 faol — 5 ta öyin kerak",
+      sportsZero: "0 faol — 3 ta öyin kerak",
       academicsZero: "0 faol — 50% olimpiada kerak",
-      sportsNeedShort: "≥ 5 ta öyin kerak",
+      sportsNeedShort: "≥ 3 ta öyin kerak",
       academicsNeedShort: "≥ 50% olimpiada kerak",
       academicsNoOlympiads: "yakunlangan olimpiadalar yöq",
-      activeBadge: "Overall hisobida",
+      activeBadge: "Umumiy hisobda",
       pendingBadge: "Çegara yiğilmoqda",
     },
     divisions: {
@@ -947,7 +947,7 @@ export const uz: Dictionary = {
           description:
             "MARRA ning asosiy jonli ligasi: futbol, voleybol va şaxmat böyiça reyting öyinlari (Elo) hamda matematika va IT/algoritmlar olimpiadalari oliygohlarning yagona reytingida.",
           points: [
-            "Umumiy Overall reytingi: 50% Sport + 50% Akademiya",
+            "Umumiy reyting: 50% Sport + 50% Akademiya",
             "Tasdiqlangan universitet profili va oçiq M-ballar jurnali",
             "Mavsumiy kuboklar, jadvallar, pley-off va Bronze–Legend darajalari",
           ],
@@ -1008,7 +1008,7 @@ export const uz: Dictionary = {
       subtitle:
         "Rasmiy mavsumiy M-reyting: universitetlarda 50% Sport (Elo) + 50% Akademiya (olimpiadalar), kompaniyalar va banklarda — 100% Sport (Elo).",
       modes: {
-        overall: "Umumiy (Overall)",
+        overall: "Umumiy",
         sports: "Sport",
         academics: "Akademiya",
         discipline: "Yönaliş böyiça",
@@ -1043,7 +1043,7 @@ export const uz: Dictionary = {
         {
           label: "50% Sport + 50% Akademiya",
           detail:
-            "Umumiy Overall bali sport va akademik qismlardan teng uluşda tuziladi. Har bir qismda 60% sifat (faol yönalişlarning örtaça M-reytingi) va 40% qamrov (faol yönalişlar uluşi) hisobga olinadi.",
+            "Umumiy ball sport va akademik qismlardan teng uluşda tuziladi. Har bir qismda 60% sifat (faol yönalişlarning örtaça M-reytingi) va 40% qamrov (faol yönalişlar uluşi) hisobga olinadi.",
         },
         {
           label: "1000 M start va 500 M çegara",
@@ -1058,7 +1058,7 @@ export const uz: Dictionary = {
         {
           label: "Saralaş = 0 M va faollik çegaralari",
           detail:
-            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Yönaliş Overall hisobiga kirişi uçun sportda ≥ 5 ta reyting öyini, akademiyada esa mavsumdagi yakunlangan olimpiadalarning ≥ 50% qismi talab etiladi.",
+            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Yönaliş umumiy hisobga kirişi uçun sportda ≥ 3 ta reyting öyini, akademiyada esa mavsumdagi yakunlangan olimpiadalarning ≥ 50% qismi talab etiladi.",
         },
       ],
       tierScaleTitle: "MARRA darajalar şkalasi",
@@ -1068,7 +1068,7 @@ export const uz: Dictionary = {
       backToOrganizations: "Barça taşkilotlar",
       seasonRankLabel: "Diviziondagi örin",
       unranked: "Reytingdan taşqari",
-      overallCardLabel: "Umumiy reyting (Overall)",
+      overallCardLabel: "Umumiy reyting",
       sportsCardLabel: "Sport (50% uluş)",
       sportsCardLabelCorporate: "Sport (100% uluş)",
       academicsCardLabel: "Akademiya (50% uluş)",
@@ -1080,7 +1080,7 @@ export const uz: Dictionary = {
         "Uşbu mavsumda reytingli akademik olimpiadalarda iştirok hali yöq.",
       peakLabel: "Mavsum çöqqisi",
       recordLabel: "Ğ / D / M",
-      thresholdLabel: "Overall çegarasi",
+      thresholdLabel: "Umumiy hisob çegarasi",
       matchesProgressUnit: "öyin",
       olympiadsProgressUnit: "olimpiada",
       ledgerHeading: "Reyting özgarişlar jurnali (Rating Ledger)",
@@ -1113,7 +1113,7 @@ export const uz: Dictionary = {
       subtitle:
         "Joriy mavsumiy M-reytingiga ega tasdiqlangan universitetlar va taşkilotlar.",
       searchPlaceholder: "Nomi yoki şahar böyiça qidiriş",
-      overallLabel: "Overall M",
+      overallLabel: "Umumiy M",
       sportsShort: "Sport",
       academicsShort: "Akademiya",
       teamsLabel: "Jamoalar",
