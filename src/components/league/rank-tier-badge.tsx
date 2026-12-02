@@ -24,32 +24,32 @@ const TIER_STYLES: Record<
 > = {
   Legend: {
     badge:
-      "border-primary/70 bg-primary/20 text-[#FFE4E3] shadow-[0_0_18px_-6px_var(--color-accent)]",
+      "border-primary/70 bg-primary/20 text-[#FFE4E3] shadow-[0_0_18px_-6px_var(--color-accent)] light:border-primary/55 light:bg-primary/10 light:text-[var(--color-accent-hover)] light:shadow-none",
     dot: "bg-primary",
     icon: "crown",
   },
   Diamond: {
-    badge: "border-sky-400/50 bg-sky-500/15 text-sky-200",
+    badge: "border-sky-400/50 bg-sky-500/15 text-sky-200 light:border-sky-600/35 light:bg-sky-500/10 light:text-sky-800",
     dot: "bg-sky-400",
     icon: "gem",
   },
   Platinum: {
-    badge: "border-teal-300/45 bg-teal-400/15 text-teal-100",
+    badge: "border-teal-300/45 bg-teal-400/15 text-teal-100 light:border-teal-600/35 light:bg-teal-500/10 light:text-teal-800",
     dot: "bg-teal-300",
     icon: "sparkles",
   },
   Gold: {
-    badge: "border-amber-400/50 bg-amber-500/15 text-amber-200",
+    badge: "border-amber-400/50 bg-amber-500/15 text-amber-200 light:border-amber-600/40 light:bg-amber-400/15 light:text-amber-800",
     dot: "bg-amber-400",
     icon: "award",
   },
   Silver: {
-    badge: "border-slate-300/40 bg-slate-300/12 text-slate-200",
+    badge: "border-slate-300/40 bg-slate-300/12 text-slate-200 light:border-slate-400/50 light:bg-slate-400/12 light:text-slate-700",
     dot: "bg-slate-300",
     icon: "medal",
   },
   Bronze: {
-    badge: "border-orange-400/40 bg-orange-500/12 text-orange-200",
+    badge: "border-orange-400/40 bg-orange-500/12 text-orange-200 light:border-orange-600/35 light:bg-orange-500/10 light:text-orange-800",
     dot: "bg-orange-400",
     icon: "shield",
   },

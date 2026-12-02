@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope } from "next/font/google";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getServerTheme } from "@/lib/theme-server";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { DemoBanner } from "@/components/layout/demo-banner";
@@ -69,15 +70,18 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [{ locale, t }, user] = await Promise.all([
+  const [{ locale, t }, user, theme] = await Promise.all([
     getServerI18n(),
     getCurrentUser(),
+    getServerTheme(),
   ]);
   const isDemoMode = process.env.BSL_DEMO_MODE === "true";
 
   return (
     <html
       lang={locale}
+      data-theme={theme}
+      style={{ colorScheme: theme }}
       className={`${manrope.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
@@ -85,11 +89,11 @@ export default async function RootLayout({
           {locale === "uz" ? "Asosiy tarkibga ötiş" : "Перейти к основному содержимому"}
         </a>
         {isDemoMode ? <DemoBanner t={t} /> : null}
-        <SiteHeader locale={locale} t={t} user={user} />
+        <SiteHeader locale={locale} t={t} user={user} theme={theme} />
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <SiteFooter locale={locale} t={t} />
+        <SiteFooter locale={locale} t={t} theme={theme} />
       </body>
     </html>
   );

@@ -37,6 +37,8 @@ export const uz: Dictionary = {
     admin: "Admin paneli",
     menuOpen: "Menyuni oçiş",
     menuClose: "Menyuni yopiş",
+    themeToLight: "Yoruğ mavzuni yoqiş",
+    themeToDark: "Qoronği mavzuni yoqiş",
   },
   common: {
     loading: "Yuklanmoqda…",

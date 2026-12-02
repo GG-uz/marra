@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -29,8 +30,9 @@ import {
   TournamentStatusBadge,
 } from "@/components/league/status-badges";
 import { MatchRow } from "@/components/league/match-row";
-import { MarraLogo } from "@/components/brand/marra-logo";
+import { ThemedMarraLogo } from "@/components/brand/themed-marra-logo";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { HeroBackdrop } from "@/components/brand/hero-backdrop";
 
 export const dynamic = "force-dynamic";
 
@@ -50,14 +52,14 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col">
       {/* Hero Section — Strictly focused on the live Inter-University Sports & Academics League */}
-      <section className="flex border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
-        <div className="bsl-container py-12 lg:py-16">
+      <section className="relative isolate flex overflow-hidden border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
+        <HeroBackdrop />
+        <div className="bsl-container relative z-10 py-12 lg:py-16">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="flex flex-col gap-6 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-3">
-                <MarraLogo
+                <ThemedMarraLogo
                   variant="full"
-                  theme="dark"
                   size="md"
                   alt={t.brand.name}
                   priority
@@ -76,7 +78,10 @@ export default async function HomePage() {
                 {t.home.heroLead}
               </p>
 
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
+              <div
+                className="marra-rise flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center"
+                style={{ "--rise-delay": "80ms" } as CSSProperties}
+              >
                 <Link
                   href="/rankings"
                   className={`${buttonVariants({ variant: "primary", size: "lg" })} w-full sm:w-auto`}
@@ -101,7 +106,10 @@ export default async function HomePage() {
 
             <div className="flex flex-col gap-4 lg:col-span-5">
               {/* Compact Live Season Stats Strip */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div
+                className="marra-rise grid grid-cols-3 gap-2.5"
+                style={{ "--rise-delay": "180ms" } as CSSProperties}
+              >
                 <div className="rounded-[var(--radius-md)] border border-border bg-surface px-3.5 py-3">
                   <div className="text-[11px] font-medium text-subtle-foreground">
                     {t.marra.orgTypesPlural.UNIVERSITY}
@@ -129,7 +137,10 @@ export default async function HomePage() {
               </div>
 
               {/* Match Center Preview */}
-              <div className="flex flex-col rounded-[var(--radius-lg)] border border-border bg-surface">
+              <div
+                className="marra-rise flex flex-col rounded-[var(--radius-lg)] border border-border bg-surface/90 shadow-[var(--shadow-surface)]"
+                style={{ "--rise-delay": "280ms" } as CSSProperties}
+              >
                 <div className="flex items-center justify-between border-b border-border px-5 py-4">
                   <h2 className="font-display text-lg font-bold text-foreground">
                     {t.home.scoreboardTitle}
@@ -204,14 +215,9 @@ export default async function HomePage() {
           className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4"
         >
           <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground sm:text-4xl">
-                {t.home.topUniversitiesHeading}
-              </h2>
-              {data.season ? (
-                <Badge variant="neutral">{data.season.name}</Badge>
-              ) : null}
-            </div>
+            <h2 className="font-display text-3xl font-bold tracking-[-0.02em] text-foreground sm:text-4xl">
+              {t.home.topUniversitiesHeading}
+            </h2>
             <p className="max-w-[62ch] text-sm text-muted-foreground sm:text-[15px]">
               {t.home.topUniversitiesSubtitle}
             </p>

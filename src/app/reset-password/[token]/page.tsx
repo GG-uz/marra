@@ -9,7 +9,7 @@ import {
 } from "@/lib/security/rate-limit";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
-import { MarraLogo } from "@/components/brand/marra-logo";
+import { ThemedMarraLogo } from "@/components/brand/themed-marra-logo";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +37,7 @@ export default async function ResetPasswordPage({
     <div className="bsl-container py-14">
       <div className="mx-auto flex max-w-lg flex-col gap-6">
         <div className="flex flex-col gap-3">
-          <MarraLogo variant="full" theme="dark" size="md" alt={t.brand.name} />
+          <ThemedMarraLogo variant="full" size="md" alt={t.brand.name} />
           <div className="flex flex-col gap-2">
             <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-4xl">
               {t.auth.resetPasswordTitle}

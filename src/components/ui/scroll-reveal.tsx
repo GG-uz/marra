@@ -16,7 +16,7 @@ export interface ScrollRevealProps {
   as?: RevealTag;
   /** Optional 0-based index for staggered card/item reveals. */
   staggerIndex?: number;
-  /** Delay between staggered cards in ms (default 150ms, within 120–180ms). */
+  /** Delay between staggered cards in ms (default 90ms). */
   staggerStepMs?: number;
   /** Cap stagger index so large lists never leave lower cards hidden too long. */
   maxStaggerIndex?: number;
@@ -43,11 +43,11 @@ const DEFAULT_DELAY_BY_VARIANT: Record<ScrollRevealVariant, number> = {
 };
 
 const MAX_DURATION_BY_VARIANT: Record<ScrollRevealVariant, number> = {
-  heading: 1200,
-  copy: 1250,
-  block: 1300,
-  card: 1350,
-  panel: 1420,
+  heading: 800,
+  copy: 850,
+  block: 870,
+  card: 910,
+  panel: 950,
 };
 
 export function ScrollReveal({
@@ -55,7 +55,7 @@ export function ScrollReveal({
   variant = "block",
   as = "div",
   staggerIndex = 0,
-  staggerStepMs = 150,
+  staggerStepMs = 90,
   maxStaggerIndex = 3,
   delayMs,
   threshold = 0.12,

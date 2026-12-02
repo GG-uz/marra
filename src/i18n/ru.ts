@@ -36,6 +36,8 @@ export const ru = {
     admin: "Админ-панель",
     menuOpen: "Открыть меню",
     menuClose: "Закрыть меню",
+    themeToLight: "Включить светлую тему",
+    themeToDark: "Включить тёмную тему",
   },
   common: {
     loading: "Загрузка…",
