@@ -182,6 +182,7 @@ describe("Zod Validation Schemas", () => {
         applicantPhone: "+998901234567",
         applicantTitle: "Lead",
         password: "Password2026!",
+        acceptedLegal: true,
       }).success
     ).toBe(true);
     expect(
@@ -422,6 +423,7 @@ describe("Mission 13.1 — Zod 4.6.7 Compatibility, Contracts & GHSA-mrhx-c7xc-m
       applyTournamentSchema.safeParse({
         teamId: validUuidA,
         playerIds: [validUuidA, validUuidB],
+        playersConsent: true,
       }).success
     ).toBe(true);
     expect(

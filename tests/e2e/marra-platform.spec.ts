@@ -140,6 +140,7 @@ test.describe("MARRA — platform E2E (demo dataset)", () => {
         applicantPhone: "+998900000000",
         applicantTitle: "Teacher",
         password: "E2ePassword2026!",
+        acceptedLegal: true,
       },
     });
     expect(res.status()).toBe(400);
@@ -156,6 +157,13 @@ test.describe("MARRA — platform E2E (demo dataset)", () => {
       await expect(page.getByRole("button", { name: "Отозвать заявку" })).toHaveCount(0);
     }
 
+    // Without the players' consent the entry is not sent
+    const consent = page.getByRole("checkbox", { name: /каждый игрок заявки дал согласие/ });
+    await expect(consent).not.toBeChecked();
+    await page.getByRole("button", { name: "Отправить" }).click();
+    await expect(page.getByText("Заявка на турнир отправлена на рассмотрение организатору.")).toHaveCount(0);
+
+    await consent.check();
     await page.getByRole("button", { name: "Отправить" }).click();
     await expect(page.getByText("Заявка на турнир отправлена на рассмотрение организатору.")).toBeVisible();
   });

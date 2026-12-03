@@ -638,6 +638,10 @@ export const ru = {
     createTeamTitle: "Создать команду",
     addPlayerTitle: "Добавить игрока",
     applyTournamentTitle: "Подать заявку на турнир",
+    playersConsentLabel:
+      "Подтверждаю, что каждый игрок заявки дал согласие на обработку его персональных данных и публикацию на сайте MARRA его имени, номера, результатов и фото с матчей.",
+    playersConsentPolicy: "Политика конфиденциальности",
+    playersConsentRequired: "Подтвердите согласие игроков на обработку и публикацию их данных.",
     bankProfileSaved: "Профиль организации обновлён.",
     logoUploaded: "Логотип организации обновлён.",
     descriptionRuLabel: "Описание (RU)",

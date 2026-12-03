@@ -31,6 +31,7 @@ export async function POST(
       tournamentId,
       teamId: input.teamId,
       playerIds: input.playerIds,
+      playersConsent: input.playersConsent,
       actor,
       ipAddress: getClientIp(request),
     });

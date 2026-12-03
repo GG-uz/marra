@@ -291,6 +291,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
         applicantPhone: "+998901001122",
         applicantTitle: "Lead",
         password: "Password2026!",
+        acceptedLegal: true,
       }),
     });
     const badRes = await submitOrgApplicationRoute(badReq);
@@ -314,6 +315,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
         applicantPhone: "+998901112244",
         applicantTitle: "HR Sports Lead",
         password: "CorpPassword2026!",
+        acceptedLegal: true,
       }),
     });
     const corpRes = await submitOrgApplicationRoute(corpReq);
@@ -343,6 +345,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
         applicantPhone: "+998901112255",
         applicantTitle: "Olympiad Coordinator",
         password: "SchoolPassword2026!",
+        acceptedLegal: true,
       }),
     });
     const schoolRes = await submitOrgApplicationRoute(schoolReq);

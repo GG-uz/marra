@@ -101,6 +101,7 @@ export async function POST(request: Request) {
             bankName: input.bankName,
             city: input.city,
             applicantEmail: normalizedEmail,
+            acceptedLegal: true,
           },
           ipAddress: ip,
         },

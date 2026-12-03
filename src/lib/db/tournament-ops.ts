@@ -3571,6 +3571,8 @@ export async function submitTournamentEntryTx(params: {
   teamId: string;
   playerIds: string[];
   actor: SessionUser;
+  /** The organization confirmed player consent (see applyTournamentSchema). Recorded in the audit log. */
+  playersConsent?: boolean;
   ipAddress?: string | null;
 }) {
   const uniquePlayerIds = Array.from(new Set(params.playerIds));
@@ -3719,6 +3721,7 @@ export async function submitTournamentEntryTx(params: {
           teamId: team.id,
           organizationId: team.organization_id,
           rosterSize: playersRes.rows.length,
+          playersConsentConfirmed: params.playersConsent === true,
         },
         ipAddress: params.ipAddress,
       },

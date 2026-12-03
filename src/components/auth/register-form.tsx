@@ -76,6 +76,7 @@ export function RegisterForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          acceptedLegal: acceptedLegal,
           corporateKind:
             form.organizationType === "CORPORATE" ? form.corporateKind : null,
         }),

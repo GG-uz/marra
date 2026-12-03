@@ -639,6 +639,10 @@ export const uz: Dictionary = {
     createTeamTitle: "Jamoa yaratiş",
     addPlayerTitle: "Öyinçi qöşiş",
     applyTournamentTitle: "Turnirga ariza beriş",
+    playersConsentLabel:
+      "Arizadagi har bir öyinçi şaxsga doir ma'lumotlari qayta işlanişiga hamda MARRA saytida ismi, raqami, natijalari va öyinlardagi fotosuratlari e'lon qilinişiga rozilik berganini tasdiqlayman.",
+    playersConsentPolicy: "Maxfiylik siyosati",
+    playersConsentRequired: "Öyinçilarning ma'lumotlari qayta işlaniši va e'lon qilinişiga roziligini tasdiqlang.",
     bankProfileSaved: "Taşkilot profili yangilandi.",
     logoUploaded: "Taşkilot logotipi yangilandi.",
     descriptionRuLabel: "Tavsif (RU)",

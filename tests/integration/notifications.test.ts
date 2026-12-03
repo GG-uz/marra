@@ -160,6 +160,7 @@ describe("MARRA notifications — non-blocking Email + SMS lifecycle", () => {
         applicantPhone: "+998901234567",
         applicantTitle: "Sports Lead",
         password: "NotifyPassword2026!",
+        acceptedLegal: true,
       }),
     });
     const response = await submitOrgApplicationRoute(request);

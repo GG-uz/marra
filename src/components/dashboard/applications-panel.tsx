@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Dictionary } from "@/i18n/ru";
 import type { EntryStatus } from "@/types/domain";
@@ -71,6 +72,7 @@ export function ApplicationsPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [playersConsent, setPlayersConsent] = useState(false);
 
   const selectedTournament = openTournaments.find((tr) => tr.id === tournamentId);
   const activeSelectedPlayers = selectedPlayers.filter((id) =>
@@ -110,6 +112,10 @@ export function ApplicationsPanel({
       );
       return;
     }
+    if (!playersConsent) {
+      setError(t.dashboard.playersConsentRequired);
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch(`/api/tournaments/${tournamentId}/entries`, {
@@ -118,6 +124,7 @@ export function ApplicationsPanel({
         body: JSON.stringify({
           teamId,
           playerIds: activeSelectedPlayers,
+          playersConsent: true,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -274,6 +281,31 @@ export function ApplicationsPanel({
             </div>
           )}
         </fieldset>
+
+        <label
+          htmlFor="entry-players-consent"
+          className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-border bg-background/60 p-3.5 text-sm leading-snug text-muted-foreground transition-colors hover:border-border-strong"
+        >
+          <input
+            id="entry-players-consent"
+            type="checkbox"
+            required
+            checked={playersConsent}
+            onChange={(e) => setPlayersConsent(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
+          />
+          <span>
+            {t.dashboard.playersConsentLabel}{" "}
+            <Link
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              {t.dashboard.playersConsentPolicy}
+            </Link>
+          </span>
+        </label>
 
         <div>
           <Button

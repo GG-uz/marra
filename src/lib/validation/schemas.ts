@@ -89,6 +89,8 @@ export const bankApplicationSchema = z.object({
   applicantPhone: z.string().trim().min(7).max(32),
   applicantTitle: z.string().trim().min(2).max(100),
   password: z.string().min(8).max(128),
+  // Terms + privacy policy + personal-data consent (checkbox on the form). Enforced here, not only in the UI.
+  acceptedLegal: z.literal(true),
 });
 
 export const reviewBankApplicationSchema = z.object({
@@ -247,6 +249,9 @@ export const updateTournamentSchema = z
 export const applyTournamentSchema = z.object({
   teamId: z.string().uuid(),
   playerIds: z.array(z.string().uuid()).min(1).max(40),
+  // The organization confirms every listed player agreed to the processing and
+  // publication of their name, roster, results and match photos.
+  playersConsent: z.literal(true),
 });
 
 export const reviewEntrySchema = z.object({
