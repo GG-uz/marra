@@ -309,7 +309,8 @@ export default async function OrganizationsDirectoryPage({
         </div>
       )}
 
-      {/* Join CTA Banner */}
+      {/* Join CTA Banner (the empty state already carries its own CTA) */}
+      {organizations.length > 0 ? (
       <ScrollReveal
         as="section"
         variant="panel"
@@ -349,6 +350,7 @@ export default async function OrganizationsDirectoryPage({
           </div>
         </div>
       </ScrollReveal>
+      ) : null}
     </div>
   );
 }

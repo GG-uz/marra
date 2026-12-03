@@ -91,7 +91,8 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              {/* Three numbers, no boxes: the season at a glance */}
+              {/* Three numbers, no boxes: the season at a glance (hidden while everything is 0) */}
+              {data.totalUniversitiesCount + data.totalCorporateCount + data.totalTournamentsCount > 0 ? (
               <dl
                 className="marra-rise mt-2 grid max-w-[34rem] grid-cols-3 divide-x divide-border border-t border-border pt-6"
                 style={{ "--rise-delay": "160ms" } as CSSProperties}
@@ -111,6 +112,7 @@ export default async function HomePage() {
                   </div>
                 ))}
               </dl>
+              ) : null}
             </div>
 
             {/* Featured match: the hero object */}

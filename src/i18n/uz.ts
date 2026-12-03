@@ -5,7 +5,7 @@ export const uz: Dictionary = {
   brand: {
     name: "MARRA",
     short: "MARRA",
-    tagline: "MARRA — taşkilotlar uçun yagona musobaqa platformasi",
+    tagline: "MARRA — Özbekiston universitetlari va kompaniyalari ligasi",
     taglineEn: "MARRA — UNIFIED COMPETITIVE PLATFORM FOR ORGANIZATIONS",
     market: "Universitetlar · Kompaniyalar va banklar · Maktablar · Yagona M-reyting",
   },
@@ -153,7 +153,7 @@ export const uz: Dictionary = {
     UNIVERSAL: "Universal",
   },
   home: {
-    heroEyebrow: "2026-mavsum · Universitetlar, kompaniyalar va maktablar",
+    heroEyebrow: "MARRA 2026-mavsumi",
     heroTitle: "Özbekiston universitetlari va kompaniyalari ligasi",
     heroLead:
       "Jadval, hisob va har bir jamoaning reytingi — bir joyda.",
@@ -188,7 +188,7 @@ export const uz: Dictionary = {
     aboutLead:
       "MARRA sport turnirlari va akademik olimpiadalarni taşkilotlarning yagona şaffof reytingida birlaştiradi.",
     aboutLaunchNote:
-      "Hozirda Özbekiston universitetlar ligasi faol işlamoqda, platforma korporativ çempionatlar va kelajakdagi maktab ligalariga ham moslaşgan.",
+      "Birinçi bölib Özbekiston universitetlar ligasi boşlanadi, keyin — korporativ çempionatlar. Maktablar divizioni — keyingi bosqiç.",
     audienceGroups: [
       {
         icon: "clipboard" as const,
@@ -281,7 +281,7 @@ export const uz: Dictionary = {
       "MARRA sport ligalari, akademik olimpiadalar va şaffof M-reytingni yagona raqamli platformada birlaştiradi. Universitetingizni faol ligaga ulang yoki korporativ çempionatni kalit taslim işga tuşiring.",
     stageNoticeTitle: "MARRA platformasining uçta divizioni",
     stageNoticeBody:
-      "Universitetlar ligasi hozir faol mavsumda işlamoqda; korporativ va bank çempionatlari ariza asosida kalit taslim işga tuşiriladi; maktablar divizioni oçilişga tayyorlanmoqda.",
+      "Universitetlar ligasi 2026-mavsumga arizalar qabul qilmoqda; korporativ va bank çempionatlari ariza asosida kalit taslim işga tuşiriladi; maktablar divizioni — keyingi bosqiç.",
     ctaPrimary: "Taşkilot arizasini yuboriş",
     ctaSecondary: "Reytingni köriş",
     ctaBanksLink: "Barça taşkilotlar",
@@ -408,6 +408,7 @@ export const uz: Dictionary = {
       CANCELLED: "Batafsil",
     },
     empty: "Tanlangan filtrlar böyiça turnirlar topilmadi.",
+    emptyNone: "Hozirça turnirlar yöq. Birinçilari mavsum boşlanişi bilan paydo böladi.",
     overview: "Umumiy ma'lumot va reglament",
     teams: "Iştirokçilar",
     schedule: "Taqvim va natijalar",
@@ -570,7 +571,7 @@ export const uz: Dictionary = {
     registerLink: "Taşkilot arizasini yuboriş",
     registerTitle: "Taşkilotni tasdiqlaş uçun ariza",
     registerSubtitle:
-      "Universitet, kompaniya, bank yoki maktab vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
+      "Universitet, kompaniya yoki bank vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
     registerStageTitle: "MARRA ekotizimida taşkilotlarni röyxatdan ötkaziş",
     registerStageBody:
       "Taşkilotingiz turini tanlang: universitetlar va korporatsiyalar 2026-mavsumga ulanadi, maktab divizioni esa keyinroq oçiladi — MARRA e'lonlarini kuzatib boring.",
@@ -848,11 +849,11 @@ export const uz: Dictionary = {
   },
   footer: {
     description:
-      "MARRA — universitetlar, kompaniyalar, banklar va maktablar uçun yagona musobaqa platformasi: rasmiy sport turnirlari, akademik olimpiadalar va şaffof M-reyting.",
+      "MARRA — Özbekiston universitetlari va kompaniyalari ligasi: turnirlar, natijalar va şaffof M-reyting.",
     linksTitle: "Platforma bölimlari",
     governanceTitle: "Boşqaruv",
     complianceNote:
-      "Özbekistondagi MARRA yagona musobaqa platformasi (universitetlar, kompaniyalar, maktablar · Sport + Akademiya). Vaqt Asia/Tashkent mintaqasida körsatiladi.",
+      "MARRA, Özbekiston. Vaqt Asia/Tashkent mintaqasida körsatiladi.",
   },
   marra: {
     orgTypes: {
@@ -937,7 +938,7 @@ export const uz: Dictionary = {
     divisions: {
       heading: "MARRA ekotizimi divizionlari",
       subtitle:
-        "Universitetlar ligasi hozir faol işlamoqda — yagona MARRA tizimi esa korporativ çempionatlar va kelajakdagi maktab ligalari uçun ham tayyor.",
+        "Universitetlar ligasi — birinçi, u arizalar uçun oçiq. Xuddi şu MARRA tizimi korporativ çempionatlar uçun ham tayyor, keyin esa — maktablar uçun.",
       ctaAll: "Taşkilotlar uçun batafsil",
       byType: {
         UNIVERSITY: {
@@ -945,7 +946,7 @@ export const uz: Dictionary = {
           title: "Universitetlar",
           tagline: "Universitetlararo sport va akademik olimpiadalar ligasi",
           description:
-            "MARRA ning asosiy jonli ligasi: futbol, voleybol va şaxmat böyiça reyting öyinlari (Elo) hamda matematika va IT/algoritmlar olimpiadalari oliygohlarning yagona reytingida.",
+            "Futbol, voleybol va şaxmat böyiça reyting öyinlari (Elo) hamda matematika va IT/algoritmlar olimpiadalari — oliygohlarning yagona reytingida. Mavsumning birinçi sport turi — futbol.",
           points: [
             "Umumiy reyting: 50% Sport + 50% Akademiya",
             "Tasdiqlangan universitet profili va oçiq M-ballar jurnali",

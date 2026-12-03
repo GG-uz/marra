@@ -227,7 +227,7 @@ export default async function TournamentsPage({
 
       {tournaments.length === 0 ? (
         <EmptyState
-          message={t.tournamentsPage.empty}
+          message={hasActiveFilters ? t.tournamentsPage.empty : t.tournamentsPage.emptyNone}
           actionHref={hasActiveFilters ? "/tournaments" : undefined}
           actionLabel={hasActiveFilters ? t.common.resetFilters : undefined}
         />
