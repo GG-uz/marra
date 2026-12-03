@@ -63,7 +63,6 @@ const ORG_TYPE_ORDER: MarraOrgTypeFilter[] = [
   "UNIVERSITY",
   "CORPORATE",
   "SCHOOL",
-  "ALL",
 ];
 
 export function MarraRankingsClient({
@@ -73,6 +72,7 @@ export function MarraRankingsClient({
   academicsDisciplines,
   locale,
   t,
+  isSignedIn = false,
 }: {
   initialData: MarraRankingsResponse;
   seasons: SeasonWithStatsRecord[];
@@ -80,6 +80,8 @@ export function MarraRankingsClient({
   academicsDisciplines: DisciplineRecord[];
   locale: Locale;
   t: Dictionary;
+  /** Signed-in users (admins, organizers, members) never see the "apply" CTA. */
+  isSignedIn?: boolean;
 }) {
   const defaultDisciplineSlug =
     initialData.discipline?.slug ??
@@ -503,13 +505,15 @@ export function MarraRankingsClient({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href={emptyCtaHref}
-              className={buttonVariants({ variant: "primary", size: "md" })}
-            >
-              <span>{emptyConfig.cta}</span>
-              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-            </Link>
+            {!isSignedIn || orgType === "SCHOOL" ? (
+              <Link
+                href={emptyCtaHref}
+                className={buttonVariants({ variant: "primary", size: "md" })}
+              >
+                <span>{emptyConfig.cta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            ) : null}
             {orgType !== "UNIVERSITY" ? (
               <button
                 type="button"

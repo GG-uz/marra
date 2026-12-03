@@ -6,7 +6,7 @@ export const ru = {
     short: "MARRA",
     tagline: "MARRA — лига вузов и компаний Узбекистана",
     taglineEn: "MARRA — UNIFIED COMPETITIVE PLATFORM FOR ORGANIZATIONS",
-    market: "Университеты · Компании и банки · Школы · Единый M-рейтинг",
+    market: "Университеты · Компании и банки · Школы · M-рейтинг по дивизионам",
   },
   nav: {
     home: "Главная",

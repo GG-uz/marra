@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getServerI18n } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth/session";
 import {
   getMarraRankings,
   listDisciplines,
@@ -28,7 +29,6 @@ const VALID_ORG_TYPES = new Set<MarraOrgTypeFilter>([
   "UNIVERSITY",
   "CORPORATE",
   "SCHOOL",
-  "ALL",
 ]);
 
 export default async function RankingsPage({
@@ -43,11 +43,12 @@ export default async function RankingsPage({
     orgType?: string;
   }>;
 }) {
-  const [{ locale, t }, sp, seasons, disciplinesRes] = await Promise.all([
+  const [{ locale, t }, sp, seasons, disciplinesRes, user] = await Promise.all([
     getServerI18n(),
     searchParams,
     listSeasonsWithStats(),
     listDisciplines({ onlyActive: true }),
+    getCurrentUser(),
   ]);
 
   const rawMode = (sp.mode ?? "overall").trim().toLowerCase();
@@ -104,6 +105,7 @@ export default async function RankingsPage({
         academicsDisciplines={disciplinesRes.grouped.ACADEMICS}
         locale={locale}
         t={t}
+        isSignedIn={Boolean(user)}
       />
     </div>
   );

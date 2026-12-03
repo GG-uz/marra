@@ -7,7 +7,7 @@ export const uz: Dictionary = {
     short: "MARRA",
     tagline: "MARRA — Özbekiston universitetlari va kompaniyalari ligasi",
     taglineEn: "MARRA — UNIFIED COMPETITIVE PLATFORM FOR ORGANIZATIONS",
-    market: "Universitetlar · Kompaniyalar va banklar · Maktablar · Yagona M-reyting",
+    market: "Universitetlar · Kompaniyalar va banklar · Maktablar · Divizionlar böyiça M-reyting",
   },
   nav: {
     home: "Boş sahifa",

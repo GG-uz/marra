@@ -8,6 +8,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
+import { getCurrentUser } from "@/lib/auth/session";
 import {
   listPublicOrganizations,
   type MarraOrgTypeFilter,
@@ -59,9 +60,10 @@ export default async function OrganizationsDirectoryPage({
 }: {
   searchParams: Promise<{ q?: string; orgType?: string }>;
 }) {
-  const [{ locale, t }, sp] = await Promise.all([
+  const [{ locale, t }, sp, user] = await Promise.all([
     getServerI18n(),
     searchParams,
+    getCurrentUser(),
   ]);
 
   const queryText = sp.q?.trim() ?? "";
@@ -178,13 +180,16 @@ export default async function OrganizationsDirectoryPage({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href={emptyCtaHref}
-              className={buttonVariants({ variant: "primary", size: "md" })}
-            >
-              <span>{emptyConfig.cta}</span>
-              <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-            </Link>
+            {/* Signed-in users (admins, organizers, members) don't need the "apply" CTA */}
+            {!user || selectedType === "SCHOOL" ? (
+              <Link
+                href={emptyCtaHref}
+                className={buttonVariants({ variant: "primary", size: "md" })}
+              >
+                <span>{emptyConfig.cta}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            ) : null}
             {queryText || selectedType !== "ALL" ? (
               <Link
                 href="/organizations"
@@ -309,8 +314,8 @@ export default async function OrganizationsDirectoryPage({
         </div>
       )}
 
-      {/* Join CTA Banner (the empty state already carries its own CTA) */}
-      {organizations.length > 0 ? (
+      {/* Join CTA Banner (only for guests; the empty state already carries its own CTA) */}
+      {organizations.length > 0 && !user ? (
       <ScrollReveal
         as="section"
         variant="panel"
