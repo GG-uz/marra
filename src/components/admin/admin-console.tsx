@@ -123,6 +123,8 @@ export function AdminConsole({
 
   const [directBankName, setDirectBankName] = useState("");
   const [directShortName, setDirectShortName] = useState("");
+  const [directNameUz, setDirectNameUz] = useState("");
+  const [directShortNameUz, setDirectShortNameUz] = useState("");
   const [directCity, setDirectCity] = useState("Tashkent");
   const [directRepName, setDirectRepName] = useState("");
   const [directRepEmail, setDirectRepEmail] = useState("");
@@ -575,6 +577,8 @@ export function AdminConsole({
             const payload: Record<string, unknown> = {
               name: directBankName,
               shortName: directShortName,
+              nameUz: directNameUz,
+              shortNameUz: directShortNameUz,
               city: directCity,
             };
             if (directRepEmail.trim() && directRepName.trim() && directRepPass) {
@@ -593,6 +597,8 @@ export function AdminConsole({
             if (ok) {
               setDirectBankName("");
               setDirectShortName("");
+              setDirectNameUz("");
+              setDirectShortNameUz("");
               setDirectRepName("");
               setDirectRepEmail("");
               setDirectRepPass("");
@@ -628,6 +634,22 @@ export function AdminConsole({
                 locale={locale}
                 t={t}
                 required
+              />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={t.admin.nameUzOptional} htmlFor="adm-bank-name-uz">
+              <Input
+                id="adm-bank-name-uz"
+                value={directNameUz}
+                onChange={(e) => setDirectNameUz(e.target.value)}
+              />
+            </Field>
+            <Field label={t.admin.shortNameUzOptional} htmlFor="adm-bank-short-uz">
+              <Input
+                id="adm-bank-short-uz"
+                value={directShortNameUz}
+                onChange={(e) => setDirectShortNameUz(e.target.value)}
               />
             </Field>
           </div>

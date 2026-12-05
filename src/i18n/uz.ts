@@ -817,6 +817,8 @@ export const uz: Dictionary = {
     actionCol: "Amal",
     entityCol: "Obyekt",
     createBankHeading: "Taşkilot yaratiş va tasdiqlaş",
+    nameUzOptional: "Özbekça nomi (inglizça bölmasa)",
+    shortNameUzOptional: "Özbekça qisqa nomi",
     suspendBank: "Töxtatiş",
     repNameOptional: "Vakil F.I.Ş. (ixtiyoriy)",
     repEmailLabel: "Vakilning elektron poçtasi",

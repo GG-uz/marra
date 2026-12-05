@@ -12,6 +12,8 @@ import { safeOptionalHttpUrlSchema } from "@/lib/validation/schemas";
 const adminCreateBankSchema = z.object({
   name: z.string().trim().min(2).max(140),
   shortName: z.string().trim().min(2).max(40),
+  nameUz: z.string().trim().max(140).optional().or(z.literal("")),
+  shortNameUz: z.string().trim().max(40).optional().or(z.literal("")),
   city: z.string().trim().min(2).max(80).default("Tashkent"),
   licenseNumber: z.string().trim().max(60).optional().or(z.literal("")),
   websiteUrl: safeOptionalHttpUrlSchema,
@@ -46,9 +48,10 @@ export async function POST(request: Request) {
       const bankRes = await tx.query<{ id: string; slug: string; name: string }>(
         `INSERT INTO organizations (
            name, short_name, slug, license_number, city, website_url,
-           description_ru, description_uz, status, verified_at, verified_by
+           description_ru, description_uz, status, verified_at, verified_by,
+           name_uz, short_name_uz
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'VERIFIED', NOW(), $9)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'VERIFIED', NOW(), $9, $10, $11)
          RETURNING id, slug, name`,
         [
           input.name,
@@ -60,6 +63,8 @@ export async function POST(request: Request) {
           input.descriptionRu,
           input.descriptionUz || input.descriptionRu,
           actor.id,
+          input.nameUz || null,
+          input.shortNameUz || null,
         ]
       );
       const bank = bankRes.rows[0]!;

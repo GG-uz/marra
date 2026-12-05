@@ -815,6 +815,8 @@ export const ru = {
     actionCol: "Действие",
     entityCol: "Сущность",
     createBankHeading: "Создать и верифицировать организацию",
+    nameUzOptional: "Название на узбекском (если не английское)",
+    shortNameUzOptional: "Краткое название на узбекском",
     suspendBank: "Приостановить",
     repNameOptional: "ФИО представителя (необязательно)",
     repEmailLabel: "Эл. почта представителя",

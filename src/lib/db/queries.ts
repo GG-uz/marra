@@ -23,6 +23,7 @@ import {
   type OverallSeasonContext,
 } from "@/lib/domain/overall-ranking-engine";
 import { HttpError } from "@/lib/http";
+import { getServerLocale } from "@/i18n/server";
 import type {
   BankRankingRow,
   BankRecord,
@@ -51,6 +52,25 @@ import type {
   TournamentTier,
   CorporateKind,
 } from "@/types/domain";
+
+
+/**
+ * Organization and team names have an optional Uzbek variant (`name_uz`,
+ * `short_name_uz`). Public queries call this once and wrap each name column
+ * with the returned function, so Uzbek pages show the Uzbek name when one is
+ * set and the canonical (Russian or English) name otherwise. Outside a request
+ * (scripts, tests) the locale falls back to Russian.
+ */
+async function localizedNameColumns(): Promise<(column: string) => string> {
+  let uz = false;
+  try {
+    uz = (await getServerLocale()) === "uz";
+  } catch {
+    uz = false;
+  }
+  return (column) =>
+    uz ? `COALESCE(NULLIF(${column}_uz, ''), ${column})` : column;
+}
 
 export interface PublicBankListItem extends BankRecord {
   teamsCount: number;
@@ -220,12 +240,13 @@ function escapeSqlLikePattern(raw: string): string {
 }
 
 export async function listPublicBanks(search?: string): Promise<PublicBankListItem[]> {
+  const L = await localizedNameColumns();
   const params: unknown[] = [];
   let searchClause = "";
   if (search && search.trim().length > 0) {
     const escaped = escapeSqlLikePattern(search.trim().toLowerCase());
     params.push(`%${escaped}%`);
-    searchClause = `AND (LOWER(b.name) LIKE $1 ESCAPE '\\' OR LOWER(b.short_name) LIKE $1 ESCAPE '\\' OR LOWER(b.city) LIKE $1 ESCAPE '\\')`;
+    searchClause = `AND (LOWER(b.name) LIKE $1 ESCAPE '\\' OR LOWER(COALESCE(b.name_uz, '')) LIKE $1 ESCAPE '\\' OR LOWER(b.short_name) LIKE $1 ESCAPE '\\' OR LOWER(b.city) LIKE $1 ESCAPE '\\')`;
   }
 
   const res = await query<{
@@ -248,7 +269,7 @@ export async function listPublicBanks(search?: string): Promise<PublicBankListIt
     sport_slugs: string | null;
   }>(
     `SELECT
-       b.id, b.name, b.short_name, b.slug, b.license_number, b.city,
+       b.id, ${L("b.name")} AS name, ${L("b.short_name")} AS short_name, b.slug, b.license_number, b.city,
        b.website_url, b.logo_url, b.description_ru, b.description_uz,
        b.status, b.verified_at, b.created_at,
        (SELECT COUNT(*)::text FROM teams t WHERE t.organization_id = b.id AND t.is_active = TRUE) AS teams_count,
@@ -285,6 +306,7 @@ export async function listPublicBanks(search?: string): Promise<PublicBankListIt
 }
 
 export async function getPublicBankBySlug(slug: string) {
+  const L = await localizedNameColumns();
   const bankRes = await query<{
     id: string;
     name: string;
@@ -300,7 +322,7 @@ export async function getPublicBankBySlug(slug: string) {
     verified_at: string | null;
     created_at: string;
   }>(
-    `SELECT id, name, short_name, slug, license_number, city, website_url, logo_url,
+    `SELECT id, ${L("name")} AS name, ${L("short_name")} AS short_name, slug, license_number, city, website_url, logo_url,
             description_ru, description_uz, status, verified_at, created_at
      FROM organizations
      WHERE slug = $1 AND status = 'VERIFIED'
@@ -323,7 +345,7 @@ export async function getPublicBankBySlug(slug: string) {
       sport_name_uz: string;
       players_count: string;
     }>(
-      `SELECT t.id, t.name, t.short_code, t.captain_name, t.coach_name,
+      `SELECT t.id, ${L("t.name")} AS name, t.short_code, t.captain_name, t.coach_name,
               sp.slug AS sport_slug, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
               (SELECT COUNT(*)::text FROM team_rosters tr WHERE tr.team_id = t.id AND tr.tournament_id IS NULL AND tr.status = 'ACTIVE') AS players_count
        FROM teams t
@@ -346,7 +368,7 @@ export async function getPublicBankBySlug(slug: string) {
     }>(
       `SELECT ra.id, ra.tournament_id, trn.name AS tournament_name,
               sea.name AS season_name, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
-              tm.name AS team_name, ra.placement, ra.points_awarded, ra.awarded_at
+              ${L("tm.name")} AS team_name, ra.placement, ra.points_awarded, ra.awarded_at
        FROM ranking_awards ra
        JOIN tournaments trn ON trn.id = ra.tournament_id
        JOIN seasons sea ON sea.id = ra.season_id
@@ -413,6 +435,7 @@ export async function listTournaments(filters?: {
   includeArchived?: boolean;
   actor?: TenantActor | null;
 }): Promise<TournamentListItem[]> {
+  const L = await localizedNameColumns();
   const conditions: string[] = [];
   const params: unknown[] = [];
 
@@ -485,7 +508,7 @@ export async function listTournaments(filters?: {
        t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
        t.starts_at, t.ends_at, t.ranking_policy_json, t.completed_at,
        t.archived_at, t.archive_reason,
-       t.champion_team_id, ct.name AS champion_team_name, cb.name AS champion_bank_name,
+       t.champion_team_id, ${L("ct.name")} AS champion_team_name, ${L("cb.name")} AS champion_bank_name,
        (SELECT COUNT(*)::text FROM tournament_entries te WHERE te.tournament_id = t.id AND te.status = 'APPROVED') AS approved_teams_count,
        (SELECT COUNT(*)::text FROM tournament_entries te WHERE te.tournament_id = t.id) AS entries_count,
        (SELECT COUNT(*)::text FROM matches m WHERE m.tournament_id = t.id) AS matches_count,
@@ -582,6 +605,7 @@ export async function getTournamentDetail(
   idOrSlug: string,
   actor: TenantActor | null = null
 ) {
+  const L = await localizedNameColumns();
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       idOrSlug
@@ -639,8 +663,8 @@ export async function getTournamentDetail(
          t.format, t.status, t.max_teams, t.min_roster_size, t.max_roster_size,
          t.starts_at, t.ends_at, t.ranking_policy_json, t.completed_at,
          t.archived_at, t.archive_reason,
-         t.champion_team_id, ct.name AS champion_team_name,
-         cb.name AS champion_bank_name, cb.slug AS champion_bank_slug
+         t.champion_team_id, ${L("ct.name")} AS champion_team_name,
+         ${L("cb.name")} AS champion_bank_name, cb.slug AS champion_bank_slug
        FROM tournaments t
        JOIN seasons sea ON sea.id = t.season_id
        JOIN disciplines sp ON sp.id = t.discipline_id
@@ -674,8 +698,8 @@ export async function getTournamentDetail(
       roster_count: string;
       created_at: string;
     }>(
-      `SELECT te.id, te.team_id, tm.name AS team_name, tm.short_code,
-              te.organization_id AS bank_id, b.name AS bank_name, b.short_name AS bank_short_name, b.slug AS bank_slug,
+      `SELECT te.id, te.team_id, ${L("tm.name")} AS team_name, tm.short_code,
+              te.organization_id AS bank_id, ${L("b.name")} AS bank_name, ${L("b.short_name")} AS bank_short_name, b.slug AS bank_slug,
               te.status, te.created_at,
               (SELECT COUNT(*)::text FROM team_rosters tr WHERE tr.team_id = te.team_id AND tr.tournament_id = te.tournament_id AND tr.status = 'ACTIVE') AS roster_count
        FROM tournament_entries te
@@ -714,8 +738,8 @@ export async function getTournamentDetail(
       bank_slug: string;
       manual_tiebreak_rank: number | null;
     }>(
-      `SELECT gm.group_id, gm.team_id, tm.name AS team_name, tm.short_code,
-              b.id AS bank_id, b.name AS bank_name, b.slug AS bank_slug,
+      `SELECT gm.group_id, gm.team_id, ${L("tm.name")} AS team_name, tm.short_code,
+              b.id AS bank_id, ${L("b.name")} AS bank_name, b.slug AS bank_slug,
               gm.manual_tiebreak_rank
        FROM group_memberships gm
        JOIN teams tm ON tm.id = gm.team_id
@@ -762,8 +786,8 @@ export async function getTournamentDetail(
       `SELECT
          m.id, m.tournament_id, m.group_id, tg.code AS group_code, tg.name AS group_name,
          m.stage, m.round_name, m.match_number, m.bracket_slot,
-         m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code, hb.slug AS home_bank_slug,
-         m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code, ab.slug AS away_bank_slug,
+         m.home_team_id, ${L("ht.name")} AS home_team_name, ht.short_code AS home_team_code, hb.slug AS home_bank_slug,
+         m.away_team_id, ${L("at.name")} AS away_team_name, at.short_code AS away_team_code, ab.slug AS away_bank_slug,
          m.home_placeholder, m.away_placeholder,
          m.venue_id, v.name AS venue_name, v.city AS venue_city,
          m.scheduled_at, m.status, m.home_score, m.away_score,
@@ -802,9 +826,9 @@ export async function getTournamentDetail(
       placement: number;
       points_awarded: number;
     }>(
-      `SELECT ra.organization_id AS bank_id, b.name AS bank_name, b.short_name AS bank_short_name,
+      `SELECT ra.organization_id AS bank_id, ${L("b.name")} AS bank_name, ${L("b.short_name")} AS bank_short_name,
               b.slug AS bank_slug, b.type AS org_type, b.logo_url AS bank_logo_url,
-              tm.name AS team_name, ra.placement, ra.points_awarded
+              ${L("tm.name")} AS team_name, ra.placement, ra.points_awarded
        FROM ranking_awards ra
        JOIN organizations b ON b.id = ra.organization_id
        LEFT JOIN teams tm ON tm.id = ra.team_id
@@ -829,13 +853,13 @@ export async function getTournamentDetail(
     }>(
       `SELECT cp.id,
               cp.organization_id,
-              o.name AS organization_name,
-              o.short_name AS organization_short_name,
+              ${L("o.name")} AS organization_name,
+              ${L("o.short_name")} AS organization_short_name,
               o.slug AS organization_slug,
               o.type AS organization_type,
               o.logo_url AS organization_logo_url,
               cp.team_id,
-              tm.name AS team_name,
+              ${L("tm.name")} AS team_name,
               cp.placement,
               cp.score,
               ra.points_awarded
@@ -1087,6 +1111,7 @@ export async function getTournamentDetail(
 }
 
 export async function getMatchDetail(matchId: string) {
+  const L = await localizedNameColumns();
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
       matchId
@@ -1140,10 +1165,10 @@ export async function getMatchDetail(matchId: string) {
          sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
          m.group_id, tg.code AS group_code, tg.name AS group_name,
          m.stage, m.round_name, m.match_number, m.bracket_slot,
-         m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code,
-         hb.name AS home_bank_name, hb.slug AS home_bank_slug,
-         m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code,
-         ab.name AS away_bank_name, ab.slug AS away_bank_slug,
+         m.home_team_id, ${L("ht.name")} AS home_team_name, ht.short_code AS home_team_code,
+         ${L("hb.name")} AS home_bank_name, hb.slug AS home_bank_slug,
+         m.away_team_id, ${L("at.name")} AS away_team_name, at.short_code AS away_team_code,
+         ${L("ab.name")} AS away_bank_name, ab.slug AS away_bank_slug,
          m.home_placeholder, m.away_placeholder,
          m.venue_id, v.name AS venue_name, v.city AS venue_city, v.address AS venue_address,
          m.scheduled_at, m.status, m.home_score, m.away_score,
@@ -1178,7 +1203,7 @@ export async function getMatchDetail(matchId: string) {
       extra_minute: number | null;
       note: string | null;
     }>(
-      `SELECT me.id, me.team_id, tm.name AS team_name,
+      `SELECT me.id, me.team_id, ${L("tm.name")} AS team_name,
               me.player_id, p.full_name AS player_name, p.jersey_number,
               me.event_type, me.minute, me.extra_minute, me.note
        FROM match_events me
@@ -1289,6 +1314,7 @@ export async function getBankRankings(filters?: {
     awardedAt: string;
   }[];
 }> {
+  const L = await localizedNameColumns();
   const conditions: string[] = [];
   const params: unknown[] = [];
 
@@ -1322,7 +1348,7 @@ export async function getBankRankings(filters?: {
   }>(
     `SELECT ra.id, ra.tournament_id, trn.name AS tournament_name,
             sea.name AS season_name, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
-            b.id AS bank_id, b.name AS bank_name, b.short_name, b.slug AS bank_slug, b.logo_url,
+            b.id AS bank_id, ${L("b.name")} AS bank_name, ${L("b.short_name")} AS short_name, b.slug AS bank_slug, b.logo_url,
             ra.placement, ra.points_awarded, ra.awarded_at
      FROM ranking_awards ra
      JOIN organizations b ON b.id = ra.organization_id
@@ -1364,6 +1390,7 @@ export async function getBankRankings(filters?: {
 }
 
 export async function getHomepageData() {
+  const L = await localizedNameColumns();
   const [tournaments, banks, rankingsResult, recentMatchesRes, liveOrUpcomingRes] =
     await Promise.all([
       listTournaments(),
@@ -1398,8 +1425,8 @@ export async function getHomepageData() {
       }>(
         `SELECT m.id, m.tournament_id, trn.name AS tournament_name, trn.slug AS tournament_slug,
                 m.stage, m.round_name, m.match_number,
-                m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code,
-                m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code,
+                m.home_team_id, ${L("ht.name")} AS home_team_name, ht.short_code AS home_team_code,
+                m.away_team_id, ${L("at.name")} AS away_team_name, at.short_code AS away_team_code,
                 m.home_placeholder, m.away_placeholder,
                 v.name AS venue_name, v.city AS venue_city,
                 m.scheduled_at, m.status, m.home_score, m.away_score,
@@ -1442,8 +1469,8 @@ export async function getHomepageData() {
       }>(
         `SELECT m.id, m.tournament_id, trn.name AS tournament_name, trn.slug AS tournament_slug,
                 m.stage, m.round_name, m.match_number,
-                m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code,
-                m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code,
+                m.home_team_id, ${L("ht.name")} AS home_team_name, ht.short_code AS home_team_code,
+                m.away_team_id, ${L("at.name")} AS away_team_name, at.short_code AS away_team_code,
                 m.home_placeholder, m.away_placeholder,
                 v.name AS venue_name, v.city AS venue_city,
                 m.scheduled_at, m.status, m.home_score, m.away_score,
@@ -2033,6 +2060,7 @@ export async function getMarraRankings(params?: {
   seasonId?: string;
   orgType?: MarraOrgTypeFilter;
 }): Promise<MarraRankingsResponse> {
+  const L = await localizedNameColumns();
   const mode: MarraRankingsMode = params?.mode ?? "overall";
   const orgType: MarraOrgTypeFilter = params?.orgType ?? "UNIVERSITY";
 
@@ -2116,7 +2144,7 @@ export async function getMarraRankings(params?: {
         losses: number;
         updated_at: string;
       }>(
-        `SELECT r.organization_id, o.name, o.short_name, o.slug, o.type, o.logo_url, o.city,
+        `SELECT r.organization_id, ${L("o.name")} AS name, ${L("o.short_name")} AS short_name, o.slug, o.type, o.logo_url, o.city,
                 r.rating_m, r.peak_rating_m, r.rated_events_count, r.wins, r.draws, r.losses,
                 r.updated_at
          FROM organization_discipline_ratings r
@@ -2231,7 +2259,7 @@ export async function getMarraRankings(params?: {
         logo_url: string | null;
         city: string;
       }>(
-        `SELECT id, name, short_name, slug, type, logo_url, city
+        `SELECT id, ${L("name")} AS name, ${L("short_name")} AS short_name, slug, type, logo_url, city
          FROM organizations
          WHERE status = 'VERIFIED'
            ${orgTypeWhere}
@@ -2443,6 +2471,7 @@ export async function getOrganizationProfile(
   slugOrId: string,
   seasonIdOrSlug?: string
 ) {
+  const L = await localizedNameColumns();
   const trimmed = slugOrId.trim();
   const isUuid = UUID_PATTERN.test(trimmed);
 
@@ -2463,7 +2492,7 @@ export async function getOrganizationProfile(
     verified_at: string | null;
     created_at: string;
   }>(
-    `SELECT id, name, short_name, slug, type, corporate_kind, license_number, city, website_url, logo_url,
+    `SELECT id, ${L("name")} AS name, ${L("short_name")} AS short_name, slug, type, corporate_kind, license_number, city, website_url, logo_url,
             description_ru, description_uz, status, verified_at, created_at
      FROM organizations
      WHERE ${isUuid ? "id = $1" : "slug = $1"} AND status = 'VERIFIED'
@@ -2584,7 +2613,7 @@ export async function getOrganizationProfile(
               ra.season_id, sea.name AS season_name, sea.slug AS season_slug,
               ra.discipline_id, d.slug AS discipline_slug,
               d.name_ru AS discipline_name_ru, d.name_uz AS discipline_name_uz,
-              d.category, ra.team_id, tm.name AS team_name,
+              d.category, ra.team_id, ${L("tm.name")} AS team_name,
               ra.placement, ra.points_awarded,
               cp.score::text AS score, ra.awarded_at
        FROM ranking_awards ra
@@ -2624,7 +2653,7 @@ export async function getOrganizationProfile(
               trn.season_id, sea.name AS season_name, sea.slug AS season_slug,
               trn.discipline_id, d.slug AS discipline_slug,
               d.name_ru AS discipline_name_ru, d.name_uz AS discipline_name_uz,
-              d.category, cp.team_id, tm.name AS team_name,
+              d.category, cp.team_id, ${L("tm.name")} AS team_name,
               cp.placement, cp.score::text AS score, cp.created_at
        FROM competition_placements cp
        JOIN tournaments trn ON trn.id = cp.tournament_id
@@ -2650,7 +2679,7 @@ export async function getOrganizationProfile(
       category: DisciplineCategory;
       players_count: string;
     }>(
-      `SELECT t.id, t.name, t.short_code, t.captain_name, t.coach_name,
+      `SELECT t.id, ${L("t.name")} AS name, t.short_code, t.captain_name, t.coach_name,
               d.id AS discipline_id, d.slug AS discipline_slug,
               d.name_ru AS discipline_name_ru, d.name_uz AS discipline_name_uz,
               d.category,
@@ -2925,6 +2954,7 @@ export async function listPublicOrganizations(filters?: {
   season: SeasonRecord | null;
   organizations: PublicOrganizationListItem[];
 }> {
+  const L = await localizedNameColumns();
   const orgType: MarraOrgTypeFilter = filters?.orgType ?? "ALL";
   const search = filters?.search?.trim().toLowerCase() ?? "";
 
@@ -2938,7 +2968,7 @@ export async function listPublicOrganizations(filters?: {
     const escaped = escapeSqlLikePattern(search);
     params.push(`%${escaped}%`);
     clauses.push(
-      `(LOWER(o.name) LIKE $${params.length} ESCAPE '\\' OR LOWER(o.short_name) LIKE $${params.length} ESCAPE '\\' OR LOWER(o.city) LIKE $${params.length} ESCAPE '\\')`
+      `(LOWER(o.name) LIKE $${params.length} ESCAPE '\\' OR LOWER(COALESCE(o.name_uz, '')) LIKE $${params.length} ESCAPE '\\' OR LOWER(o.short_name) LIKE $${params.length} ESCAPE '\\' OR LOWER(o.city) LIKE $${params.length} ESCAPE '\\')`
     );
   }
 
@@ -2959,7 +2989,7 @@ export async function listPublicOrganizations(filters?: {
       discipline_slugs: string | null;
     }>(
       `SELECT
-         o.id, o.name, o.short_name, o.slug, o.type, o.corporate_kind, o.city,
+         o.id, ${L("o.name")} AS name, ${L("o.short_name")} AS short_name, o.slug, o.type, o.corporate_kind, o.city,
          o.logo_url, o.description_ru, o.description_uz,
          (SELECT COUNT(*)::text FROM teams t WHERE t.organization_id = o.id AND t.is_active = TRUE) AS teams_count,
          (SELECT COUNT(DISTINCT te.tournament_id)::text FROM tournament_entries te WHERE te.organization_id = o.id AND te.status = 'APPROVED') AS tournaments_count,
@@ -3023,6 +3053,7 @@ export async function listPublicOrganizations(filters?: {
 }
 
 export async function getMarraHomepageData() {
+  const L = await localizedNameColumns();
   const [
     tournaments,
     universityRankings,
@@ -3067,8 +3098,8 @@ export async function getMarraHomepageData() {
         `SELECT m.id, m.tournament_id, trn.name AS tournament_name, trn.slug AS tournament_slug,
                 d.name_ru AS discipline_name_ru, d.name_uz AS discipline_name_uz,
                 m.stage, m.round_name, m.match_number,
-                m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code,
-                m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code,
+                m.home_team_id, ${L("ht.name")} AS home_team_name, ht.short_code AS home_team_code,
+                m.away_team_id, ${L("at.name")} AS away_team_name, at.short_code AS away_team_code,
                 m.home_placeholder, m.away_placeholder,
                 v.name AS venue_name, v.city AS venue_city,
                 m.scheduled_at, m.status, m.home_score, m.away_score,
@@ -3115,8 +3146,8 @@ export async function getMarraHomepageData() {
         `SELECT m.id, m.tournament_id, trn.name AS tournament_name, trn.slug AS tournament_slug,
                 d.name_ru AS discipline_name_ru, d.name_uz AS discipline_name_uz,
                 m.stage, m.round_name, m.match_number,
-                m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code,
-                m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code,
+                m.home_team_id, ${L("ht.name")} AS home_team_name, ht.short_code AS home_team_code,
+                m.away_team_id, ${L("at.name")} AS away_team_name, at.short_code AS away_team_code,
                 m.home_placeholder, m.away_placeholder,
                 v.name AS venue_name, v.city AS venue_city,
                 m.scheduled_at, m.status, m.home_score, m.away_score,
@@ -3336,6 +3367,7 @@ export async function listStandaloneMatches(options?: {
   seasonId?: string;
   limit?: number;
 }): Promise<StandaloneMatchItem[]> {
+  const L = await localizedNameColumns();
   const params: unknown[] = [];
   const clauses = ["m.tournament_id IS NULL"];
   if (options?.seasonId) {
@@ -3380,8 +3412,8 @@ export async function listStandaloneMatches(options?: {
        m.id, m.season_id, sea.name AS season_name,
        m.discipline_id, d.slug AS discipline_slug, d.name_ru AS discipline_name_ru, d.name_uz AS discipline_name_uz,
        m.stage, m.match_type, m.is_rated, m.round_name,
-       m.home_team_id, ht.name AS home_team_name, ht.short_code AS home_team_code, ho.short_name AS home_org_name,
-       m.away_team_id, at.name AS away_team_name, at.short_code AS away_team_code, ao.short_name AS away_org_name,
+       m.home_team_id, ${L("ht.name")} AS home_team_name, ht.short_code AS home_team_code, ${L("ho.short_name")} AS home_org_name,
+       m.away_team_id, ${L("at.name")} AS away_team_name, at.short_code AS away_team_code, ${L("ao.short_name")} AS away_org_name,
        m.venue_id, v.name AS venue_name,
        m.scheduled_at, m.status, m.home_score, m.away_score, m.winner_team_id,
        m.result_confirmed_at, m.notes,
