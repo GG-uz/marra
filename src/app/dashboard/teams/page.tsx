@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -17,9 +18,12 @@ import { TeamsPanel } from "@/components/dashboard/teams-panel";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Команды и игроки",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Команды и игроки" },
+    uz: { title: "Jamoalar va öyinçilar" },
+  });
+}
 
 export default async function DashboardTeamsPage() {
   const [{ locale, t }, user] = await Promise.all([

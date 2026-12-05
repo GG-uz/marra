@@ -1,10 +1,11 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { listSeasons, listSports, listTournaments } from "@/lib/db/queries";
 import { NON_ELO_TIER_PRESETS } from "@/lib/domain/non-elo-engine";
-import { formatTashkentDate } from "@/lib/format";
+import { formatTashkentDate, displaySeasonName } from "@/lib/format";
 import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -17,9 +18,12 @@ import type { TournamentStatus } from "@/types/domain";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Турниры",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Турниры" },
+    uz: { title: "Turnirlar" },
+  });
+}
 
 const VALID_STATUSES = new Set<TournamentStatus>([
   "UPCOMING",
@@ -274,7 +278,7 @@ export default async function TournamentsPage({
                 <div className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex flex-wrap items-center gap-2 text-xs text-subtle-foreground sm:text-[13px]">
-                      <span>{trn.seasonName}</span>
+                      <span>{displaySeasonName(trn.seasonName, locale)}</span>
                       <span aria-hidden="true" className="opacity-45">
                         ·
                       </span>

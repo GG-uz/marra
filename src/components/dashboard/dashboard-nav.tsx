@@ -48,7 +48,7 @@ export function DashboardNav({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <nav
-        aria-label="Organization dashboard sections"
+        aria-label={t.nav.dashboardSections}
         className="inline-flex w-full flex-wrap gap-1.5 rounded-[var(--radius-lg)] border border-border bg-surface p-1.5 sm:w-auto"
       >
         {links.map((item) => {

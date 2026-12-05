@@ -1,8 +1,12 @@
 import { START_RATING } from "@/lib/domain/elo-engine";
 import type { DisciplineCategory, MarraRankTier } from "@/types/domain";
 
-export const SPORTS_MIN_RATED_EVENTS = 3;
-export const ACADEMICS_MIN_PARTICIPATION_RATIO = 0.5;
+// Launch period (Dec 2026): the owner removed the activity minimums so the first
+// teams count from their very first rated result. One rated match (sports) or one
+// completed olympiad (academics) makes a discipline active. To bring the original
+// rule back: SPORTS_MIN_RATED_EVENTS = 3, ACADEMICS_MIN_PARTICIPATION_RATIO = 0.5.
+export const SPORTS_MIN_RATED_EVENTS = 1;
+export const ACADEMICS_MIN_PARTICIPATION_RATIO = 0;
 export const ACADEMICS_MIN_RATED_EVENTS_FLOOR = 1;
 
 export const QUALITY_WEIGHT = 0.6;

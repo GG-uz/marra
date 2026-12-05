@@ -10,14 +10,14 @@ import {
 } from "@/lib/domain/overall-ranking-engine";
 
 describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
-  it("enforces exact discipline activity thresholds for SPORTS (>=3) and ACADEMICS (ceil(50%), min 1)", () => {
-    expect(getDisciplineActivityThreshold("SPORTS")).toBe(3);
+  it("counts a discipline from its first rated result (launch period: no activity minimums)", () => {
+    expect(getDisciplineActivityThreshold("SPORTS")).toBe(1);
     expect(
       isDisciplineActiveForOverall({
         disciplineId: "football",
         category: "SPORTS",
         ratingM: 1300,
-        ratedEventsCount: 2,
+        ratedEventsCount: 0,
       })
     ).toBe(false);
     expect(
@@ -25,24 +25,19 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
         disciplineId: "football",
         category: "SPORTS",
         ratingM: 1300,
-        ratedEventsCount: 3,
+        ratedEventsCount: 1,
       })
     ).toBe(true);
 
-    // ACADEMICS: minimum 1 even if 0 olympiads exist in season
+    // ACADEMICS: one completed olympiad is enough, however many the season has
     expect(getDisciplineActivityThreshold("ACADEMICS", 0)).toBe(1);
-    expect(getDisciplineActivityThreshold("ACADEMICS", 1)).toBe(1);
-    expect(getDisciplineActivityThreshold("ACADEMICS", 2)).toBe(1);
-    expect(getDisciplineActivityThreshold("ACADEMICS", 3)).toBe(2);
-    expect(getDisciplineActivityThreshold("ACADEMICS", 4)).toBe(2);
-    expect(getDisciplineActivityThreshold("ACADEMICS", 5)).toBe(3);
-
+    expect(getDisciplineActivityThreshold("ACADEMICS", 5)).toBe(1);
     expect(
       isDisciplineActiveForOverall({
         disciplineId: "math",
         category: "ACADEMICS",
         ratingM: 1400,
-        ratedEventsCount: 1,
+        ratedEventsCount: 0,
         totalAvailableOlympiadsInDiscipline: 3,
       })
     ).toBe(false);
@@ -51,7 +46,7 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
         disciplineId: "math",
         category: "ACADEMICS",
         ratingM: 1400,
-        ratedEventsCount: 2,
+        ratedEventsCount: 1,
         totalAvailableOlympiadsInDiscipline: 3,
       })
     ).toBe(true);
@@ -68,8 +63,8 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
       disciplines: [
         { disciplineId: "football", category: "SPORTS", ratingM: 1300, ratedEventsCount: 6 },
         { disciplineId: "volleyball", category: "SPORTS", ratingM: 1100, ratedEventsCount: 5 },
-        // Inactive (< 3 rated events) — excluded from both quality and diversity
-        { disciplineId: "chess", category: "SPORTS", ratingM: 1800, ratedEventsCount: 2 },
+        // Inactive (no rated events yet) — excluded from both quality and diversity
+        { disciplineId: "chess", category: "SPORTS", ratingM: 1800, ratedEventsCount: 0 },
       ],
       totalDisciplinesInCategory: 4,
       maxCategoryRatingInSeason: 1500,

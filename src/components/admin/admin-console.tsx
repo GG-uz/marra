@@ -9,7 +9,7 @@ import type { Dictionary } from "@/i18n/ru";
 import type { BankStatus, CorporateKind, OrganizationType, RoleCode } from "@/types/domain";
 import type { TournamentListItem } from "@/lib/db/queries";
 import { formatCityName } from "@/lib/constants/cities";
-import { formatTashkentDateTime } from "@/lib/format";
+import { formatTashkentDateTime, displaySeasonName } from "@/lib/format";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CitySelect } from "@/components/ui/city-select";
@@ -786,7 +786,7 @@ export function AdminConsole({
                             {trn.name}
                           </span>
                           <span className="text-xs text-subtle-foreground">
-                            {trn.seasonName} / {t.tournamentFormat[trn.format]}
+                            {displaySeasonName(trn.seasonName, locale)} / {t.tournamentFormat[trn.format]}
                           </span>
                         </div>
                       </DataTd>

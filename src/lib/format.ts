@@ -132,3 +132,32 @@ export function slugify(input: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 64);
 }
+
+/**
+ * Round names are stored once: built-in ones in English ("Rated Match"),
+ * numbered ones as "Тур 3" / "Round 3" / "3-tur". Show them in the reader's language.
+ */
+export function displayRoundName(
+  roundName: string,
+  common: { roundNames: Record<string, string>; roundNumbered: string }
+): string {
+  const trimmed = roundName.trim();
+  const known = common.roundNames[trimmed];
+  if (known) return known;
+  const numbered = trimmed.match(/^(?:тур|round)\s*(\d+)$/i) ?? trimmed.match(/^(\d+)\s*-\s*tur$/i);
+  if (numbered) return common.roundNumbered.replace("{n}", numbered[1] ?? "");
+  return roundName;
+}
+
+/**
+ * Season names are stored once (usually "Сезон MARRA 2026"); show the common
+ * "Сезон X" / "X mavsumi" pattern in the reader's language.
+ */
+export function displaySeasonName(name: string, locale: Locale): string {
+  const trimmed = name.trim();
+  const ru = trimmed.match(/^(?:сезон|season)\s+(.+)$/i);
+  const uz = trimmed.match(/^(.+?)\s+mavsumi$/i);
+  const core = ru?.[1] ?? uz?.[1];
+  if (!core) return trimmed;
+  return locale === "uz" ? `${core} mavsumi` : `Сезон ${core}`;
+}

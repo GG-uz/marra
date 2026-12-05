@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import path from "node:path";
 import { getServerI18n } from "@/i18n/server";
@@ -8,9 +9,12 @@ import { ThemedMarraLogo } from "@/components/brand/themed-marra-logo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Восстановление доступа",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Восстановление доступа" },
+    uz: { title: "Kirişni tiklaş" },
+  });
+}
 
 export default async function ForgotPasswordPage() {
   const { t } = await getServerI18n();

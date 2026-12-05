@@ -87,8 +87,6 @@
 
   /* Hero backdrop inks (re-tuned per theme) */
   --hero-lane-ink: oklch(100% 0 0 / 0.05);
-  --hero-trail-mid: oklch(100% 0 0 / 0.12);
-  --hero-trail-head: oklch(100% 0 0 / 0.9);
   --hero-glow-strength: 0.9;
 
   --shadow-accent: 0 10px 26px -10px var(--color-accent-a55), 0 0 0 1px var(--color-accent-a16);
@@ -131,8 +129,6 @@
   --color-highlight: oklch(100% 0 0 / 0.22);
 
   --hero-lane-ink: oklch(21% 0.032 264.7 / 0.065);
-  --hero-trail-mid: oklch(21% 0.032 264.7 / 0.1);
-  --hero-trail-head: var(--color-accent-hover);
   --hero-glow-strength: 0.7;
 
   --shadow-accent: 0 10px 24px -10px var(--color-accent-a55), 0 0 0 1px var(--color-accent-a16);
@@ -593,74 +589,189 @@ textarea:focus-visible,
   animation-delay: 1.2s;
 }
 
-.marra-hero-trail {
+/* The athlete: a full-track-wide mover whose right edge is the runner's
+ * chest, so translateX(0) == "crosses the finish line". */
+.marra-hero-runner {
   position: absolute;
   left: 0;
-  width: 40%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--hero-trail-mid) 55%,
-    var(--color-accent) 92%,
-    var(--hero-trail-head)
-  );
+  bottom: calc(var(--lane) + var(--runner-y, 0px));
+  width: 100%;
+  height: 40px;
+  display: flex;
+  justify-content: flex-end;
+  color: var(--color-ink);
   opacity: 0;
   transform: translate3d(-100%, 0, 0);
-  animation: marra-trail-run 9s cubic-bezier(0.45, 0.05, 0.25, 1) infinite;
-  animation-delay: 1.2s;
+  animation: marra-runner-run 18s linear infinite;
+  animation-delay: calc(1.2s + var(--race-offset, 0s) + var(--runner-delay, 0s));
+  --runner-stop: var(--runner-stop-lg, 0px);
 }
 
-/* Lane just below the hero content (empty band above the section border) */
-.marra-hero-trail--a {
-  bottom: var(--lane);
-  /* translate is relative to own width: (100 - 40) / 40 = 150% puts the head on the line */
-  --run-finish: 150%;
-  --run-out: 172%;
+.marra-hero-runner--accent {
+  color: var(--color-accent);
 }
 
-/* High lane in the open band above the hero copy */
-.marra-hero-trail--b {
-  bottom: calc(var(--lane) * 13);
-  width: 30%;
-  --run-finish: 233%;
-  --run-out: 262%;
-  animation-duration: 11s;
-  animation-delay: 4.6s;
+/* The agent: dark suit (outlined in ink by the layer below), shades, red tie */
+.marra-suit {
+  stroke: oklch(16% 0.02 264);
 }
 
-/* Head of trail meets the finish line at 55% of the cycle, then dissolves */
-@keyframes marra-trail-run {
+.marra-shades {
+  fill: var(--color-paper);
+}
+
+.marra-tie {
+  stroke: var(--color-accent);
+}
+
+.marra-hero-athlete {
+  width: 34px;
+  height: 40px;
+  flex: none;
+  /* the chest, not the svg box, meets the line */
+  margin-right: -14px;
+  overflow: visible;
+}
+
+.marra-pose--run {
+  animation: marra-pose-run 18s linear infinite;
+  animation-delay: calc(1.2s + var(--race-offset, 0s) + var(--runner-delay, 0s));
+}
+
+.marra-pose--win {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: marra-pose-win 18s var(--ease-out) infinite;
+  animation-delay: calc(1.2s + var(--race-offset, 0s) + var(--runner-delay, 0s));
+}
+
+.marra-pose--lose {
+  opacity: 0;
+  animation: marra-pose-lose 18s linear infinite;
+  animation-delay: calc(1.2s + var(--race-offset, 0s) + var(--runner-delay, 0s));
+}
+
+.marra-stride {
+  animation: marra-stride 0.28s steps(1, end) infinite;
+}
+
+.marra-stride--a {
+  animation-delay: calc(0s - var(--runner-delay, 0s));
+}
+
+.marra-stride--b {
+  animation-delay: calc(-0.14s - var(--runner-delay, 0s));
+}
+
+/* Sprint in, reach the line at 55% (the finish flash fires there), celebrate, fade */
+/* A real race: each runner has its own pace (--cp1/--cp2 checkpoints, in % of
+ * the track), so places change on the way; --runner-delay is how far behind the
+ * winner they cross the line at 52% of the cycle. */
+@keyframes marra-runner-run {
   0% {
     transform: translate3d(-100%, 0, 0);
     opacity: 0;
   }
-  12% {
-    opacity: 1;
+  4% {
+    opacity: var(--runner-opacity, 0.7);
   }
-  55% {
-    transform: translate3d(var(--run-finish), 0, 0);
-    opacity: 1;
+  11% {
+    transform: translate3d(var(--cp1, -70%), 0, 0);
   }
-  64% {
-    transform: translate3d(var(--run-out), 0, 0);
+  19% {
+    transform: translate3d(var(--cp2, -35%), 0, 0);
+  }
+  26% {
+    transform: translate3d(0, 0, 0);
+    opacity: var(--runner-opacity, 0.7);
+  }
+  28% {
+    transform: translate3d(var(--runner-stop, 0px), 0, 0);
+  }
+  41% {
+    transform: translate3d(var(--runner-stop, 0px), 0, 0);
+    opacity: var(--runner-opacity, 0.7);
+  }
+  45%,
+  50%,
+  100% {
+    transform: translate3d(var(--runner-stop, 0px), 0, 0);
     opacity: 0;
   }
+}
+
+@keyframes marra-pose-run {
+  0%,
+  26% {
+    opacity: 1;
+  }
+  26.05%,
+  50%,
   100% {
-    transform: translate3d(var(--run-out), 0, 0);
+    opacity: 0;
+  }
+}
+
+/* Arms up and two small jumps of joy after crossing the line */
+@keyframes marra-pose-win {
+  0%,
+  26% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  26.05% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  29% {
+    transform: translate3d(0, -7px, 0);
+  }
+  31.5% {
+    transform: translate3d(0, 0, 0);
+  }
+  34% {
+    transform: translate3d(0, -5px, 0);
+  }
+  36.5%,
+  50%,
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Losers: catch their breath, hands on knees */
+@keyframes marra-pose-lose {
+  0%,
+  26% {
+    opacity: 0;
+  }
+  26.05%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes marra-stride {
+  0% {
+    opacity: 1;
+  }
+  50% {
     opacity: 0;
   }
 }
 
 @keyframes marra-finish-flash {
   0%,
-  48% {
+  49% {
     opacity: 0;
   }
-  56% {
+  53% {
     opacity: 1;
   }
-  80%,
+  76%,
   100% {
     opacity: 0;
   }
@@ -704,12 +815,15 @@ textarea:focus-visible,
     display: none;
   }
 
-  .marra-hero-trail--a {
-    bottom: 22px;
+  .marra-hero-runner {
+    bottom: calc(14px + var(--runner-y, 0px) / 2);
+    --runner-stop: var(--runner-stop-sm, 0px);
   }
 
-  .marra-hero-trail--b {
-    display: none;
+  .marra-hero-athlete {
+    width: 26px;
+    height: 31px;
+    margin-right: -11px;
   }
 }
 
@@ -819,8 +933,31 @@ textarea:focus-visible,
     animation: none !important;
   }
 
-  .marra-hero-trail {
+  /* No motion: one race, athletes stand at the finish (winner arms raised) */
+  .marra-hero-race--agent {
     display: none;
+  }
+
+  .marra-hero-runner,
+  .marra-pose--run,
+  .marra-pose--win,
+  .marra-pose--lose,
+  .marra-stride {
+    animation: none !important;
+  }
+
+  .marra-hero-runner {
+    opacity: var(--runner-opacity, 0.7);
+    transform: translate3d(var(--runner-stop, 0px), 0, 0);
+  }
+
+  .marra-pose--run {
+    opacity: 0;
+  }
+
+  .marra-pose--win,
+  .marra-pose--lose {
+    opacity: 1;
   }
 
   .bsl-card-interactive:hover,

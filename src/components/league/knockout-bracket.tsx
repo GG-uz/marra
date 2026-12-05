@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { displayRoundName } from "@/lib/format";
 import { ArrowUpRight, Trophy } from "lucide-react";
 import type { Dictionary } from "@/i18n/ru";
 import type { MatchStage, MatchSummary } from "@/types/domain";
@@ -88,7 +89,7 @@ export function KnockoutBracket({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-xs text-subtle-foreground">
-                        {m.roundName}
+                        {displayRoundName(m.roundName, t.common)}
                       </span>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <MatchStatusBadge status={m.status} t={t} />

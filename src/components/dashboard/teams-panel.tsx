@@ -524,7 +524,7 @@ export function TeamsPanel({
                       <DataTd className="tabular-nums-mono font-bold">
                         {isEditing ? (
                           <Input
-                            aria-label="Jersey number"
+                            aria-label={t.dashboard.jerseyLabel}
                             type="number"
                             min={1}
                             max={99}
@@ -541,7 +541,7 @@ export function TeamsPanel({
                           <div className="flex flex-col gap-2">
                             <div className="flex flex-col gap-2 sm:flex-row">
                               <Input
-                                aria-label="Player full name"
+                                aria-label={t.dashboard.playerFullNameLabel}
                                 value={editFullName}
                                 onChange={(e) =>
                                   setEditFullName(e.target.value)
@@ -549,7 +549,7 @@ export function TeamsPanel({
                                 className="min-w-[160px] sm:min-w-[180px]"
                               />
                               <Input
-                                aria-label="Birth year"
+                                aria-label={t.dashboard.birthYearLabel}
                                 type="number"
                                 min={1950}
                                 max={2012}
@@ -588,7 +588,7 @@ export function TeamsPanel({
                       >
                         {isEditing ? (
                           <Select
-                            aria-label="Player position"
+                            aria-label={t.dashboard.positionLabel}
                             value={editPosition}
                             onChange={(e) =>
                               setEditPosition(e.target.value as PlayerPosition)

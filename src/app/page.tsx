@@ -10,7 +10,8 @@ import {
 } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getMarraHomepageData } from "@/lib/db/queries";
-import { formatTashkentDate, formatTashkentDateTime } from "@/lib/format";
+import { getCurrentUser } from "@/lib/auth/session";
+import { formatTashkentDate, formatTashkentDateTime, displaySeasonName } from "@/lib/format";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -33,9 +34,10 @@ import { HeroBackdrop } from "@/components/brand/hero-backdrop";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ locale, t }, data] = await Promise.all([
+  const [{ locale, t }, data, user] = await Promise.all([
     getServerI18n(),
     getMarraHomepageData(),
+    getCurrentUser(),
   ]);
 
   const scoreboardMatches =
@@ -58,7 +60,7 @@ export default async function HomePage() {
             <div className="flex flex-col gap-7 lg:col-span-7">
               <p className="inline-flex items-center gap-2.5 text-sm font-semibold text-muted-foreground">
                 <span className="bsl-live-dot text-primary" aria-hidden="true" />
-                <span>{data.season?.name ?? t.home.heroEyebrow}</span>
+                <span>{data.season ? displaySeasonName(data.season.name, locale) : t.home.heroEyebrow}</span>
               </p>
 
               <h1 className="max-w-[15ch] text-balance font-display text-[clamp(2.6rem,5.6vw,4.75rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground">
@@ -83,12 +85,14 @@ export default async function HomePage() {
                     aria-hidden="true"
                   />
                 </Link>
-                <Link
-                  href="/register"
-                  className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full sm:w-auto`}
-                >
-                  <span>{t.home.ctaSecondary}</span>
-                </Link>
+                {user ? null : (
+                  <Link
+                    href="/register"
+                    className={`${buttonVariants({ variant: "ghost", size: "lg" })} w-full sm:w-auto`}
+                  >
+                    <span>{t.home.ctaSecondary}</span>
+                  </Link>
+                )}
               </div>
 
               {/* Three numbers, no boxes: the season at a glance (hidden while everything is 0) */}
@@ -472,7 +476,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* MARRA Divisions Block (below the fold): Universities, Corporate & Banks, Schools */}
+      {/* MARRA Divisions Block (below the fold): the pitch is for guests only */}
+      {user ? null : (
       <section
         id="divisions"
         aria-labelledby="marra-divisions-heading"
@@ -595,6 +600,7 @@ export default async function HomePage() {
           })}
         </div>
       </section>
+      )}
     </div>
   );
 }

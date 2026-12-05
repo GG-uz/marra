@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -9,9 +10,12 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Заявка на верификацию организации",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Заявка на верификацию организации" },
+    uz: { title: "Taşkilotni tasdiqlaş uçun ariza" },
+  });
+}
 
 const VALID_ORG_TYPES = new Set<OrganizationType>([
   "UNIVERSITY",

@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -12,11 +13,12 @@ import { MarraRankingsClient } from "@/components/rankings/marra-rankings-client
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Рейтинг MARRA",
-  description:
-    "Официальный M-рейтинг университетов и организаций Узбекистана: 50% Спорт (MARRA Elo) и 50% Академия (олимпиады).",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Рейтинг MARRA", description: "Официальный M-рейтинг университетов и организаций Узбекистана: 50% Спорт (Эло) и 50% Академия (олимпиады)." },
+    uz: { title: "MARRA reytingi", description: "Özbekiston universitetlari va taşkilotlarining rasmiy M-reytingi: 50% Sport (Elo) va 50% Akademiya (olimpiadalar)." },
+  });
+}
 
 const VALID_MODES = new Set<MarraRankingsMode>([
   "overall",

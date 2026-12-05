@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { getServerI18n } from "@/i18n/server";
 import { getOrganizationProfile, listSeasons } from "@/lib/db/queries";
-import { formatTashkentDate, formatTashkentDateTime } from "@/lib/format";
+import { formatTashkentDate, formatTashkentDateTime, displaySeasonName } from "@/lib/format";
 import { isSafeHttpUrl } from "@/lib/validation/schemas";
 import { cn } from "@/lib/utils";
 import { formatCityName } from "@/lib/constants/cities";
@@ -173,7 +173,7 @@ export default async function OrganizationProfilePage({
                 />
                 <Badge variant="success">{t.common.verified}</Badge>
                 {season ? (
-                  <Badge variant="neutral">{season.name}</Badge>
+                  <Badge variant="neutral">{displaySeasonName(season.name, locale)}</Badge>
                 ) : null}
               </div>
 
@@ -745,7 +745,7 @@ export default async function OrganizationProfilePage({
                       <span>·</span>
                       <span>{t.marra.tiers[item.tier]}</span>
                       <span>·</span>
-                      <span>{item.seasonName}</span>
+                      <span>{displaySeasonName(item.seasonName, locale)}</span>
                       <span>·</span>
                       <span className="tabular-nums-mono">
                         {formatTashkentDate(item.awardedAt, locale)}
@@ -838,7 +838,7 @@ export default async function OrganizationProfilePage({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-bold text-foreground">
-                        {ps.seasonName}
+                        {displaySeasonName(ps.seasonName, locale)}
                       </span>
                       <Badge variant={ps.isActive ? "success" : "neutral"}>
                         {ps.year}

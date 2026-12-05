@@ -23,47 +23,65 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: resolveSiteBaseUrl(),
-  applicationName: "MARRA",
-  title: {
-    default: "MARRA — Лига вузов и компаний Узбекистана",
-    template: "%s — MARRA",
-  },
-  description:
-    "Лига вузов и компаний Узбекистана: расписание, счёт и рейтинг каждой команды в одном месте.",
-  icons: {
-    icon: [
-      { url: "/brand/marra-favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/brand/marra-favicon-64.png", sizes: "64x64", type: "image/png" },
-    ],
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
-  },
-  openGraph: {
+const SITE_COPY = {
+  ru: {
     title: "MARRA — Лига вузов и компаний Узбекистана",
     description:
       "Лига вузов и компаний Узбекистана: расписание, счёт и рейтинг каждой команды в одном месте.",
-    siteName: "MARRA",
-    locale: "ru_RU",
-    alternateLocale: ["uz_UZ"],
-    type: "website",
-    images: [
-      {
-        url: "/brand/marra-og.png",
-        width: 1200,
-        height: 630,
-        alt: "MARRA — Лига вузов и компаний Узбекистана",
-      },
-    ],
+    ogLocale: "ru_RU",
+    ogAlternate: "uz_UZ",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "MARRA — Лига вузов и компаний Узбекистана",
+  uz: {
+    title: "MARRA — Özbekiston universitetlari va kompaniyalari ligasi",
     description:
-      "Лига вузов и компаний Узбекистана: расписание, счёт и рейтинг каждой команды в одном месте.",
-    images: ["/brand/marra-og.png"],
+      "Özbekiston universitetlari va kompaniyalari ligasi: jadval, hisob va har bir jamoaning reytingi — bir joyda.",
+    ogLocale: "uz_UZ",
+    ogAlternate: "ru_RU",
   },
-};
+} as const;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getServerI18n();
+  const copy = SITE_COPY[locale];
+  return {
+    metadataBase: resolveSiteBaseUrl(),
+    applicationName: "MARRA",
+    title: {
+      default: copy.title,
+      template: "%s — MARRA",
+    },
+    description: copy.description,
+    icons: {
+      icon: [
+        { url: "/brand/marra-favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/brand/marra-favicon-64.png", sizes: "64x64", type: "image/png" },
+      ],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    openGraph: {
+      title: copy.title,
+      description: copy.description,
+      siteName: "MARRA",
+      locale: copy.ogLocale,
+      alternateLocale: [copy.ogAlternate],
+      type: "website",
+      images: [
+        {
+          url: "/brand/marra-og.png",
+          width: 1200,
+          height: 630,
+          alt: copy.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.title,
+      description: copy.description,
+      images: ["/brand/marra-og.png"],
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

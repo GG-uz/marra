@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
@@ -8,9 +9,12 @@ import { ThemedMarraLogo } from "@/components/brand/themed-marra-logo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Вход",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Вход" },
+    uz: { title: "Kiriş" },
+  });
+}
 
 export default async function LoginPage() {
   const [{ t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);

@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,9 +16,12 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Кабинет организации",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Кабинет организации" },
+    uz: { title: "Taşkilot kabineti" },
+  });
+}
 
 export default async function DashboardPage() {
   const [{ locale, t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);

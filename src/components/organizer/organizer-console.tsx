@@ -48,7 +48,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
-import { formatTashkentDateTimeInput } from "@/lib/format";
+import { formatTashkentDateTimeInput, displayRoundName, displaySeasonName } from "@/lib/format";
 import { formatCityName } from "@/lib/constants/cities";
 import {
   EntryStatusBadge,
@@ -543,7 +543,7 @@ export function OrganizerConsole({
                         {trn.name}
                       </span>
                       <span className="text-xs text-subtle-foreground sm:text-sm">
-                        {trn.seasonName} ·{" "}
+                        {displaySeasonName(trn.seasonName, locale)} ·{" "}
                         {locale === "uz" ? trn.sportNameUz : trn.sportNameRu} ·{" "}
                         {t.marra.scoringModes[trn.scoringMode]} ·{" "}
                         {t.marra.tiers[trn.tier]}
@@ -1633,7 +1633,7 @@ export function OrganizerConsole({
                         .filter((m) => m.stage !== "GROUP")
                         .map((m) => (
                           <option key={m.id} value={m.id}>
-                            #{m.matchNumber} {m.roundName}
+                            #{m.matchNumber} {displayRoundName(m.roundName, t.common)}
                           </option>
                         ))}
                     </Select>
@@ -1721,7 +1721,7 @@ export function OrganizerConsole({
                         .filter((m) => m.stage === "THIRD_PLACE")
                         .map((m) => (
                           <option key={m.id} value={m.id}>
-                            #{m.matchNumber} {m.roundName}
+                            #{m.matchNumber} {displayRoundName(m.roundName, t.common)}
                           </option>
                         ))}
                     </Select>
@@ -1850,7 +1850,7 @@ export function OrganizerConsole({
                           <div className="flex flex-wrap items-center gap-2">
                             <MatchStatusBadge status={m.status} t={t} />
                             <span className="text-xs text-subtle-foreground">
-                              {t.matchStage[m.stage]} / {m.roundName}
+                              {t.matchStage[m.stage]} / {displayRoundName(m.roundName, t.common)}
                             </span>
                           </div>
                           <Link
@@ -2168,7 +2168,7 @@ export function OrganizerConsole({
                               type="number"
                               min={0}
                               max={150}
-                              aria-label="Minute"
+                              aria-label={t.common.minute}
                               value={eventDrafts[m.id]?.minute ?? "45"}
                               onChange={(e) =>
                                 setEventDrafts((prev) => ({

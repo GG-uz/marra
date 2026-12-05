@@ -705,7 +705,8 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     ).toBe(true);
     const leader = overallJson.rankings[0]!;
     expect(leader.organizationId).toBe(orgAId);
-    expect(leader.activeSportsCount).toBe(1);
+    // No activity minimums during launch: football and the single volleyball match both count
+    expect(leader.activeSportsCount).toBe(2);
     expect(leader.activeAcademicsCount).toBe(1);
     expect(leader.sportsScore).toBeGreaterThan(0);
     expect(leader.academicsScore).toBeGreaterThan(0);

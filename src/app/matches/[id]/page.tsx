@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,16 +7,19 @@ import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { MatchPhotos } from "@/components/league/match-photos";
 import { getMatchDetail } from "@/lib/db/queries";
-import { formatTashkentDateTime } from "@/lib/format";
+import { formatTashkentDateTime, displayRoundName } from "@/lib/format";
 import { MatchStatusBadge } from "@/components/league/status-badges";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Матч",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Матч" },
+    uz: { title: "Öyin" },
+  });
+}
 
 export default async function MatchDetailPage({
   params,
@@ -70,7 +74,7 @@ export default async function MatchDetailPage({
             {match.roundName.trim().toLowerCase() !==
             t.matchStage[match.stage].trim().toLowerCase() ? (
               <span className="text-sm text-subtle-foreground">
-                {match.roundName}
+                {displayRoundName(match.roundName, t.common)}
               </span>
             ) : null}
           </div>

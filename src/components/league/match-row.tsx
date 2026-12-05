@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronRight } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type { MatchSummary } from "@/types/domain";
-import { formatTashkentDateTime } from "@/lib/format";
+import { formatTashkentDateTime, displayRoundName } from "@/lib/format";
 import { MatchStatusBadge } from "@/components/league/status-badges";
 
 export function MatchRow({
@@ -81,7 +81,7 @@ export function MatchRow({
         <div className="flex min-w-0 flex-col items-start gap-1">
           <MatchStatusBadge status={match.status} t={t} />
           <span className="max-w-full truncate text-xs text-subtle-foreground">
-            {match.roundName}
+            {displayRoundName(match.roundName, t.common)}
           </span>
         </div>
 
@@ -96,7 +96,7 @@ export function MatchRow({
             <span
               className={`tabular-nums-mono inline-flex min-w-[68px] items-center justify-center rounded-[var(--radius-sm)] border px-2.5 py-1 text-sm font-extrabold transition-colors duration-[230ms] lg:min-w-[78px] lg:text-[15px] ${scorePillTone}`}
             >
-              {hasScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
+              {hasScore ? `${match.homeScore} : ${match.awayScore}` : "—"}
             </span>
             {hasPenalties ? (
               <span className="tabular-nums-mono mt-0.5 text-[11px] text-muted-foreground">
@@ -139,7 +139,7 @@ export function MatchRow({
           <div className="flex min-w-0 items-center gap-2">
             <MatchStatusBadge status={match.status} t={t} />
             <span className="truncate text-xs text-subtle-foreground">
-              {match.roundName}
+              {displayRoundName(match.roundName, t.common)}
             </span>
           </div>
           <ChevronRight

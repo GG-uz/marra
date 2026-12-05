@@ -25,9 +25,12 @@ export function DropdownMenu({
   headerSubtitle,
   items,
   align = "right",
+  avatar,
   className,
 }: {
   triggerLabel: string;
+  /** Compact round trigger showing these initials; `triggerLabel` becomes its accessible name. */
+  avatar?: string;
   triggerSubLabel?: string;
   triggerIcon?: React.ReactNode;
   headerTitle?: string;
@@ -97,6 +100,25 @@ export function DropdownMenu({
 
   return (
     <div ref={rootRef} className={cn("relative inline-block", className)}>
+      {avatar ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-label={triggerLabel}
+          title={triggerLabel}
+          onClick={() => setOpen((prev) => !prev)}
+          onKeyDown={handleTriggerKeyDown}
+          className={cn(
+            "inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-primary/45 bg-primary/10 text-sm font-bold uppercase text-foreground transition-[background-color,border-color,box-shadow] duration-[230ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-primary hover:bg-primary/20",
+            open ? "border-primary bg-primary/20 shadow-[0_0_0_3px_color-mix(in_oklch,var(--color-accent)_22%,transparent)]" : ""
+          )}
+        >
+          <span aria-hidden="true">{avatar}</span>
+        </button>
+      ) : (
       <button
         ref={triggerRef}
         type="button"
@@ -127,6 +149,7 @@ export function DropdownMenu({
           aria-hidden="true"
         />
       </button>
+      )}
 
       {open ? (
         <div

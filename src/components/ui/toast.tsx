@@ -38,7 +38,11 @@ export function ToastBanner({
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Close notification"
+          aria-label={
+            typeof document !== "undefined" && document.documentElement.lang === "uz"
+              ? "Bildirişnomani yopiş"
+              : "Закрыть уведомление"
+          }
           className="inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] opacity-80 transition-opacity duration-[220ms] hover:opacity-100 cursor-pointer"
         >
           <X className="size-4" aria-hidden="true" />

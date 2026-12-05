@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
@@ -18,9 +19,12 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Кабинет организатора",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Кабинет организатора" },
+    uz: { title: "Taşkilotçi kabineti" },
+  });
+}
 
 export default async function OrganizerPage({
   searchParams,

@@ -42,6 +42,7 @@ import {
   RankTierBadge,
 } from "@/components/league/rank-tier-badge";
 import { localizeApiError } from "@/lib/api-error";
+import { displaySeasonName } from "@/lib/format";
 
 const TIER_THRESHOLDS: { tier: MarraRankTier; range: string }[] = [
   { tier: "Bronze", range: "< 1050 M" },
@@ -366,7 +367,7 @@ export function MarraRankingsClient({
             >
               {seasons.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} (
+                  {displaySeasonName(s.name, locale)} (
                   {s.isActive
                     ? t.marra.rankings.activeSeasonBadge
                     : t.marra.rankings.archivedSeasonBadge}
@@ -459,7 +460,7 @@ export function MarraRankingsClient({
         <div className="flex flex-wrap items-center gap-2">
           {data.season ? (
             <Badge variant={data.season.isActive ? "success" : "neutral"}>
-              {data.season.name}
+              {displaySeasonName(data.season.name, locale)}
             </Badge>
           ) : null}
           {currentDisciplineName ? (
@@ -498,11 +499,14 @@ export function MarraRankingsClient({
           </div>
           <div className="flex max-w-[60ch] flex-col gap-1.5">
             <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
-              {emptyConfig.title}
+              {isSignedIn && orgType !== "SCHOOL" ? t.common.noData : emptyConfig.title}
             </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-              {emptyConfig.body}
-            </p>
+            {/* The pitch is for guests; signed-in members already know MARRA */}
+            {!isSignedIn || orgType === "SCHOOL" ? (
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+                {emptyConfig.body}
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {!isSignedIn || orgType === "SCHOOL" ? (

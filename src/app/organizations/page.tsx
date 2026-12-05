@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -24,14 +25,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { displaySeasonName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Организации MARRA",
-  description:
-    "Верифицированные университеты и организации-участники платформы MARRA с текущим M-рейтингом и сборными командами.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Организации MARRA", description: "Верифицированные университеты и организации-участники платформы MARRA с текущим M-рейтингом и сборными командами." },
+    uz: { title: "MARRA taşkilotlari", description: "MARRA platformasining tasdiqlangan universitetlari va taşkilotlari: joriy M-reyting va terma jamoalar." },
+  });
+}
 
 const VALID_ORG_TYPES = new Set<MarraOrgTypeFilter>([
   "ALL",
@@ -153,7 +156,7 @@ export default async function OrganizationsDirectoryPage({
             <span className="text-xs text-subtle-foreground">
               {t.marra.rankings.seasonLabel}:{" "}
               <strong className="font-semibold text-foreground">
-                {season.name}
+                {displaySeasonName(season.name, locale)}
               </strong>
             </span>
           ) : null}
@@ -171,13 +174,16 @@ export default async function OrganizationsDirectoryPage({
           </div>
           <div className="flex max-w-[60ch] flex-col gap-1.5">
             <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
-              {queryText
+              {queryText || (user && selectedType !== "SCHOOL")
                 ? t.common.noData
                 : emptyConfig.title}
             </h2>
-            <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-              {emptyConfig.body}
-            </p>
+            {/* The pitch is for guests; signed-in members already know MARRA */}
+            {!user || selectedType === "SCHOOL" ? (
+              <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
+                {emptyConfig.body}
+              </p>
+            ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {/* Signed-in users (admins, organizers, members) don't need the "apply" CTA */}

@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -13,9 +14,12 @@ import { ApplicationsPanel } from "@/components/dashboard/applications-panel";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Заявки на турниры",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Заявки на турниры" },
+    uz: { title: "Turnirlarga arizalar" },
+  });
+}
 
 export default async function DashboardApplicationsPage() {
   const [{ locale, t }, user] = await Promise.all([getServerI18n(), getCurrentUser()]);

@@ -133,7 +133,7 @@ export function StandaloneMatchesPanel({
   );
   const [matchType, setMatchType] = useState<MatchType>("FRIENDLY");
   const [isRated, setIsRated] = useState(true);
-  const [roundName, setRoundName] = useState("Rated Match");
+  const [roundName, setRoundName] = useState("");
   const [venueId, setVenueId] = useState("");
   const [scheduledLocal, setScheduledLocal] = useState("");
   const [busy, setBusy] = useState(false);

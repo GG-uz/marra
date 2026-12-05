@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerI18n } from "@/i18n/server";
@@ -9,9 +10,12 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Панель администратора",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Панель администратора" },
+    uz: { title: "Administrator paneli" },
+  });
+}
 
 export default async function AdminPage() {
   const [{ locale, t }, user] = await Promise.all([

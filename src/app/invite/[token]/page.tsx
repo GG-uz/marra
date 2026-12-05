@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -13,9 +14,12 @@ import { ThemedMarraLogo } from "@/components/brand/themed-marra-logo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Активация приглашения",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Активация приглашения" },
+    uz: { title: "Taklifnomani faollaştiriş" },
+  });
+}
 
 export default async function AcceptInvitePage({
   params,

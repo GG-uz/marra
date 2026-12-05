@@ -1,3 +1,4 @@
+import { localizedMetadata } from "@/i18n/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -17,11 +18,12 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Для организаций",
-  description:
-    "Экосистема MARRA для университетов, корпораций, банков и школ: спортивные лиги, академические олимпиады и единый M-рейтинг.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return localizedMetadata({
+    ru: { title: "Для организаций", description: "Экосистема MARRA для университетов, корпораций, банков и школ: спортивные лиги, академические олимпиады и единый M-рейтинг." },
+    uz: { title: "Taşkilotlar uçun", description: "Universitetlar, korporatsiyalar, banklar va maktablar uçun MARRA ekotizimi: sport ligalari, akademik olimpiadalar va yagona M-reyting." },
+  });
+}
 
 export default async function ForOrganizationsPage() {
   const { t } = await getServerI18n();

@@ -12,7 +12,7 @@ import {
   NON_ELO_TIER_PRESETS,
   normalizeRankingPolicy,
 } from "@/lib/domain/non-elo-engine";
-import { formatTashkentDate } from "@/lib/format";
+import { formatTashkentDate, displaySeasonName } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -249,7 +249,7 @@ export default async function TournamentDetailPage({
             />
           </div>
           <span className="text-sm text-subtle-foreground">
-            {tournament.seasonName}
+            {displaySeasonName(tournament.seasonName, locale)}
           </span>
           <span className="text-sm text-subtle-foreground">
             {locale === "uz" ? tournament.sportNameUz : tournament.sportNameRu}

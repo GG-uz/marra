@@ -34,9 +34,13 @@ export const uz: Dictionary = {
     teams: "Jamoalar",
     applications: "Arizalar",
     organizer: "Taşkilotçi",
-    admin: "Admin paneli",
+    admin: "Administrator paneli",
     menuOpen: "Menyuni oçiş",
     menuClose: "Menyuni yopiş",
+    primaryNav: "Asosiy menyu",
+    language: "Til",
+    switchLanguage: "Rus tiliga ötiş",
+    dashboardSections: "Kabinet bölimlari",
     themeToLight: "Yoruğ mavzuni yoqiş",
     themeToDark: "Qoronği mavzuni yoqiş",
   },
@@ -57,8 +61,14 @@ export const uz: Dictionary = {
     resetFilters: "Filtrlarni tozalaş",
     all: "Barçasi",
     tba: "E'lon qilinadi",
+    minute: "Daqiqa",
+    roundNames: {
+      "Rated Match": "Reytingli öyin",
+      "Challenge Match": "Çaqiruv öyini",
+    } as Record<string, string>,
+    roundNumbered: "{n}-tur",
     noData: "Hozirça ma'lumot yöq",
-    tashkentTime: "Vaqt: Toşkent (UTC+5)",
+    tashkentTime: "Vaqt: Toşkent vaqti",
     pilotFootball: "Pilot sport turi: futbol",
     verified: "Tasdiqlangan",
     pending: "Tekşiruvda",
@@ -83,7 +93,7 @@ export const uz: Dictionary = {
   },
   tooltips: {
     rankingPoints:
-      "MARRA mavsumiy M-reyting ballari tasdiqlangan Elo öyinlari hamda yakunlangan olimpiada / Non-Elo turnirlari böyiça hisoblanadi.",
+      "MARRA mavsumiy M-reyting ballari tasdiqlangan Elo öyinlari hamda yakunlangan olimpiada va Elosiz turnirlar böyiça hisoblanadi.",
     goalDifference:
       "Guruh bosqiçidagi tasdiqlangan öyinlarda urilgan va ötkazib yuborilgan gollar farqi (U − Ötk).",
     qualificationCriteria:
@@ -122,7 +132,7 @@ export const uz: Dictionary = {
   },
   matchStatus: {
     SCHEDULED: "Rejalaştirilgan",
-    LIVE: "Jonli (LIVE)",
+    LIVE: "Jonli",
     FINISHED: "Yakunlangan",
     POSTPONED: "Qoldirilgan",
     CANCELLED: "Bekor qilingan",
@@ -198,7 +208,7 @@ export const uz: Dictionary = {
           "Reglament, taqvim, olimpiada protokollari va mavsum yakunlari ustidan töliq nazorat.",
         points: [
           "Formatlar: guruh va pley-off, doiraviy tizim, çiqib ketiş va olimpiada örinlari",
-          "MARRA Elo va Non-Elo M-ballarini avtomatik hisoblaş",
+          "Elo va Elosiz M-ballarni avtomatik hisoblaş",
           "Jonli hisob, gollar, kartoçkalar, penaltilar va tenglikni hal qiliş",
         ],
       },
@@ -221,9 +231,9 @@ export const uz: Dictionary = {
         summary:
           "Jadvallarni çatlardan qidirmasdan liganing dolzarb manzarasi va şaffof reyting tarixi.",
         points: [
-          "Taqvim, maydonlar va öyin holatlari bilan öyin markazi (UTC+5)",
+          "Taqvim, maydonlar va öyin holatlari bilan öyin markazi (Toşkent vaqti)",
           "Umumiy, sport, akademik va alohida fan/sport reytinglari",
-          "M-ballar özgariş jurnali (Ledger) va RU / UZ qöllab-quvvatlaş",
+          "M-ballar özgariş jurnali, rus va özbek tillarida",
         ],
       },
     ],
@@ -246,9 +256,9 @@ export const uz: Dictionary = {
         body: "Taşkilotçilar iştirokçilarni tasdiqlaydi, taqvimni yuritadi hamda öyin natijalari yoki olimpiada protokollarini qayd etadi.",
       },
       {
-        actor: "MARRA Rating Engine",
+        actor: "MARRA reyting tizimi",
         title: "Şaffof M-reyting",
-        body: "Tizim Elo / Non-Elo deltalarini avtomatik hisoblaydi, darajalarni yangilaydi va özgarmas jurnalda e'lon qiladi.",
+        body: "Tizim Elo va Elosiz özgarişlarni avtomatik hisoblaydi, darajalarni yangilaydi va özgarmas jurnalda e'lon qiladi.",
       },
     ],
   },
@@ -289,7 +299,7 @@ export const uz: Dictionary = {
     benefits: [
       {
         title: "Yagona şaffof M-reyting",
-        body: "Yumşoq mağlubiyat va anti-farm himoyasiga ega adolatli MARRA Elo formulasi hamda olimpiadalar uçun alohida şkala. Har bir özgariş özgarmas jurnalda qayd etiladi.",
+        body: "Yumşoq mağlubiyat va sun'iy ball yiğiştan himoyaga ega adolatli MARRA Elo formulasi hamda olimpiadalar uçun alohida şkala. Har bir özgariş özgarmas jurnalda qayd etiladi.",
       },
       {
         title: "Tasdiqlangan taşkilot profili",
@@ -297,7 +307,7 @@ export const uz: Dictionary = {
       },
       {
         title: "Jadval va çatlar örniga tartib",
-        body: "Terma jamoa arizalari, tarkiblar, öyinlar taqvimi (UTC+5), guruh jadvallari va pley-off setkalari yagona tizimda sinxron işlaydi.",
+        body: "Terma jamoa arizalari, tarkiblar, öyinlar taqvimi, guruh jadvallari va pley-off setkalari yagona tizimda sinxron işlaydi.",
       },
       {
         title: "Kiriş nazorati va yagona reglament",
@@ -324,7 +334,7 @@ export const uz: Dictionary = {
         title: "Turnirlar, olimpiadalar va protokollar",
         points: [
           "Sport formatlari (guruhlar, pley-off, liga) va olimpiada örinlari",
-          "Elo va Non-Elo (LOCAL / CITY / NATIONAL) M-ballarini avtomatik hisoblaş",
+          "Elo va Elosiz M-ballarni avtomatik hisoblaş (mahalliy, şahar va respublika turnirlari)",
           "Jonli hisob, öyin voqealari va bahsli tengliklarni hal qiliş",
         ],
       },
@@ -334,7 +344,7 @@ export const uz: Dictionary = {
         title: "Reytinglar, öyin markazi va profillar",
         points: [
           "Umumiy, sport, akademik va yönalişlar kesimidagi liderbordlar",
-          "Şaffof M-reyting özgarişlar jurnali (Rating Ledger)",
+          "Şaffof M-reyting özgarişlar jurnali",
           "Özbek va rus tillarida töliq qöllab-quvvatlaş",
         ],
       },
@@ -529,7 +539,7 @@ export const uz: Dictionary = {
     loginTitle: "MARRA tizimiga kiriş",
     loginSubtitle:
       "Tasdiqlangan taşkilot vakillari, musobaqa taşkilotçilari va MARRA administratorlari uçun.",
-    email: "Işçi email",
+    email: "Işçi elektron poçta",
     password: "Parol",
     showPassword: "Parolni körsatiş",
     hidePassword: "Parolni yaşiriş",
@@ -539,10 +549,10 @@ export const uz: Dictionary = {
     forgotPasswordLink: "Parolni unutdingizmi?",
     forgotPasswordTitle: "Kirişni tiklaş",
     forgotPasswordSubtitle:
-      "Işçi email manzilingizni kiriting. Agar akkaunt röyxatdan ötgan va faol bölsa, parolni tiklaş uçun bir martalik havola yuboriladi.",
+      "Işçi elektron poçtangizni kiriting. Agar akkaunt röyxatdan ötgan va faol bölsa, parolni tiklaş uçun bir martalik havola yuboriladi.",
     forgotPasswordSubmit: "Tiklaş havolasini yuboriş",
     forgotPasswordSent:
-      "Agar uşbu email bilan akkaunt mavjud bölsa, parolni tiklaş yöriqnomasi yuborildi. Poçtangizni tekşiring (havola 60 daqiqa amal qiladi).",
+      "Agar uşbu elektron poçta bilan akkaunt mavjud bölsa, parolni tiklaş yöriqnomasi yuborildi. Poçtangizni tekşiring (havola 60 daqiqa amal qiladi).",
     backToLogin: "Kiriş sahifasiga qaytiş",
     resetPasswordTitle: "Yangi parol örnatiş",
     resetPasswordSubtitle:
@@ -580,7 +590,7 @@ export const uz: Dictionary = {
     registerSteps: [
       "Ariza «Körib çiqilmoqda» holatini oladi va ID raqami bilan saqlanadi.",
       "MARRA administratori taşkilot ma'lumotlari, divizioni hamda vakil vakolatini tekşiradi.",
-      "Tasdiqlangaç körsatilgan email va parol orqali taşkilot kabinetiga kiriş oçiladi.",
+      "Tasdiqlangaç körsatilgan elektron poçta va parol orqali taşkilot kabinetiga kiriş oçiladi.",
     ],
     bankSection: "Taşkilot ma'lumotlari",
     organizationTypeLabel: "Taşkilot turi",
@@ -599,22 +609,22 @@ export const uz: Dictionary = {
     applicantPhone: "Işçi telefon",
     registerSubmit: "Tekşiruvga yuboriş",
     registerSuccess:
-      "Ariza qabul qilindi va MARRA superadministratoriga yuborildi. Tasdiqlangaç email va parolingiz orqali kira olasiz.",
-    invalidCredentials: "Email yoki parol notöğri.",
+      "Ariza qabul qilindi va MARRA superadministratoriga yuborildi. Tasdiqlangaç elektron poçta va parolingiz orqali kira olasiz.",
+    invalidCredentials: "Elektron poçta yoki parol notöğri.",
     accountUnavailable:
       "Hisob vaqtinça faol emas yoki tasdiqlanmagan. MARRA administratoriga murojaat qiling.",
     validationError:
-      "Email manzili va parolni tekşiring (parol kamida 8 belgidan iborat bölişi kerak).",
+      "Elektron poçta va parolni tekşiring (parol kamida 8 belgidan iborat bölişi kerak).",
     serverError:
       "Avtorizatsiya serverida vaqtinçalik xatolik yuz berdi. Birozdan söng qayta urinib köring.",
     networkError:
       "Server bilan boğlanib bölmadi. Aloqa va server holatini tekşiring.",
     sessionCookieBlocked:
-      "Kiriş tasdiqlandi, ammo brauzer sessiya cookie faylini saqlamadi. Uşbu manzil uçun cookie-larga ruxsat bering.",
+      "Kiriş tasdiqlandi, ammo brauzer sessiya faylini saqlamadi. Uşbu manzil uçun sayt fayllarini saqlaşga ruxsat bering.",
     rateLimited: "Juda köp uriniş. Keyinroq qayta urinib köring.",
     passwordHint: "Kamida 8 belgi",
     duplicatePendingApp:
-      "Uşbu email böyiça ariza allaqaçon superadministrator tekşiruvida.",
+      "Uşbu elektron poçta böyiça ariza allaqaçon superadministrator tekşiruvida.",
     localMailSinkNoticeTitle: "Mahalliy poçta şlyuzi (taşqi SMTP siz)",
     localMailSinkNoticeBody:
       "Mahalliy va demo muhitda xatlar taşqi poçtaga (Gmail, Outlook va b.) yuborilmaydi. Agar faol akkaunt kiritilgan bölsa, tiklaş havolasi mahalliy jildga saqlanadi:",
@@ -645,8 +655,8 @@ export const uz: Dictionary = {
     playersConsentRequired: "Öyinçilarning ma'lumotlari qayta işlaniši va e'lon qilinişiga roziligini tasdiqlang.",
     bankProfileSaved: "Taşkilot profili yangilandi.",
     logoUploaded: "Taşkilot logotipi yangilandi.",
-    descriptionRuLabel: "Tavsif (RU)",
-    descriptionUzLabel: "Tavsif (UZ)",
+    descriptionRuLabel: "Tavsif (rus.)",
+    descriptionUzLabel: "Tavsif (özb.)",
     logoUploadTitle: "Taşkilot logotipi (PNG, JPEG yoki WebP, 1 MB gaça)",
     uploadLogo: "Logotip yuklaş",
     editPlayer: "Tahrirlaş",
@@ -689,10 +699,10 @@ export const uz: Dictionary = {
     maxRosterLabel: "Maks. öyinçilar",
     startsAtLabel: "Boşlaniş sanasi",
     endsAtLabel: "Tugaş sanasi",
-    rulesRuLabel: "Reglament (RU)",
-    rulesUzLabel: "Reglament (UZ)",
-    descriptionRuLabel: "Tavsif (RU)",
-    descriptionUzLabel: "Tavsif (UZ)",
+    rulesRuLabel: "Reglament (rus.)",
+    rulesUzLabel: "Reglament (özb.)",
+    descriptionRuLabel: "Tavsif (rus.)",
+    descriptionUzLabel: "Tavsif (özb.)",
     openPublicPage: "Turnirning ommaviy sahifasini oçiş",
     entriesSection: "Jamoalar arizalari",
     groupsSection: "Guruhlar va jamoalar taqsimoti",
@@ -704,7 +714,7 @@ export const uz: Dictionary = {
     completeConfirmDescription:
       "Yakunlangandan söng barça öyinlar va jadvallar özgarişlardan bloklanadi hamda iştirokçi taşkilotlarga bir martalik mavsumiy reyting oçkolari beriladi.",
     confirmResult: "Natijani tasdiqlaş",
-    setLive: "Jonli holat (LIVE)",
+    setLive: "Jonli efirga",
     postponeMatch: "Qoldiriş",
     cancelMatch: "Bekor qiliş",
     rescheduleMatch: "Taqvimga qaytariş",
@@ -732,12 +742,12 @@ export const uz: Dictionary = {
     winnerSlotLabel: "Ğolib örni",
     loserMatchLabel: "Mağlub uçun öyin (3-örin)",
     loserSlotLabel: "Mağlub örni",
-    slotHome: "Mezbon (HOME)",
-    slotAway: "Mehmon (AWAY)",
+    slotHome: "Mezbon",
+    slotAway: "Mehmon",
     matchScheduled: "Öyin taqvimga qöşildi.",
     tiebreakResolved: "Tenglik böyiça tartib tasdiqlandi.",
     higherPrefix: "Yuqorida:",
-    matchLiveNotice: "Öyin LIVE holatiga ötkazildi.",
+    matchLiveNotice: "Öyin «Jonli» holatiga ötkazildi.",
     matchStatusUpdated: "Öyin holati yangilandi.",
     resultConfirmed: "Natija tasdiqlandi, jadvallar yangilandi.",
     penaltiesShort: "Pen:",
@@ -809,7 +819,7 @@ export const uz: Dictionary = {
     createBankHeading: "Taşkilot yaratiş va tasdiqlaş",
     suspendBank: "Töxtatiş",
     repNameOptional: "Vakil F.I.Ş. (ixtiyoriy)",
-    repEmailLabel: "Vakil emaili",
+    repEmailLabel: "Vakilning elektron poçtasi",
     repPasswordLabel: "Parol (kamida 8 belgi)",
     seasonNameLabel: "Nomi",
     seasonYearLabel: "Yil",
@@ -836,7 +846,7 @@ export const uz: Dictionary = {
     deactivateUserConfirmTitle: "Foydalanuvçi akkauntini öçirasizmi?",
     deactivateUserConfirmDesc:
       "Foydalanuvçi tizimga kiriş huquqini darhol yöqotadi va uning barça faol sessiyalari bekor qilinadi.",
-    userSearchPlaceholder: "F.I.Ş., email yoki taşkilot böyiça qidiriş",
+    userSearchPlaceholder: "F.I.Ş., elektron poçta yoki taşkilot böyiça qidiriş",
     userStatusAll: "Barça holatlar",
     userStatusActive: "Faol",
     userStatusInactive: "Öçirilgan",
@@ -857,7 +867,7 @@ export const uz: Dictionary = {
     linksTitle: "Platforma bölimlari",
     governanceTitle: "Boşqaruv",
     complianceNote:
-      "MARRA, Özbekiston. Vaqt Asia/Tashkent mintaqasida körsatiladi.",
+      "MARRA, Özbekiston. Vaqt Toşkent vaqti böyiça körsatiladi.",
   },
   marra: {
     orgTypes: {
@@ -904,12 +914,12 @@ export const uz: Dictionary = {
       COMPANY: "Kompaniya",
     },
     rankTiers: {
-      Bronze: "Bronze",
-      Silver: "Silver",
-      Gold: "Gold",
-      Platinum: "Platinum",
-      Diamond: "Diamond",
-      Legend: "Legend",
+      Bronze: "Bronza",
+      Silver: "Kumuş",
+      Gold: "Oltin",
+      Platinum: "Platina",
+      Diamond: "Olmos",
+      Legend: "Afsona",
     },
     categories: {
       SPORTS: "Sport",
@@ -917,7 +927,7 @@ export const uz: Dictionary = {
     },
     scoringModes: {
       ELO: "MARRA Elo",
-      NON_ELO: "Non-Elo",
+      NON_ELO: "Elosiz",
     },
     tiers: {
       LOCAL: "Mahalliy",
@@ -931,10 +941,10 @@ export const uz: Dictionary = {
       MANUAL_ADJUSTMENT: "Tuzatiş",
     },
     inactiveHints: {
-      sportsZero: "0 faol — 3 ta öyin kerak",
-      academicsZero: "0 faol — 50% olimpiada kerak",
-      sportsNeedShort: "≥ 3 ta öyin kerak",
-      academicsNeedShort: "≥ 50% olimpiada kerak",
+      sportsZero: "0 faol — 1 ta öyin kerak",
+      academicsZero: "0 faol — 1 ta olimpiada kerak",
+      sportsNeedShort: "≥ 1 ta öyin kerak",
+      academicsNeedShort: "≥ 1 ta olimpiada kerak",
       academicsNoOlympiads: "yakunlangan olimpiadalar yöq",
       activeBadge: "Umumiy hisobda",
       pendingBadge: "Çegara yiğilmoqda",
@@ -950,11 +960,11 @@ export const uz: Dictionary = {
           title: "Universitetlar",
           tagline: "Universitetlararo sport va akademik olimpiadalar ligasi",
           description:
-            "Futbol, voleybol va şaxmat böyiça reyting öyinlari (Elo) hamda matematika va IT/algoritmlar olimpiadalari — oliygohlarning yagona reytingida. Mavsumning birinçi sport turi — futbol.",
+            "Futbol, voleybol va şaxmat böyiça reyting öyinlari (Elo) hamda matematika va informatika olimpiadalari — oliygohlarning yagona reytingida. Mavsumning birinçi sport turi — futbol.",
           points: [
             "Umumiy reyting: 50% Sport + 50% Akademiya",
             "Tasdiqlangan universitet profili va oçiq M-ballar jurnali",
-            "Mavsumiy kuboklar, jadvallar, pley-off va Bronze–Legend darajalari",
+            "Mavsumiy kuboklar, jadvallar, pley-off va Bronzadan Afsonagaça darajalar",
           ],
           ctaLabel: "Universitetni ulaş",
         },
@@ -1016,9 +1026,9 @@ export const uz: Dictionary = {
         overall: "Umumiy",
         sports: "Sport",
         academics: "Akademiya",
-        discipline: "Yönaliş böyiça",
+        discipline: "Turlar böyiça",
       },
-      disciplineLabel: "Yönaliş",
+      disciplineLabel: "Sport turi yoki olimpiada",
       seasonLabel: "Mavsum",
       divisionLabel: "Divizion",
       activeSeasonBadge: "Joriy",
@@ -1036,9 +1046,9 @@ export const uz: Dictionary = {
         record: "Ğ / D / M",
         activity: "Faollik",
         events: "Tadbirlar",
-        delta: "Delta",
+        delta: "Özgariş",
       },
-      activeDisciplinesShort: "yönal.",
+      activeDisciplinesShort: "tur",
       ratedEventsShort: "tadb.",
       loading: "Reyting yangilanmoqda…",
       legendTitle: "MARRA reytingi qanday hisoblanadi",
@@ -1053,17 +1063,17 @@ export const uz: Dictionary = {
         {
           label: "1000 M start va 500 M çegara",
           detail:
-            "Har bir yangi yönaliş aynan 1000 M dan boşlanadi (jumladan Non-Elo olimpiadalar). Reyting heç qaçon 500 M dan pastga tuşmaydi.",
+            "Har bir yangi yönaliş aynan 1000 M dan boşlanadi (jumladan Elosiz olimpiadalar). Reyting heç qaçon 500 M dan pastga tuşmaydi.",
         },
         {
           label: "Yumşoq mağlubiyat (0.5x) va anti-farm",
           detail:
-            "Elo öyinlarida (K=32 örtoqlik, K=48 çempionat) manfiy delta ikki barobar yumşatiladi. Ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi.",
+            "Elo öyinlarida (koeffitsiyent 32 — örtoqlik, 48 — çempionat) manfiy özgariş ikki barobar yumşatiladi. Ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi.",
         },
         {
           label: "Saralaş = 0 M va faollik çegaralari",
           detail:
-            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Yönaliş umumiy hisobga kirişi uçun sportda ≥ 3 ta reyting öyini, akademiyada esa mavsumdagi yakunlangan olimpiadalarning ≥ 50% qismi talab etiladi.",
+            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Tur umumiy reytingga sportda birinçi reyting öyinidan, akademiyada esa birinçi yakunlangan olimpiadadan söng kiritiladi.",
         },
       ],
       tierScaleTitle: "MARRA darajalar şkalasi",
@@ -1077,9 +1087,9 @@ export const uz: Dictionary = {
       sportsCardLabel: "Sport (50% uluş)",
       sportsCardLabelCorporate: "Sport (100% uluş)",
       academicsCardLabel: "Akademiya (50% uluş)",
-      activeCountPrefix: "Faol yönalişlar:",
-      sportsDisciplinesHeading: "Sport yönalişlari",
-      academicsDisciplinesHeading: "Akademik yönalişlar",
+      activeCountPrefix: "Faol turlar:",
+      sportsDisciplinesHeading: "Sport turlari",
+      academicsDisciplinesHeading: "Olimpiadalar",
       noSportsRatings: "Uşbu mavsumda reytingli sport tadbirlari hali yöq.",
       noAcademicsRatings:
         "Uşbu mavsumda reytingli akademik olimpiadalarda iştirok hali yöq.",
@@ -1088,16 +1098,16 @@ export const uz: Dictionary = {
       thresholdLabel: "Umumiy hisob çegarasi",
       matchesProgressUnit: "öyin",
       olympiadsProgressUnit: "olimpiada",
-      ledgerHeading: "Reyting özgarişlar jurnali (Rating Ledger)",
+      ledgerHeading: "Reyting özgarişlar jurnali",
       ledgerSubtitle:
         "Sönggi M-ballar hisoblanişi va özgarişlarining şaffof özgarmas tarixi.",
       ledgerEmpty: "Reyting özgarişi yozuvlari hali yöq.",
       ledgerCols: {
         date: "Sana",
-        discipline: "Yönaliş",
+        discipline: "Tur",
         source: "Manba",
         change: "Reyting",
-        delta: "Delta",
+        delta: "Özgariş",
       },
       trophiesHeading: "Mukofotlar va musobaqa örinlari",
       trophiesEmpty:
@@ -1192,7 +1202,7 @@ export const uz: Dictionary = {
       organizer: {
         disciplineLabel: "Yönaliş",
         scoringModeLabel: "Reyting modeli",
-        tierLabel: "Daraja (Tier)",
+        tierLabel: "Daraja",
         divisionLabel: "Divizion",
         openUnratedNote:
           "Oçiq turnir — körgazmali: universitetlar va kompaniyalar birga öynaydi, reyting özgarmaydi.",
@@ -1205,8 +1215,8 @@ export const uz: Dictionary = {
         createStandaloneTitle: "Turnirdan taşqari öyin yaratiş",
         matchTypeLabel: "Öyin turi",
         matchTypes: {
-          FRIENDLY: "Örtoqlik / Çaqiruv (K=32)",
-          CHAMPIONSHIP: "Çempionat (K=48)",
+          FRIENDLY: "Örtoqlik / Çaqiruv (koef. 32)",
+          CHAMPIONSHIP: "Çempionat (koef. 48)",
           QUALIFICATION: "Saralaş (0 M)",
         },
         standaloneCreatedNotice: "Turnirdan taşqari öyin yaratildi.",
@@ -1215,13 +1225,13 @@ export const uz: Dictionary = {
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar hali yöq.",
         eloAppliedPrefix: "MARRA Elo hisoblandi:",
         antiFarmBlockedBanner:
-          "Hisob tasdiqlandi, ammo anti-farm işga tuşdi (ANTI_FARM_BLOCKED): reyting özgarmadi (0 M), çunki jamoalar yaqinda özaro öynagan.",
+          "Hisob tasdiqlandi, ammo sun'iy ball yiğiştan himoya işga tuşdi: reyting özgarmadi (0 M), çunki jamoalar yaqinda özaro öynagan.",
         unratedConfirmBanner: "Hisob tasdiqlandi (reytingdan taşqari öyin — 0 M).",
         alreadyRatedBanner:
           "Hisob yangilandi (reyting avval hisoblangan edi).",
-        academicsTitle: "Olimpiada / Non-Elo yakuniy örinlari",
+        academicsTitle: "Olimpiada (Elosiz) yakuniy örinlari",
         academicsSubtitle:
-          "Tasdiqlangan taşkilotlarga yakuniy örinlarni belgilang va musobaqani yakunlang — M-ballar tanlangan Tier darajasi böyiça hisoblanib Rating Ledger ga yoziladi.",
+          "Tasdiqlangan taşkilotlarga yakuniy örinlarni belgilang va musobaqani yakunlang — M-ballar tanlangan daraja böyiça hisoblanib reyting jurnaliga yoziladi.",
         placementCol: "Örin",
         organizationCol: "Taşkilot",
         optionalTeamCol: "Jamoa (ixt.)",
@@ -1246,7 +1256,7 @@ export const uz: Dictionary = {
         triggerButton: "Mavsumni yopiş va keyingisini boşlaş (30% reset)",
         confirmTitle: "Joriy mavsumni yopib 30% reset bajarasizmi?",
         confirmDesc:
-          "Barça taşkilotlar va yönalişlar reytinglari 1000 + (M − 1000) × 0.3 (kamida 500 M) formulasi böyiça yangi mavsumga ötkaziladi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va Rating Ledger esa özgarmas saqlanadi.",
+          "Barça taşkilotlar va yönalişlar reytinglari 1000 + (M − 1000) × 0.3 (kamida 500 M) formulasi böyiça yangi mavsumga ötkaziladi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va reyting jurnali esa özgarmas saqlanadi.",
         successNotice:
           "Mavsum yopildi, yangi mavsum faollaştirildi, reytinglar 30% reset bilan ötkazildi.",
       },

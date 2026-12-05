@@ -30,6 +30,23 @@ import {
 import type { SessionUser } from "../src/types/domain";
 
 const DEFAULT_DEMO_PG_DIR = ".data/bsl-demo-pg";
+
+/**
+ * Demo password: DEMO_USER_PASSWORD from the environment, else from the
+ * git-ignored `.env.local` (only that one key is read), else the public default.
+ */
+function resolveDemoPassword(): string {
+  const fromEnv = process.env.DEMO_USER_PASSWORD?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const local = fs.readFileSync(path.join(process.cwd(), ".env.local"), "utf8");
+    const match = local.match(/^\s*DEMO_USER_PASSWORD\s*=\s*["']?([^"'\r\n]+)["']?\s*$/m);
+    if (match?.[1]?.trim()) return match[1].trim();
+  } catch {
+    // no .env.local — fall through to the default
+  }
+  return "BslDemo2026!";
+}
 const DEFAULT_DEMO_UPLOADS_DIR = ".data/demo-uploads";
 const DEFAULT_DEMO_MAIL_DIR = ".data/demo-mail-sink";
 
@@ -348,6 +365,11 @@ async function main() {
     "SELECT id FROM seasons WHERE slug = 'marra-demo-season-2026' LIMIT 1"
   );
   if (existingSeason.rows.length > 0) {
+    // Keep every demo account on the current demo password, even in an existing dataset.
+    await query(
+      "UPDATE users SET password_hash = $1 WHERE email LIKE '%@marra-demo.example'",
+      [hashPassword(resolveDemoPassword())]
+    );
     console.info(
       `[MARRA demo:seed] Isolated demo dataset already present in ${demoPgDir}. Use 'npm run demo:reset' to rebuild cleanly.`
     );
@@ -370,9 +392,7 @@ async function main() {
   const mathId = discMap.get("mathematics")!;
   const itAlgoId = discMap.get("it-algorithms")!;
 
-  const demoPassHash = hashPassword(
-    process.env.DEMO_USER_PASSWORD?.trim() || "BslDemo2026!"
-  );
+  const demoPassHash = hashPassword(resolveDemoPassword());
 
   // 1. Demo governance accounts (.example addresses only)
   const adminId = (

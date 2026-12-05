@@ -14,7 +14,6 @@ import {
   Users,
   ClipboardList,
   Layers,
-  User as UserIcon,
   Sun,
   Moon,
 } from "lucide-react";
@@ -80,12 +79,31 @@ export function HeaderClient({
         pathname === "/banks" ||
         pathname.startsWith("/banks/"),
     },
-    {
-      href: "/for-organizations",
-      label: t.nav.forOrganizations,
-      isActive: pathname === "/for-organizations",
-    },
   ];
+
+  // Signed-in users already belong to MARRA: instead of the "what is MARRA" page
+  // they get a direct link to their own workspace.
+  const workspaceLink = !user
+    ? null
+    : user.role === "SUPER_ADMIN"
+      ? { href: "/admin", label: t.nav.admin }
+      : user.role === "ORGANIZER"
+        ? { href: "/organizer", label: t.nav.organizer }
+        : { href: "/dashboard", label: t.nav.dashboard };
+  primaryNavLinks.push(
+    workspaceLink
+      ? {
+          ...workspaceLink,
+          isActive:
+            pathname === workspaceLink.href ||
+            pathname.startsWith(`${workspaceLink.href}/`),
+        }
+      : {
+          href: "/for-organizations",
+          label: t.nav.forOrganizations,
+          isActive: pathname === "/for-organizations",
+        }
+  );
 
   const roleLinks: { href: string; label: string; icon: "org" | "organizer" | "admin" }[] = [];
   if (user?.role === "ORG_MANAGER") {
@@ -203,7 +221,7 @@ export function HeaderClient({
           </Link>
 
           <nav
-            aria-label="Primary"
+            aria-label={t.nav.primaryNav}
             className="hidden items-center gap-0.5 lg:flex xl:gap-1"
           >
             {primaryNavLinks.map((item) => (
@@ -222,43 +240,13 @@ export function HeaderClient({
               </Link>
             ))}
 
-            {roleLinks.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    // These links are always available in the account dropdown. A single role link
-                    // fits the bar from xl; several (super admin) never fit next to RU/UZ + account,
-                    // so they stay in the dropdown only and the header never overlaps.
-                    "bsl-nav-link hover-lift-text hidden items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2.5 py-2 text-sm font-medium transition-colors duration-[230ms] xl:px-3 xl:text-[15px]",
-                    roleLinks.length === 1 ? "xl:inline-flex" : null,
-                    active
-                      ? "bg-surface-raised/85 text-foreground"
-                      : "text-muted-foreground hover:bg-surface/50 hover:text-foreground"
-                  )}
-                >
-                  {item.icon === "admin" ? (
-                    <Shield className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  ) : item.icon === "organizer" ? (
-                    <Trophy className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  ) : (
-                    <Building2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  )}
-                  {item.label}
-                </Link>
-              );
-            })}
           </nav>
         </div>
 
         <div className="hidden shrink-0 items-center gap-2.5 lg:flex xl:gap-3">
           <div
             role="group"
-            aria-label="Language"
+            aria-label={t.nav.language}
             className="inline-flex items-center rounded-[var(--radius-md)] border border-border bg-surface p-0.5"
           >
             <button
@@ -305,26 +293,13 @@ export function HeaderClient({
           <span className="h-5 w-px bg-border" aria-hidden="true" />
 
           {user ? (
-            <div className="flex items-center gap-2">
-              <DropdownMenu
-                triggerLabel={user.fullName}
-                triggerIcon={
-                  <UserIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                }
-                headerTitle={user.fullName}
-                headerSubtitle={`${t.roles[user.role]} — ${user.email}`}
-                items={accountMenuItems}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleLogout}
-                disabled={isPending}
-              >
-                <LogOut className="size-4 shrink-0" aria-hidden="true" />
-                {t.nav.logout}
-              </Button>
-            </div>
+            <DropdownMenu
+              avatar={initialsOf(user.fullName)}
+              triggerLabel={`${t.common.accountMenu}: ${user.fullName}`}
+              headerTitle={user.fullName}
+              headerSubtitle={`${t.roles[user.role]} — ${user.email}`}
+              items={accountMenuItems}
+            />
           ) : (
             <div className="flex items-center gap-2">
               <Link
@@ -357,7 +332,7 @@ export function HeaderClient({
             onClick={() => switchLocale(locale === "ru" ? "uz" : "ru")}
             disabled={isPending}
             className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-sm font-medium text-foreground transition-colors duration-[230ms] hover:border-border-strong hover:bg-surface-raised"
-            aria-label={locale === "ru" ? "Switch to Uzbek" : "Переключить на русский"}
+            aria-label={t.nav.switchLanguage}
           >
             {locale === "ru" ? "UZ" : "RU"}
           </button>
@@ -412,6 +387,7 @@ export function HeaderClient({
               ))}
             </div>
 
+            {user ? null : (
             <div className="flex flex-col gap-1 border-t border-border pt-3">
               <p className="px-3 text-xs font-medium text-subtle-foreground">
                 {t.nav.groupPlatform}
@@ -431,6 +407,7 @@ export function HeaderClient({
                 <span>{t.nav.forOrganizations}</span>
               </Link>
             </div>
+            )}
 
             <div className="flex flex-col gap-2 border-t border-border pt-3">
               <p className="px-3 text-xs font-medium text-subtle-foreground">
@@ -501,4 +478,14 @@ export function HeaderClient({
       ) : null}
     </header>
   );
+}
+
+/** "MARRA Super Administrator" -> "MS"; single word -> first letter. */
+function initialsOf(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("")
+    .toUpperCase();
 }
