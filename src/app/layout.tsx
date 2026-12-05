@@ -1,3 +1,4 @@
+import { ConfirmPulse } from "@/components/ui/confirm-pulse";
 import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope } from "next/font/google";
 import { getServerI18n } from "@/i18n/server";
@@ -114,6 +115,7 @@ export default async function RootLayout({
           {children}
         </main>
         <SiteFooter locale={locale} t={t} theme={theme} />
+        <ConfirmPulse />
       </body>
     </html>
   );

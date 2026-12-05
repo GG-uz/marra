@@ -62,6 +62,7 @@ import {
   DataTh,
 } from "@/components/ui/table";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 interface SelectedTournamentPayload {
   tournament: TournamentListItem;
@@ -270,6 +271,7 @@ export function OrganizerConsole({
         return null;
       }
       if (successText) setNotice(successText);
+      announceSaved();
       router.refresh();
       return data;
     } catch {

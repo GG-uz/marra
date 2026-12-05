@@ -19,6 +19,7 @@ import {
   DataTh,
 } from "@/components/ui/table";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 interface EntryRow {
   id: string;
@@ -133,6 +134,7 @@ export function ApplicationsPanel({
         return;
       }
       setNotice(t.dashboard.entrySubmitted);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);
@@ -158,6 +160,7 @@ export function ApplicationsPanel({
       }
       setWithdrawTarget(null);
       setNotice(t.dashboard.entryWithdrawn);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);

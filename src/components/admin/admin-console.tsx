@@ -28,6 +28,7 @@ import {
   DataTh,
 } from "@/components/ui/table";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 type AdminTournamentAction = {
   type: "DELETE_DRAFT" | "CANCEL" | "ARCHIVE" | "RESTORE";
@@ -276,6 +277,7 @@ export function AdminConsole({
         return false;
       }
       setNotice(successMsg);
+      announceSaved();
       router.refresh();
       return true;
     } catch {
@@ -1230,6 +1232,7 @@ export function AdminConsole({
               }
               setInvFullName("");
               setInvEmail("");
+              announceSaved();
               router.refresh();
             } catch {
               setError(t.common.networkError);

@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useOptimistic,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -42,6 +48,9 @@ export function HeaderClient({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // Switches answer at once; the server refresh catches up in the background.
+  const [shownTheme, setShownTheme] = useOptimistic(theme);
+  const [shownLocale, setShownLocale] = useOptimistic(locale);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -175,6 +184,7 @@ export function HeaderClient({
       60 * 60 * 24 * 365
     }; SameSite=Lax${secure}`;
     startTransition(() => {
+      setShownLocale(nextLocale);
       router.refresh();
     });
   }
@@ -190,18 +200,23 @@ export function HeaderClient({
     root.dataset.theme = nextTheme;
     root.style.colorScheme = nextTheme;
     startTransition(() => {
+      setShownTheme(nextTheme);
       router.refresh();
     });
   }
 
   const themeToggleLabel =
-    theme === "dark" ? t.nav.themeToLight : t.nav.themeToDark;
-  const ThemeIcon = theme === "dark" ? Sun : Moon;
+    shownTheme === "dark" ? t.nav.themeToLight : t.nav.themeToDark;
 
   const isLoginActive = pathname === "/login";
 
   return (
     <header className="sticky top-0 z-300 border-b border-border bg-background/95 backdrop-blur-sm">
+      <span
+        className="marra-busy-line"
+        data-active={isPending ? "true" : undefined}
+        aria-hidden="true"
+      />
       <div className="bsl-container flex min-h-[72px] items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3 xl:gap-5 2xl:gap-7">
           <Link
@@ -253,10 +268,10 @@ export function HeaderClient({
               type="button"
               onClick={() => switchLocale("ru")}
               disabled={isPending}
-              aria-pressed={locale === "ru"}
+              aria-pressed={shownLocale === "ru"}
               className={cn(
                 "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[230ms]",
-                locale === "ru"
+                shownLocale === "ru"
                   ? "bg-surface-raised text-foreground"
                   : "text-subtle-foreground hover:text-foreground"
               )}
@@ -267,10 +282,10 @@ export function HeaderClient({
               type="button"
               onClick={() => switchLocale("uz")}
               disabled={isPending}
-              aria-pressed={locale === "uz"}
+              aria-pressed={shownLocale === "uz"}
               className={cn(
                 "min-h-9 cursor-pointer rounded-[var(--radius-sm)] px-2.5 text-sm font-medium transition-[background-color,color] duration-[230ms]",
-                locale === "uz"
+                shownLocale === "uz"
                   ? "bg-surface-raised text-foreground"
                   : "text-subtle-foreground hover:text-foreground"
               )}
@@ -287,7 +302,7 @@ export function HeaderClient({
             title={themeToggleLabel}
             className="inline-flex size-10 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-subtle-foreground transition-[background-color,border-color,color,transform] duration-[230ms] hover:border-border-strong hover:text-foreground active:scale-[0.94] active:duration-[90ms] [&_svg]:transition-transform [&_svg]:duration-[400ms] hover:[&_svg]:rotate-[18deg]"
           >
-            <ThemeIcon className="size-[18px]" aria-hidden="true" />
+            <IconSwap first={shownTheme === "dark"} a={<Sun className="size-[18px]" />} b={<Moon className="size-[18px]" />} />
           </button>
 
           <span className="h-5 w-px bg-border" aria-hidden="true" />
@@ -329,12 +344,12 @@ export function HeaderClient({
         <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
-            onClick={() => switchLocale(locale === "ru" ? "uz" : "ru")}
+            onClick={() => switchLocale(shownLocale === "ru" ? "uz" : "ru")}
             disabled={isPending}
             className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-sm font-medium text-foreground transition-colors duration-[230ms] hover:border-border-strong hover:bg-surface-raised"
             aria-label={t.nav.switchLanguage}
           >
-            {locale === "ru" ? "UZ" : "RU"}
+            {shownLocale === "ru" ? "UZ" : "RU"}
           </button>
           <button
             type="button"
@@ -343,7 +358,7 @@ export function HeaderClient({
             aria-label={themeToggleLabel}
             className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground transition-colors duration-[230ms] hover:border-border-strong hover:bg-surface-raised"
           >
-            <ThemeIcon className="size-5" aria-hidden="true" />
+            <IconSwap first={shownTheme === "dark"} a={<Sun className="size-5" />} b={<Moon className="size-5" />} />
           </button>
           <button
             ref={mobileToggleRef}
@@ -354,7 +369,7 @@ export function HeaderClient({
             aria-label={menuOpen ? t.nav.menuClose : t.nav.menuOpen}
             className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius-md)] border border-border bg-surface text-foreground transition-colors duration-[230ms] hover:border-border-strong hover:bg-surface-raised"
           >
-            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+            <IconSwap first={!menuOpen} a={<Menu className="size-5" />} b={<X className="size-5" />} />
           </button>
         </div>
       </div>
@@ -488,4 +503,22 @@ function initialsOf(fullName: string): string {
     .map((part) => part[0])
     .join("")
     .toUpperCase();
+}
+
+/** Two icons in one spot: the change crossfades through a short blur. */
+function IconSwap({
+  first,
+  a,
+  b,
+}: {
+  first: boolean;
+  a: React.ReactNode;
+  b: React.ReactNode;
+}) {
+  return (
+    <span className="marra-icon-swap" aria-hidden="true">
+      <span data-shown={first ? "true" : undefined}>{a}</span>
+      <span data-shown={first ? undefined : "true"}>{b}</span>
+    </span>
+  );
 }

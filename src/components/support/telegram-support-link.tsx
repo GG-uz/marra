@@ -23,7 +23,7 @@ export function TelegramSupportLink({
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "inline-flex items-center gap-2 text-[15px] font-medium text-muted-foreground transition-colors duration-[180ms] hover:text-foreground",
+          "inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-muted-foreground transition-colors duration-[180ms] hover:text-foreground md:min-h-0",
           className
         )}
       >

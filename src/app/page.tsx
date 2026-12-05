@@ -171,7 +171,7 @@ export default async function HomePage() {
                 </h2>
                 <Link
                   href="/tournaments"
-                  className="text-sm font-medium text-muted-foreground transition-colors duration-[230ms] hover:text-foreground"
+                  className="tap-area text-sm font-medium text-muted-foreground transition-colors duration-[230ms] hover:text-foreground"
                 >
                   {t.common.viewAll}
                 </Link>
@@ -428,7 +428,7 @@ export default async function HomePage() {
               </h2>
               <Link
                 href="/tournaments"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="tap-area text-sm font-medium text-muted-foreground hover:text-foreground"
               >
                 {t.common.viewAll}
               </Link>
@@ -490,7 +490,7 @@ export default async function HomePage() {
               </h2>
               <Link
                 href="/tournaments"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="tap-area text-sm font-medium text-muted-foreground hover:text-foreground"
               >
                 {t.common.viewAll}
               </Link>
@@ -616,7 +616,7 @@ export default async function HomePage() {
                     ) : (
                       <Link
                         href={`/register?type=${meta.key}`}
-                        className="hover-lift-text inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary"
+                        className="tap-area hover-lift-text inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary"
                       >
                         <span>{div.ctaLabel}</span>
                         <ArrowRight
@@ -628,7 +628,7 @@ export default async function HomePage() {
                     {meta.key !== "SCHOOL" ? (
                       <Link
                         href={`/rankings?orgType=${meta.key}`}
-                        className="hover-lift-text inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                        className="tap-area hover-lift-text inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                       >
                         <Trophy className="size-3.5 text-primary" aria-hidden="true" />
                         <span>{t.nav.rankings}</span>

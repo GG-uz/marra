@@ -36,24 +36,24 @@ export function SiteFooter({
             <h2 className="font-sans text-sm font-semibold text-foreground">
               {t.footer.linksTitle}
             </h2>
-            <ul className="flex flex-col gap-2 text-[15px] text-muted-foreground">
+            <ul className="flex flex-col text-[15px] text-muted-foreground md:gap-2">
               <li>
-                <Link href="/rankings" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/rankings" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {t.nav.rankings}
                 </Link>
               </li>
               <li>
-                <Link href="/tournaments" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/tournaments" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {t.nav.tournaments}
                 </Link>
               </li>
               <li>
-                <Link href="/organizations" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/organizations" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {t.nav.organizations}
                 </Link>
               </li>
               <li>
-                <Link href="/for-organizations" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/for-organizations" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {t.nav.forOrganizations}
                 </Link>
               </li>
@@ -64,24 +64,24 @@ export function SiteFooter({
             <h2 className="font-sans text-sm font-semibold text-foreground">
               {t.footer.governanceTitle}
             </h2>
-            <ul className="flex flex-col gap-2 text-[15px] text-muted-foreground">
+            <ul className="flex flex-col text-[15px] text-muted-foreground md:gap-2">
               <li>
-                <Link href="/register" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/register" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {t.nav.register}
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/login" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {t.nav.login}
                 </Link>
               </li>
               <li>
-                <Link href="/privacy" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/privacy" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {locale === "uz" ? "Maxfiylik siyosati" : "Политика конфиденциальности"}
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover-lift-text inline-flex hover:text-foreground">
+                <Link href="/terms" className="hover-lift-text inline-flex min-h-11 items-center hover:text-foreground md:min-h-0">
                   {locale === "uz" ? "Foydalanish shartlari" : "Пользовательское соглашение"}
                 </Link>
               </li>

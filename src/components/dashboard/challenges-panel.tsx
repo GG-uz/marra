@@ -19,6 +19,7 @@ import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 interface OwnTeamItem {
   id: string;
@@ -123,6 +124,7 @@ export function ChallengesPanel({
       setNote("");
       setProposedAtLocal("");
       setNotice(cText.createdNotice);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);
@@ -154,6 +156,7 @@ export function ChallengesPanel({
         return;
       }
       setNotice(successMsg);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);

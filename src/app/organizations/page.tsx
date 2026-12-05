@@ -143,7 +143,7 @@ export default async function OrganizationsDirectoryPage({
                   href={buildOrganizationsHref({ q: queryText, orgType: tab })}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "bsl-pill-interactive inline-flex min-h-9 items-center rounded-[var(--radius-sm)] border px-3 text-xs font-semibold",
+                    "bsl-pill-interactive inline-flex min-h-11 items-center rounded sm:min-h-9-[var(--radius-sm)] border px-3 text-xs font-semibold",
                     active
                       ? "border-primary/60 bg-primary/15 text-foreground"
                       : "border-border bg-surface text-muted-foreground"

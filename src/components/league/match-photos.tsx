@@ -6,6 +6,7 @@ import type { Dictionary } from "@/i18n/ru";
 import { Button } from "@/components/ui/button";
 import { ToastBanner } from "@/components/ui/toast";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 const MAX_PHOTOS = 3;
 
@@ -42,6 +43,7 @@ export function MatchPhotos({
         return;
       }
       setMessage({ kind: "success", text: t.marra.matchPhotos.uploaded });
+      announceSaved();
       router.refresh();
     } catch {
       setMessage({ kind: "error", text: t.common.networkError });
@@ -62,6 +64,7 @@ export function MatchPhotos({
         setMessage({ kind: "error", text: localizeApiError(data, t, t.common.actionFailed) });
         return;
       }
+      announceSaved();
       router.refresh();
     } catch {
       setMessage({ kind: "error", text: t.common.networkError });

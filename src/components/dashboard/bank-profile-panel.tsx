@@ -11,6 +11,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 export function BankProfilePanel({
   bank,
@@ -62,6 +63,7 @@ export function BankProfilePanel({
         return;
       }
       setMessage(t.dashboard.bankProfileSaved);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);
@@ -87,6 +89,7 @@ export function BankProfilePanel({
         return;
       }
       setMessage(t.dashboard.logoUploaded);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);

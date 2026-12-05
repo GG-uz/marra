@@ -62,6 +62,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      data-variant={variant ?? "primary"}
       className={cn(buttonVariants({ variant, size }), className)}
       {...props}
     >

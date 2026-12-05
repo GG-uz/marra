@@ -25,6 +25,7 @@ import {
   DataTh,
 } from "@/components/ui/table";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 const POSITIONS = [
   "GOALKEEPER",
@@ -131,6 +132,7 @@ export function TeamsPanel({
         setSelectedTeamId(data.team.id);
       }
       setNotice(t.dashboard.teamCreated);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);
@@ -178,6 +180,7 @@ export function TeamsPanel({
       setHemisStudentId("");
       setHemisCertificateUrl("");
       setNotice(t.dashboard.playerAdded);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);
@@ -230,6 +233,7 @@ export function TeamsPanel({
       }
       setEditingPlayerId(null);
       setNotice(t.dashboard.playerUpdated);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);
@@ -257,6 +261,7 @@ export function TeamsPanel({
       }
       setArchiveTarget(null);
       setNotice(t.dashboard.playerArchived);
+      announceSaved();
       router.refresh();
     } catch {
       setError(t.common.networkError);

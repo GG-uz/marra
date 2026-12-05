@@ -335,7 +335,7 @@ export function MarraRankingsClient({
                     aria-pressed={active}
                     onClick={() => handleOrgTypeChange(ot)}
                     className={cn(
-                      "min-h-9 cursor-pointer rounded-[var(--radius-sm)] border px-3 text-xs font-semibold transition-colors duration-[200ms]",
+                      "min-h-11 cursor-pointer rounded sm:min-h-9-[var(--radius-sm)] border px-3 text-xs font-semibold transition-colors duration-[200ms]",
                       active
                         ? "border-primary/60 bg-primary/15 text-foreground"
                         : "border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground"

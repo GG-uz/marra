@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 /** SUPER_ADMIN-only editor for a tournament's real, contracted sponsor. */
 export function SponsorEditor({
@@ -50,6 +51,7 @@ export function SponsorEditor({
       }
       setMessage({ kind: "success", text: t.marra.sponsor.saved });
       setFile(null);
+      announceSaved();
       router.refresh();
     } catch {
       setMessage({ kind: "error", text: t.common.networkError });
@@ -73,6 +75,7 @@ export function SponsorEditor({
       setName("");
       setUrl("");
       setMessage({ kind: "success", text: t.marra.sponsor.removed });
+      announceSaved();
       router.refresh();
     } catch {
       setMessage({ kind: "error", text: t.common.networkError });

@@ -152,8 +152,8 @@ export default async function TournamentsPage({
                   aria-current={active ? "page" : undefined}
                   className={
                     active
-                      ? "inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-border-strong bg-surface-raised px-3 py-1.5 text-sm font-semibold text-foreground transition-colors duration-[200ms]"
-                      : "inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-sm)] border border-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-[200ms] hover:bg-surface hover:text-foreground"
+                      ? "inline-flex min-h-11 items-center gap-1.5 sm:min-h-9 rounded-[var(--radius-sm)] border border-border-strong bg-surface-raised px-3 py-1.5 text-sm font-semibold text-foreground transition-colors duration-[200ms]"
+                      : "inline-flex min-h-11 items-center gap-1.5 sm:min-h-9 rounded-[var(--radius-sm)] border border-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-[200ms] hover:bg-surface hover:text-foreground"
                   }
                 >
                   <span>{tab.label}</span>

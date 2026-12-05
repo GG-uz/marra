@@ -25,6 +25,7 @@ import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
 import { MatchStatusBadge } from "@/components/league/status-badges";
 import { localizeApiError } from "@/lib/api-error";
+import { announceSaved } from "@/lib/ui/confirm";
 
 export interface MatchConfirmFeedback {
   ratingStatus: string;
@@ -183,6 +184,7 @@ export function StandaloneMatchesPanel({
       }
       setScheduledLocal("");
       onSuccess(oText.standaloneCreatedNotice);
+      announceSaved();
       router.refresh();
     } catch {
       onError(t.common.networkError);
@@ -219,6 +221,7 @@ export function StandaloneMatchesPanel({
       );
       setFeedbackByMatch((prev) => ({ ...prev, [m.id]: fb }));
       onSuccess(fb.message);
+      announceSaved();
       router.refresh();
     } catch {
       onError(t.common.networkError);
@@ -594,6 +597,7 @@ export function AcademicPlacementsPanel({
         return;
       }
       onSuccess(oText.placementsSubmittedNotice);
+      announceSaved();
       router.refresh();
     } catch {
       onError(t.common.networkError);
