@@ -14,7 +14,14 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { getServerI18n } from "@/i18n/server";
+import { getServerI18n, getServerLocale } from "@/i18n/server";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  marraOrganizationRef,
+  seoAlternates,
+} from "@/lib/seo";
 import { getOrganizationProfile, listSeasons } from "@/lib/db/queries";
 import { formatTashkentDate, formatTashkentDateTime, displaySeasonName } from "@/lib/format";
 import { isSafeHttpUrl } from "@/lib/validation/schemas";
@@ -48,16 +55,22 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const [{ slug }, locale] = await Promise.all([params, getServerLocale()]);
   const profile = await getCachedOrganizationProfile(slug);
   if (!profile) {
-    return { title: "Профиль организации" };
+    return { title: locale === "uz" ? "Taşkilot profili" : "Профиль организации" };
   }
+  const org = profile.organization;
+  const own =
+    locale === "uz" ? org.descriptionUz || org.descriptionRu : org.descriptionRu;
   return {
-    title: profile.organization.name,
+    title: org.name,
     description:
-      profile.organization.descriptionRu ||
-      `Профиль организации ${profile.organization.name} на платформе MARRA.`,
+      own ||
+      (locale === "uz"
+        ? `${org.name} (${org.shortName}) MARRAda: M-reyting, jamoalar va natijalar.`
+        : `${org.name} (${org.shortName}) в MARRA: M-рейтинг, команды и результаты.`),
+    ...seoAlternates(`/organizations/${org.slug}`, locale),
   };
 }
 
@@ -104,8 +117,41 @@ export default async function OrganizationProfilePage({
 
   const p = t.marra.profile;
 
+  const orgPath = `/organizations/${organization.slug}`;
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type":
+        organization.type === "UNIVERSITY"
+          ? "CollegeOrUniversity"
+          : organization.type === "SCHOOL"
+            ? "School"
+            : "Corporation",
+      name: organization.name,
+      alternateName: organization.shortName,
+      url: absoluteUrl(orgPath),
+      ...(organization.logoUrl ? { logo: absoluteUrl(organization.logoUrl) } : {}),
+      ...(description ? { description } : {}),
+      ...(organization.websiteUrl && isSafeHttpUrl(organization.websiteUrl)
+        ? { sameAs: [organization.websiteUrl] }
+        : {}),
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: formatCityName(organization.city, locale),
+        addressCountry: "UZ",
+      },
+      memberOf: marraOrganizationRef(),
+    },
+    breadcrumbJsonLd([
+      { name: "MARRA", path: "/" },
+      { name: t.nav.organizations, path: "/organizations" },
+      { name: organization.name, path: orgPath },
+    ]),
+  ];
+
   return (
     <div className="bsl-container py-8 sm:py-12">
+      <JsonLd data={structuredData} />
       {/* Top Navigation & Season Switcher */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4 text-sm">

@@ -19,10 +19,13 @@ import type { TournamentStatus } from "@/types/domain";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    ru: { title: "Турниры" },
-    uz: { title: "Turnirlar" },
-  });
+  return localizedMetadata(
+    {
+      ru: { title: "Турниры и олимпиады", description: "Турниры MARRA для вузов и компаний Узбекистана: футбол и академические олимпиады, расписание, сетка и результаты." },
+      uz: { title: "Turnirlar va olimpiadalar", description: "Özbekiston universitetlari va kompaniyalari uçun MARRA turnirlari: futbol va akademik olimpiadalar, jadval va natijalar." },
+    },
+    "/tournaments"
+  );
 }
 
 const VALID_STATUSES = new Set<TournamentStatus>([

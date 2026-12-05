@@ -1,5 +1,10 @@
 import type { MetadataRoute } from "next";
-import { listPublicBanks, listTournaments } from "@/lib/db/queries";
+import {
+  listPublicBanks,
+  listStandaloneMatches,
+  listTournaments,
+} from "@/lib/db/queries";
+import { sitemapAlternates } from "@/lib/seo";
 import { resolveSiteBaseUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -48,9 +53,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const [tournaments, organizations] = await Promise.all([
+    const [tournaments, organizations, matches] = await Promise.all([
       listTournaments(),
       listPublicBanks(),
+      listStandaloneMatches({ limit: 500 }),
     ]);
 
     const tournamentEntries: MetadataRoute.Sitemap = tournaments
@@ -75,8 +81,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })
     );
 
-    return [...staticEntries, ...tournamentEntries, ...organizationEntries];
+    const matchEntries: MetadataRoute.Sitemap = matches
+      .filter((m) => m.status === "FINISHED")
+      .map((m) => ({
+        url: `${origin}/matches/${m.id}`,
+        lastModified: m.scheduledAt ? new Date(m.scheduledAt) : now,
+        changeFrequency: "monthly",
+        priority: 0.5,
+      }));
+
+    return withLanguages(origin, [
+      ...staticEntries,
+      ...tournamentEntries,
+      ...organizationEntries,
+      ...matchEntries,
+    ]);
   } catch {
-    return staticEntries;
+    return withLanguages(origin, staticEntries);
   }
+}
+
+/** Every URL also lists its Russian and Uzbek (`?lang=uz`) versions. */
+function withLanguages(
+  origin: string,
+  entries: MetadataRoute.Sitemap
+): MetadataRoute.Sitemap {
+  return entries.map((entry) => ({
+    ...entry,
+    alternates: sitemapAlternates(entry.url.slice(origin.length) || "/"),
+  }));
 }

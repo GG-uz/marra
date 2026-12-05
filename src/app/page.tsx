@@ -30,8 +30,21 @@ import {
 import { MatchRow } from "@/components/league/match-row";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { HeroBackdrop } from "@/components/brand/hero-backdrop";
+import { JsonLd } from "@/components/seo/json-ld";
+import { getServerLocale } from "@/i18n/server";
+import { absoluteUrl, SITE_NAME, seoAlternates } from "@/lib/seo";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return seoAlternates("/", await getServerLocale());
+}
+
+const ORG_DESCRIPTION = {
+  ru: "MARRA — лига вузов и компаний Узбекистана: спортивные турниры и академические олимпиады с единым M-рейтингом.",
+  uz: "MARRA — Özbekiston universitetlari va kompaniyalari ligasi: sport turnirlari va akademik olimpiadalar, yagona M-reyting.",
+} as const;
 
 export default async function HomePage() {
   const [{ locale, t }, data, user] = await Promise.all([
@@ -50,8 +63,33 @@ export default async function HomePage() {
 
   const visibleTournaments = data.tournaments.slice(0, 4);
 
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SportsOrganization",
+      "@id": absoluteUrl("/#organization"),
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      logo: absoluteUrl("/brand/marra-app-icon-512.png"),
+      image: absoluteUrl("/brand/marra-og.png"),
+      description: ORG_DESCRIPTION[locale],
+      sport: "Football",
+      areaServed: { "@type": "Country", name: "Uzbekistan" },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": absoluteUrl("/#website"),
+      name: SITE_NAME,
+      url: absoluteUrl("/"),
+      inLanguage: ["ru", "uz"],
+      publisher: { "@id": absoluteUrl("/#organization") },
+    },
+  ];
+
   return (
     <div className="flex flex-col">
+      <JsonLd data={structuredData} />
       {/* Hero — broadcast-style: one clear promise, three numbers, the featured match as the hero object */}
       <section className="relative isolate flex overflow-hidden border-b border-border bg-background lg:min-h-[calc(100dvh-72px)] lg:items-center">
         <HeroBackdrop />

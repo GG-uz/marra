@@ -1,24 +1,56 @@
-import { localizedMetadata } from "@/i18n/metadata";
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, MapPin, Calendar } from "lucide-react";
-import { getServerI18n } from "@/i18n/server";
+import { getServerI18n, getServerLocale } from "@/i18n/server";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  marraOrganizationRef,
+  seoAlternates,
+} from "@/lib/seo";
 import { getCurrentUser } from "@/lib/auth/session";
 import { MatchPhotos } from "@/components/league/match-photos";
 import { getMatchDetail } from "@/lib/db/queries";
-import { formatTashkentDateTime, displayRoundName } from "@/lib/format";
+import { formatTashkentDate, formatTashkentDateTime, displayRoundName } from "@/lib/format";
 import { MatchStatusBadge } from "@/components/league/status-badges";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    ru: { title: "Матч" },
-    uz: { title: "Öyin" },
-  });
+const getCachedMatchDetail = cache((id: string) => getMatchDetail(id));
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const [{ id }, locale] = await Promise.all([params, getServerLocale()]);
+  const data = await getCachedMatchDetail(id).catch(() => null);
+  if (!data) return { title: locale === "uz" ? "Öyin" : "Матч" };
+  const m = data.match;
+  const home = m.homeTeamName ?? m.homePlaceholder ?? "?";
+  const away = m.awayTeamName ?? m.awayPlaceholder ?? "?";
+  const scored = m.homeScore !== null && m.awayScore !== null;
+  const sport = locale === "uz" ? m.sportNameUz : m.sportNameRu;
+  const date = m.scheduledAt ? formatTashkentDate(m.scheduledAt, locale) : null;
+  const title = scored
+    ? `${home} ${m.homeScore}:${m.awayScore} ${away}`
+    : `${home} — ${away}`;
+  const context = [sport, m.tournamentName, date].filter(Boolean).join(", ");
+  const finished = scored && m.status === "FINISHED";
+  const description =
+    locale === "uz"
+      ? finished
+        ? `${home} va ${away} öyini ${m.homeScore}:${m.awayScore} hisobi bilan yakunlandi (${context}). MARRA ligasi natijasi.`
+        : `${home} va ${away} öyini (${context}): vaqt, joy va hisob MARRA ligasida.`
+      : finished
+        ? `Матч ${home} — ${away} завершился со счётом ${m.homeScore}:${m.awayScore} (${context}). Результат лиги MARRA.`
+        : `Матч ${home} — ${away} (${context}): время, место и счёт в лиге MARRA.`;
+  return { title, description, ...seoAlternates(`/matches/${m.id}`, locale) };
 }
 
 export default async function MatchDetailPage({
@@ -31,7 +63,7 @@ export default async function MatchDetailPage({
     params,
     getCurrentUser(),
   ]);
-  const data = await getMatchDetail(id);
+  const data = await getCachedMatchDetail(id);
   if (!data) notFound();
 
   const { match, events, photos, tournamentOrganizerId } = data;
@@ -46,15 +78,90 @@ export default async function MatchDetailPage({
   const hasPenalties =
     match.homePenalties !== null && match.awayPenalties !== null;
 
+  const matchPath = `/matches/${match.id}`;
+  const teamLd = (name: string, orgName: string | null, orgSlug: string | null) => ({
+    "@type": "SportsTeam",
+    name,
+    ...(orgName && orgSlug
+      ? {
+          memberOf: {
+            "@type": "Organization",
+            name: orgName,
+            url: absoluteUrl(`/organizations/${orgSlug}`),
+          },
+        }
+      : {}),
+  });
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SportsEvent",
+      name: `${homeLabel} — ${awayLabel}`,
+      url: absoluteUrl(matchPath),
+      sport: locale === "uz" ? match.sportNameUz : match.sportNameRu,
+      ...(match.scheduledAt ? { startDate: match.scheduledAt } : {}),
+      eventStatus:
+        match.status === "CANCELLED"
+          ? "https://schema.org/EventCancelled"
+          : "https://schema.org/EventScheduled",
+      ...(match.venueName
+        ? {
+            location: {
+              "@type": "Place",
+              name: match.venueName,
+              address: {
+                "@type": "PostalAddress",
+                ...(match.venueAddress ? { streetAddress: match.venueAddress } : {}),
+                ...(match.venueCity ? { addressLocality: match.venueCity } : {}),
+                addressCountry: "UZ",
+              },
+            },
+          }
+        : {}),
+      homeTeam: teamLd(homeLabel, match.homeBankName, match.homeBankSlug),
+      awayTeam: teamLd(awayLabel, match.awayBankName, match.awayBankSlug),
+      ...(match.tournamentId && match.tournamentName
+        ? {
+            superEvent: {
+              "@type": "SportsEvent",
+              name: match.tournamentName,
+              url: absoluteUrl(`/tournaments/${match.tournamentId}`),
+            },
+          }
+        : {}),
+      organizer: marraOrganizationRef(),
+    },
+    breadcrumbJsonLd([
+      { name: "MARRA", path: "/" },
+      ...(match.tournamentId && match.tournamentName
+        ? [
+            { name: t.nav.tournaments, path: "/tournaments" },
+            { name: match.tournamentName, path: `/tournaments/${match.tournamentId}` },
+          ]
+        : []),
+      { name: `${homeLabel} — ${awayLabel}`, path: matchPath },
+    ]),
+  ];
+
   return (
     <div className="bsl-container py-12">
+      <JsonLd data={structuredData} />
       <div className="mb-6">
-        <Link
-          href={`/tournaments/${match.tournamentId}`}
-          className="text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          {t.matchPage.backToTournament}: {match.tournamentName}
-        </Link>
+        {match.tournamentId ? (
+          <Link
+            href={`/tournaments/${match.tournamentId}`}
+            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            {t.matchPage.backToTournament}: {match.tournamentName}
+          </Link>
+        ) : (
+          <Link
+            href="/rankings"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            {t.marra.profile.backToRankings}
+          </Link>
+        )}
       </div>
 
       {/* Match Scoreboard */}
@@ -68,9 +175,11 @@ export default async function MatchDetailPage({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
           <div className="flex flex-wrap items-center gap-3">
             <MatchStatusBadge status={match.status} t={t} />
-            <span className="text-sm font-medium text-muted-foreground">
-              {t.matchStage[match.stage]}
-            </span>
+            {match.tournamentId ? (
+              <span className="text-sm font-medium text-muted-foreground">
+                {t.matchStage[match.stage]}
+              </span>
+            ) : null}
             {match.roundName.trim().toLowerCase() !==
             t.matchStage[match.stage].trim().toLowerCase() ? (
               <span className="text-sm text-subtle-foreground">
@@ -95,6 +204,11 @@ export default async function MatchDetailPage({
           <div className="flex flex-col items-center gap-1 md:items-end md:text-right">
             <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-4xl">
               {homeLabel}
+              <span className="sr-only">
+                {" — "}
+                {awayLabel}
+                {hasScore ? `, ${match.homeScore}:${match.awayScore}` : ""}
+              </span>
             </h1>
             {match.homeBankName && match.homeBankSlug ? (
               <Link
@@ -114,7 +228,7 @@ export default async function MatchDetailPage({
                   : "border-border-strong bg-background"
               }`}
             >
-              {hasScore ? `${match.homeScore} : ${match.awayScore}` : "vs"}
+              {hasScore ? `${match.homeScore} : ${match.awayScore}` : "—"}
             </div>
             {hasPenalties ? (
               <p className="tabular-nums-mono mt-2 text-sm text-muted-foreground">

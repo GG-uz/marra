@@ -19,10 +19,13 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    ru: { title: "Для организаций", description: "Экосистема MARRA для университетов, корпораций, банков и школ: спортивные лиги, академические олимпиады и единый M-рейтинг." },
-    uz: { title: "Taşkilotlar uçun", description: "Universitetlar, korporatsiyalar, banklar va maktablar uçun MARRA ekotizimi: sport ligalari, akademik olimpiadalar va yagona M-reyting." },
-  });
+  return localizedMetadata(
+    {
+      ru: { title: "Для организаций", description: "Экосистема MARRA для университетов, корпораций, банков и школ: спортивные лиги, академические олимпиады и единый M-рейтинг." },
+      uz: { title: "Taşkilotlar uçun", description: "Universitetlar, korporatsiyalar, banklar va maktablar uçun MARRA ekotizimi: sport ligalari, akademik olimpiadalar va yagona M-reyting." },
+    },
+    "/for-organizations"
+  );
 }
 
 export default async function ForOrganizationsPage() {

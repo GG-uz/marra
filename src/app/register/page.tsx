@@ -11,10 +11,13 @@ import { TelegramSupportLink } from "@/components/support/telegram-support-link"
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    ru: { title: "Заявка на верификацию организации" },
-    uz: { title: "Taşkilotni tasdiqlaş uçun ariza" },
-  });
+  return localizedMetadata(
+    {
+      ru: { title: "Заявка на верификацию организации" },
+      uz: { title: "Taşkilotni tasdiqlaş uçun ariza" },
+    },
+    "/register"
+  );
 }
 
 const VALID_ORG_TYPES = new Set<OrganizationType>([

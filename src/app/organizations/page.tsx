@@ -30,10 +30,13 @@ import { displaySeasonName } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    ru: { title: "Организации MARRA", description: "Верифицированные университеты и организации-участники платформы MARRA с текущим M-рейтингом и сборными командами." },
-    uz: { title: "MARRA taşkilotlari", description: "MARRA platformasining tasdiqlangan universitetlari va taşkilotlari: joriy M-reyting va terma jamoalar." },
-  });
+  return localizedMetadata(
+    {
+      ru: { title: "Университеты и компании — участники", description: "Университеты, компании и банки Узбекистана в MARRA: M-рейтинг текущего сезона, команды и результаты каждой организации." },
+      uz: { title: "Ishtirokçi universitetlar va kompaniyalar", description: "MARRAdagi Özbekiston universitetlari, kompaniyalari va banklari: joriy mavsum M-reytingi, jamoalar va natijalar." },
+    },
+    "/organizations"
+  );
 }
 
 const VALID_ORG_TYPES = new Set<MarraOrgTypeFilter>([

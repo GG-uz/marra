@@ -1,4 +1,6 @@
 import { localizedMetadata } from "@/i18n/metadata";
+import { JsonLd } from "@/components/seo/json-ld";
+import { absoluteUrl } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -14,10 +16,13 @@ import { MarraRankingsClient } from "@/components/rankings/marra-rankings-client
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return localizedMetadata({
-    ru: { title: "Рейтинг MARRA", description: "Официальный M-рейтинг университетов и организаций Узбекистана: 50% Спорт (Эло) и 50% Академия (олимпиады)." },
-    uz: { title: "MARRA reytingi", description: "Özbekiston universitetlari va taşkilotlarining rasmiy M-reytingi: 50% Sport (Elo) va 50% Akademiya (olimpiadalar)." },
-  });
+  return localizedMetadata(
+    {
+      ru: { title: "Рейтинг вузов и компаний Узбекистана", description: "Официальный M-рейтинг MARRA: у университетов 50% спорт (Эло) и 50% олимпиады, у компаний и банков 100% спорт. Места, очки и изменения за сезон." },
+      uz: { title: "Özbekiston universitetlari va kompaniyalari reytingi", description: "MARRA rasmiy M-reytingi: universitetlarda 50% sport (Elo) va 50% olimpiadalar, kompaniya va banklarda 100% sport. Örinlar, oçkolar va mavsumdagi özgarişlar." },
+    },
+    "/rankings"
+  );
 }
 
 const VALID_MODES = new Set<MarraRankingsMode>([
@@ -89,8 +94,26 @@ export default async function RankingsPage({
     orgType,
   });
 
+  // The ranked list as schema.org ItemList, so answer engines can quote places.
+  const rankingsLd = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: t.marra.rankings.title,
+    numberOfItems: initialData.rankings.length,
+    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    itemListElement: initialData.rankings.slice(0, 50).map((entry) => ({
+      "@type": "ListItem",
+      position: entry.rank,
+      name: `${entry.organizationName} — ${
+        "overallScore" in entry ? entry.overallScore : entry.ratingM
+      } M`,
+      url: absoluteUrl(`/organizations/${entry.organizationSlug}`),
+    })),
+  };
+
   return (
     <div className="bsl-container py-10 sm:py-12">
+      <JsonLd data={rankingsLd} />
       <div className="mb-8 flex flex-col gap-2.5 border-b border-border pb-7">
         <h1 className="font-display text-3xl font-extrabold text-foreground sm:text-5xl">
           {t.marra.rankings.title}

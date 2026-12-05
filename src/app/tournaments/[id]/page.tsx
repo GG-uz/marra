@@ -3,7 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, Info, Trophy } from "lucide-react";
-import { getServerI18n } from "@/i18n/server";
+import { getServerI18n, getServerLocale } from "@/i18n/server";
+import { JsonLd } from "@/components/seo/json-ld";
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  marraOrganizationRef,
+  seoAlternates,
+} from "@/lib/seo";
 import { getCurrentUser } from "@/lib/auth/session";
 import { TournamentSponsor } from "@/components/league/tournament-sponsor";
 import { SponsorEditor } from "@/components/admin/sponsor-editor";
@@ -50,20 +57,27 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
+  const [{ id }, locale] = await Promise.all([params, getServerLocale()]);
+  const fallback = { title: locale === "uz" ? "Turnir" : "Турнир" };
   try {
     const detail = await getCachedTournamentDetail(id);
-    if (!detail) {
-      return { title: "Турнир" };
-    }
+    if (!detail) return fallback;
+    const tr = detail.tournament;
+    const own =
+      locale === "uz" ? tr.descriptionUz || tr.descriptionRu : tr.descriptionRu;
+    const sport = locale === "uz" ? tr.sportNameUz : tr.sportNameRu;
+    const season = displaySeasonName(tr.seasonName, locale);
     return {
-      title: detail.tournament.name,
+      title: tr.name,
       description:
-        detail.tournament.descriptionRu ||
-        `${detail.tournament.name} · ${detail.tournament.seasonName} · MARRA`,
+        own ||
+        (locale === "uz"
+          ? `${tr.name}: ${sport}, ${season}. MARRA turniri jadvali, natijalari va örinlari.`
+          : `${tr.name}: ${sport}, ${season}. Расписание, результаты и места турнира MARRA.`),
+      ...seoAlternates(`/tournaments/${tr.slug}`, locale),
     };
   } catch {
-    return { title: "Турнир" };
+    return fallback;
   }
 }
 
@@ -233,8 +247,40 @@ export default async function TournamentDetailPage({
   const matchListClass =
     "flex flex-col gap-2.5 sm:gap-0 sm:overflow-hidden sm:rounded-[var(--radius-md)] sm:border sm:border-border sm:bg-background [&>a:last-child>div:first-child]:sm:border-b-0";
 
+  const tournamentPath = `/tournaments/${tournament.slug}`;
+  const structuredData = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SportsEvent",
+      name: tournament.name,
+      url: absoluteUrl(tournamentPath),
+      sport: locale === "uz" ? tournament.sportNameUz : tournament.sportNameRu,
+      ...(tournament.startsAt ? { startDate: tournament.startsAt } : {}),
+      ...(tournament.endsAt ? { endDate: tournament.endsAt } : {}),
+      eventStatus:
+        tournament.status === "CANCELLED"
+          ? "https://schema.org/EventCancelled"
+          : "https://schema.org/EventScheduled",
+      organizer: marraOrganizationRef(),
+      ...(approvedEntries.length > 0
+        ? {
+            competitor: approvedEntries.map((e) => ({
+              "@type": "SportsTeam",
+              name: e.teamName,
+            })),
+          }
+        : {}),
+    },
+    breadcrumbJsonLd([
+      { name: "MARRA", path: "/" },
+      { name: t.nav.tournaments, path: "/tournaments" },
+      { name: tournament.name, path: tournamentPath },
+    ]),
+  ];
+
   return (
     <div className="bsl-container py-10 sm:py-12">
+      <JsonLd data={structuredData} />
       <div className="flex flex-col gap-5 border-b border-border pb-8">
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex items-center gap-1.5">
