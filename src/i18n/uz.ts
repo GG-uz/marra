@@ -163,6 +163,15 @@ export const uz: Dictionary = {
     UNIVERSAL: "Universal",
   },
   home: {
+    socialEyebrow: "Ijtimoiy tarmoqlar",
+    socialTitle: "Ijtimoiy tarmoqlarimizga",
+    socialTitleAccent: "obuna böling.",
+    socialLead: "Mavsum yangiliklari, natijalar va öyinlardan suratlar.",
+    socialBio: "Özbekiston universitetlari va kompaniyalari ligasi",
+    socialFollow: "Obuna böliş",
+    socialPosts: "Naşrlar",
+    socialOpen: "Oçiş",
+    socialChannel: "kanal",
     heroEyebrow: "MARRA 2026-mavsumi",
     heroTitle: "Özbekiston universitetlari va kompaniyalari ligasi",
     heroLead:

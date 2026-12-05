@@ -162,6 +162,15 @@ export const ru = {
     UNIVERSAL: "Универсал",
   },
   home: {
+    socialEyebrow: "Соцсети",
+    socialTitle: "Подпишитесь на наши",
+    socialTitleAccent: "соцсети.",
+    socialLead: "Новости сезона, результаты и фото с матчей.",
+    socialBio: "Лига вузов и компаний Узбекистана",
+    socialFollow: "Подписаться",
+    socialPosts: "Публикации",
+    socialOpen: "Открыть",
+    socialChannel: "канал",
     heroEyebrow: "Сезон MARRA 2026",
     heroTitle: "Лига вузов и компаний Узбекистана",
     heroLead:
