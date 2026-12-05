@@ -75,6 +75,7 @@ export default async function HomePage() {
       description: ORG_DESCRIPTION[locale],
       sport: "Football",
       areaServed: { "@type": "Country", name: "Uzbekistan" },
+      sameAs: ["https://www.instagram.com/marra.platform/"],
     },
     {
       "@context": "https://schema.org",

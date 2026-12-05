@@ -55,6 +55,8 @@ export async function generateMetadata(): Promise<Metadata> {
       icon: [
         { url: "/brand/marra-favicon-32.png", sizes: "32x32", type: "image/png" },
         { url: "/brand/marra-favicon-64.png", sizes: "64x64", type: "image/png" },
+        // Yandex and Google show search-result icons best from 120px+.
+        { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
       ],
       apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
     },
