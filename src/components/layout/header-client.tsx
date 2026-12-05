@@ -52,6 +52,33 @@ export function HeaderClient({
   const [shownTheme, setShownTheme] = useOptimistic(theme);
   const [shownLocale, setShownLocale] = useOptimistic(locale);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Scroll-linked floating header: --float follows the first FLOAT_DISTANCE
+  // pixels of scroll (0 at the top, 1 below), CSS mixes the two looks.
+  // Written straight to the style, so scrolling never re-renders React.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const FLOAT_DISTANCE = 72;
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const progress = menuOpen
+        ? 0
+        : Math.min(1, Math.max(0, window.scrollY / FLOAT_DISTANCE));
+      header!.style.setProperty("--float", progress.toFixed(3));
+    }
+    function onScroll() {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    }
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -211,13 +238,16 @@ export function HeaderClient({
   const isLoginActive = pathname === "/login";
 
   return (
-    <header className="sticky top-0 z-300 border-b border-border bg-background/95 backdrop-blur-sm">
+    <header
+      ref={headerRef}
+      className="marra-header sticky top-0 z-300"
+    >
       <span
         className="marra-busy-line"
         data-active={isPending ? "true" : undefined}
         aria-hidden="true"
       />
-      <div className="bsl-container flex min-h-[72px] items-center justify-between gap-3">
+      <div className="marra-header-bar bsl-container flex min-h-[72px] items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3 xl:gap-5 2xl:gap-7">
           <Link
             href="/"
