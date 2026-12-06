@@ -27,7 +27,8 @@ export async function GET(request: Request) {
         const res = await tx.query(
           `SELECT p.id, p.organization_id AS bank_id, p.primary_team_id, p.full_name,
                   p.position, p.jersey_number, p.birth_year,
-                  p.hemis_student_id, p.hemis_certificate_url, p.hemis_verified_at, p.hemis_verified_by
+                  p.hemis_student_id, p.hemis_certificate_url, p.hemis_verified_at, p.hemis_verified_by,
+                p.school_class
            FROM players p
            WHERE p.organization_id = $1 AND p.is_active = TRUE
              ${teamId ? "AND p.primary_team_id = $2" : ""}
@@ -40,7 +41,8 @@ export async function GET(request: Request) {
       const res = await tx.query(
         `SELECT p.id, p.organization_id AS bank_id, p.primary_team_id, p.full_name,
                 p.position, p.jersey_number, p.birth_year,
-                p.hemis_student_id, p.hemis_certificate_url, p.hemis_verified_at, p.hemis_verified_by
+                p.hemis_student_id, p.hemis_certificate_url, p.hemis_verified_at, p.hemis_verified_by,
+                p.school_class
          FROM players p
          WHERE p.is_active = TRUE
            ${teamId ? "AND p.primary_team_id = $1" : ""}
@@ -81,6 +83,8 @@ export async function POST(request: Request) {
       isCaptain: input.isCaptain,
       hemisStudentId: input.hemisStudentId ?? null,
       hemisCertificateUrl: input.hemisCertificateUrl ?? null,
+      schoolClass: input.schoolClass ?? null,
+      guardianConsent: input.guardianConsent,
       actor,
       ipAddress: getClientIp(request),
     });

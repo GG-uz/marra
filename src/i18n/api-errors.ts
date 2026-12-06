@@ -217,6 +217,11 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["Website URL must use http:// or https://", "Адрес сайта должен начинаться с http:// или https://", "Sayt manzili http:// yoki https:// bilan boşlanişi kerak."],
   ["Sponsor website must use https://", "Сайт спонсора должен начинаться с https://", "Homiy sayti https:// bilan boşlanişi kerak."],
   ["disciplineId query parameter is required when mode=discipline", "Выберите вид соревнований.", "Musobaqa turini tanlang."],
+  // School division
+  ["A school in this match has not allowed match photos", "Школа из этого матча не разрешила фото.", "Bu öyindagi maktab suratlarga ruxsat bermagan."],
+  ["Class is required for a school player", "Укажите класс ученика.", "Öquvçining sinfini kiriting."],
+  ["Confirm that the school holds the parents' consent for this pupil", "Подтвердите, что у школы есть согласие родителей этого ученика.", "Maktabda şu öquvçi ota-onalarining roziligi borligini tasdiqlang."],
+  ["Photo consent applies only to schools", "Настройка фото доступна только школам.", "Suratlar sozlamasi faqat maktablar uçun."],
 ];
 
 /** Messages with numbers or ids. `{1}`, `{2}` are replaced with the captured groups. */

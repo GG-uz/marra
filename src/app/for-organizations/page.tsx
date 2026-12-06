@@ -108,7 +108,7 @@ export default async function ForOrganizationsPage() {
             [
               { key: "UNIVERSITY", badgeVariant: "success" },
               { key: "CORPORATE", badgeVariant: "success" },
-              { key: "SCHOOL", badgeVariant: "warning" },
+              { key: "SCHOOL", badgeVariant: "success" },
             ] as const
           ).map((meta, index) => {
             const div = divisions.byType[meta.key];
@@ -119,7 +119,6 @@ export default async function ForOrganizationsPage() {
                   ? Building2
                   : BookOpen;
             const isPrimary = meta.key === "UNIVERSITY";
-            const isComingSoon = meta.key === "SCHOOL";
 
             return (
               <ScrollReveal
@@ -182,36 +181,19 @@ export default async function ForOrganizationsPage() {
                   </div>
 
                   <div className="border-t border-border pt-4">
-                    {isComingSoon ? (
-                      <span
-                        className={`${buttonVariants({
-                          variant: "secondary",
-                          size: "sm",
-                        })} w-full cursor-not-allowed opacity-60`}
-                        aria-disabled="true"
-                      >
-                        <span>{div.ctaLabel}</span>
-                      </span>
-                    ) : (
-                      <Link
-                        href={`/register?type=${meta.key}`}
-                        className={`${buttonVariants({
-                          variant: isPrimary ? "primary" : "secondary",
-                          size: "sm",
-                        })} hover-lift-text w-full`}
-                      >
-                        <span>{div.ctaLabel}</span>
-                        <ArrowRight
-                          className="size-4 shrink-0 transition-transform duration-[230ms] group-hover:translate-x-1"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    )}
-                    {isComingSoon ? (
-                      <div className="mt-2.5">
-                        <TelegramSupportLink t={t} variant="footer" />
-                      </div>
-                    ) : null}
+                    <Link
+                      href={`/register?type=${meta.key}`}
+                      className={`${buttonVariants({
+                        variant: isPrimary ? "primary" : "secondary",
+                        size: "sm",
+                      })} hover-lift-text w-full`}
+                    >
+                      <span>{div.ctaLabel}</span>
+                      <ArrowRight
+                        className="size-4 shrink-0 transition-transform duration-[230ms] group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </Link>
                   </div>
                 </div>
               </ScrollReveal>

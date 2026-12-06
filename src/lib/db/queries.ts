@@ -1228,8 +1228,23 @@ export async function getMatchDetail(matchId: string) {
           [m.tournament_id]
         )
       : null;
+    // Pupils are on match photos: a school that has not allowed them (or
+    // withdrew its consent) blocks uploads and hides the photos from viewers.
+    const photosBlockedRes = await tx.query<{ blocked: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1
+         FROM matches mm
+         JOIN teams tm ON tm.id IN (mm.home_team_id, mm.away_team_id)
+         JOIN organizations o ON o.id = tm.organization_id
+         WHERE mm.id = $1
+           AND o.type = 'SCHOOL'
+           AND o.match_photos_consent_at IS NULL
+       ) AS blocked`,
+      [matchId]
+    );
 
     return {
+      photosBlocked: photosBlockedRes.rows[0]?.blocked ?? false,
       photos: photosRes.rows.map((ph) => ({
         id: ph.id,
         imageUrl: ph.image_url,
@@ -1563,9 +1578,10 @@ export async function getBankDashboardData(
       description_uz: string;
       status: BankStatus;
       type: OrganizationType;
+      match_photos_consent_at: string | null;
     }>(
       `SELECT id, name, short_name, slug, license_number, city, website_url, logo_url,
-              description_ru, description_uz, status, type
+              description_ru, description_uz, status, type, match_photos_consent_at
        FROM organizations WHERE id = $1 LIMIT 1`,
       [bankId]
     );
@@ -1599,9 +1615,10 @@ export async function getBankDashboardData(
       hemis_student_id: string | null;
       hemis_certificate_url: string | null;
       hemis_verified_at: string | null;
+      school_class: string | null;
     }>(
       `SELECT id, primary_team_id, full_name, position, jersey_number, birth_year,
-              hemis_student_id, hemis_certificate_url, hemis_verified_at
+              hemis_student_id, hemis_certificate_url, hemis_verified_at, school_class
        FROM players
        WHERE organization_id = $1 AND is_active = TRUE
        ORDER BY jersey_number ASC NULLS LAST, full_name ASC`,

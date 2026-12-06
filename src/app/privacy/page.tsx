@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Порядок сбора, хранения и обработки персональных данных на платформе MARRA.",
 };
 
-const UPDATED_AT = "29.11.2026";
+const UPDATED_AT = "06.12.2026";
 const CONTACT_EMAIL = "mustafohabibullaev02@gmail.com";
 
 export default async function PrivacyPage() {
@@ -69,7 +69,7 @@ export default async function PrivacyPage() {
                   </li>
                   <li>
                     <strong className="text-foreground">Jamoa ishtirokchilari:</strong>{" "}
-                    F.I.Sh., tashkilot va jamoaga tegishliligi, OTM talabasi maqomini tasdiqlovchi HEMIS havolasi (faqat universitetlar divizioni uchun), musobaqa natijalari va reyting tarixi.
+                    F.I.Sh., tashkilot va jamoaga tegishliligi, OTM talabasi maqomini tasdiqlovchi HEMIS havolasi (faqat universitetlar divizioni uchun), o‘quvchining sinfi (faqat maktablar divizioni uchun), musobaqa natijalari va reyting tarixi.
                   </li>
                   <li>
                     <strong className="text-foreground">Yuklanadigan fayllar:</strong>{" "}
@@ -126,9 +126,19 @@ export default async function PrivacyPage() {
                   6. Voyaga yetmagan ishtirokchilar (maktablar divizioni)
                 </h2>
                 <p>
-                  18 yoshga to‘lmagan o‘quvchilar ma’lumotlarini platformaga kiritayotgan maktab vakili
-                  har bir ishtirokchining ota-onasi yoki qonuniy vakilidan yozma rozilik olinganligini
-                  tasdiqlaydi va buning uchun javobgar hisoblanadi.
+                  O‘quvchilar haqida platforma faqat F.I.Sh. va sinfni saqlaydi. Tug‘ilgan sana,
+                  hujjatlar, kontaktlar va boshqa ma’lumotlar so‘ralmaydi va saqlanmaydi.
+                </p>
+                <p>
+                  Tarkiblarni maktabning o‘zi yuritadi. O‘quvchini qo‘shayotgan maktab vakili maktabda
+                  uning ota-onasi yoki qonuniy vakillarining MARRA musobaqalarida qatnashish hamda F.I.Sh.
+                  va sinfini e’lon qilish uchun yozma roziligi borligini tasdiqlaydi. Bu roziliklarni olish
+                  va saqlash — maktabning majburiyati va javobgarligi.
+                </p>
+                <p>
+                  Maktab ishtirok etgan o‘yinlar suratlari faqat maktab profilda bu imkoniyatni o‘zi
+                  yoqqan va ota-onalarning suratga olish uchun roziligini tasdiqlagan holda e’lon qilinadi.
+                  Maktab uni istalgan payt o‘chirishi mumkin — suratlar darhol tomoshabinlardan yashiriladi.
                 </p>
               </section>
 
@@ -186,7 +196,7 @@ export default async function PrivacyPage() {
                   </li>
                   <li>
                     <strong className="text-foreground">Участники команд:</strong>{" "}
-                    ФИО, принадлежность к организации и команде, ссылка на подтверждение статуса студента в системе HEMIS (только для вузовского дивизиона), результаты матчей и история рейтинга.
+                    ФИО, принадлежность к организации и команде, ссылка на подтверждение статуса студента в системе HEMIS (только для вузовского дивизиона), класс ученика (только для школьного дивизиона), результаты матчей и история рейтинга.
                   </li>
                   <li>
                     <strong className="text-foreground">Загружаемые материалы:</strong>{" "}
@@ -243,9 +253,19 @@ export default async function PrivacyPage() {
                   6. Несовершеннолетние участники (школьный дивизион)
                 </h2>
                 <p>
-                  Представитель школы, добавляющий в заявку участников младше 18 лет, подтверждает
-                  наличие письменного согласия их родителей или законных представителей на обработку
-                  персональных данных и участие в соревнованиях.
+                  Об учениках платформа хранит только ФИО и класс. Дату рождения, документы,
+                  контакты и другие сведения об учениках мы не запрашиваем и не храним.
+                </p>
+                <p>
+                  Составы ведёт сама школа. Добавляя ученика, представитель школы подтверждает, что у
+                  школы есть письменное согласие его родителей или законных представителей на участие
+                  в соревнованиях MARRA и публикацию ФИО и класса. Получение и хранение этих согласий —
+                  обязанность и ответственность школы.
+                </p>
+                <p>
+                  Фото с матчей, в которых участвует школа, публикуются только если школа сама включила
+                  эту возможность в профиле, подтвердив наличие согласия родителей на фотосъёмку. Школа
+                  может отключить её в любой момент — фото сразу скрываются от зрителей.
                 </p>
               </section>
 

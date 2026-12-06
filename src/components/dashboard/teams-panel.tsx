@@ -45,6 +45,7 @@ interface PlayerRow {
   hemis_student_id: string | null;
   hemis_certificate_url: string | null;
   hemis_verified_at: string | null;
+  school_class?: string | null;
 }
 
 export function TeamsPanel({
@@ -73,6 +74,8 @@ export function TeamsPanel({
 }) {
   const router = useRouter();
   const showHemis = organizationType === "UNIVERSITY";
+  // Pupils: full name + class only, with the parents' consent confirmed.
+  const isSchool = organizationType === "SCHOOL";
   const defaultSportSlug =
     disciplines.find((d) => d.slug === "football")?.slug ??
     disciplines[0]?.slug ??
@@ -87,6 +90,8 @@ export function TeamsPanel({
   const [position, setPosition] = useState<PlayerPosition>("MIDFIELDER");
   const [jerseyNumber, setJerseyNumber] = useState("");
   const [birthYear, setBirthYear] = useState("");
+  const [schoolClass, setSchoolClass] = useState("");
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [hemisStudentId, setHemisStudentId] = useState("");
   const [hemisCertificateUrl, setHemisCertificateUrl] = useState("");
 
@@ -95,6 +100,7 @@ export function TeamsPanel({
   const [editPosition, setEditPosition] = useState<PlayerPosition>("MIDFIELDER");
   const [editJersey, setEditJersey] = useState("");
   const [editBirthYear, setEditBirthYear] = useState("");
+  const [editSchoolClass, setEditSchoolClass] = useState("");
   const [editHemisStudentId, setEditHemisStudentId] = useState("");
   const [editHemisCertificateUrl, setEditHemisCertificateUrl] = useState("");
 
@@ -160,11 +166,14 @@ export function TeamsPanel({
           fullName: playerName,
           position,
           jerseyNumber: jerseyNumber ? Number(jerseyNumber) : null,
-          birthYear: birthYear ? Number(birthYear) : null,
+          birthYear: !isSchool && birthYear ? Number(birthYear) : null,
           hemisStudentId: showHemis ? hemisStudentId.trim() || null : null,
           hemisCertificateUrl: showHemis
             ? hemisCertificateUrl.trim() || null
             : null,
+          ...(isSchool
+            ? { schoolClass: schoolClass.trim(), guardianConsent }
+            : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -177,6 +186,8 @@ export function TeamsPanel({
       setPlayerName("");
       setJerseyNumber("");
       setBirthYear("");
+      setSchoolClass("");
+      setGuardianConsent(false);
       setHemisStudentId("");
       setHemisCertificateUrl("");
       setNotice(t.dashboard.playerAdded);
@@ -201,6 +212,7 @@ export function TeamsPanel({
     setEditBirthYear(
       player.birth_year != null ? String(player.birth_year) : ""
     );
+    setEditSchoolClass(player.school_class ?? "");
     setEditHemisStudentId(player.hemis_student_id ?? "");
     setEditHemisCertificateUrl(player.hemis_certificate_url ?? "");
   }
@@ -217,11 +229,15 @@ export function TeamsPanel({
           fullName: editFullName,
           position: editPosition,
           jerseyNumber: editJersey.trim() ? Number(editJersey) : null,
-          birthYear: editBirthYear.trim() ? Number(editBirthYear) : null,
+          birthYear:
+            !isSchool && editBirthYear.trim() ? Number(editBirthYear) : null,
           hemisStudentId: showHemis ? editHemisStudentId.trim() || null : null,
           hemisCertificateUrl: showHemis
             ? editHemisCertificateUrl.trim() || null
             : null,
+          ...(isSchool && editSchoolClass.trim()
+            ? { schoolClass: editSchoolClass.trim() }
+            : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -423,22 +439,57 @@ export function TeamsPanel({
                 onChange={(e) => setJerseyNumber(e.target.value)}
               />
             </Field>
-            <Field
-              label={t.dashboard.birthYearLabel}
-              htmlFor="player-birth-year"
-              className="sm:col-span-3"
-            >
-              <Input
-                id="player-birth-year"
-                type="number"
-                min={1950}
-                max={2012}
-                placeholder="2004"
-                value={birthYear}
-                onChange={(e) => setBirthYear(e.target.value)}
-              />
-            </Field>
+            {isSchool ? (
+              <Field
+                label={t.dashboard.schoolClassLabel}
+                htmlFor="player-school-class"
+                className="sm:col-span-3"
+                required
+              >
+                <Input
+                  id="player-school-class"
+                  maxLength={12}
+                  placeholder={t.dashboard.schoolClassPlaceholder}
+                  value={schoolClass}
+                  onChange={(e) => setSchoolClass(e.target.value)}
+                  required
+                />
+              </Field>
+            ) : (
+              <Field
+                label={t.dashboard.birthYearLabel}
+                htmlFor="player-birth-year"
+                className="sm:col-span-3"
+              >
+                <Input
+                  id="player-birth-year"
+                  type="number"
+                  min={1950}
+                  max={2012}
+                  placeholder="2004"
+                  value={birthYear}
+                  onChange={(e) => setBirthYear(e.target.value)}
+                />
+              </Field>
+            )}
           </div>
+          {isSchool ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm text-muted-foreground">
+                {t.dashboard.schoolPupilsNote}
+              </p>
+              <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-border bg-background/60 p-3.5 text-sm leading-snug text-muted-foreground transition-colors hover:border-border-strong">
+                <input
+                  type="checkbox"
+                  required
+                  checked={guardianConsent}
+                  onChange={(e) => setGuardianConsent(e.target.checked)}
+                  className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
+                />
+                <span>{t.dashboard.guardianConsentLabel}</span>
+              </label>
+            </div>
+          ) : null}
           {showHemis ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field
@@ -553,18 +604,31 @@ export function TeamsPanel({
                                 }
                                 className="min-w-[160px] sm:min-w-[180px]"
                               />
-                              <Input
-                                aria-label={t.dashboard.birthYearLabel}
-                                type="number"
-                                min={1950}
-                                max={2012}
-                                placeholder="2004"
-                                value={editBirthYear}
-                                onChange={(e) =>
-                                  setEditBirthYear(e.target.value)
-                                }
-                                className="w-24"
-                              />
+                              {isSchool ? (
+                                <Input
+                                  aria-label={t.dashboard.schoolClassLabel}
+                                  maxLength={12}
+                                  placeholder={t.dashboard.schoolClassPlaceholder}
+                                  value={editSchoolClass}
+                                  onChange={(e) =>
+                                    setEditSchoolClass(e.target.value)
+                                  }
+                                  className="w-24"
+                                />
+                              ) : (
+                                <Input
+                                  aria-label={t.dashboard.birthYearLabel}
+                                  type="number"
+                                  min={1950}
+                                  max={2012}
+                                  placeholder="2004"
+                                  value={editBirthYear}
+                                  onChange={(e) =>
+                                    setEditBirthYear(e.target.value)
+                                  }
+                                  className="w-24"
+                                />
+                              )}
                             </div>
                           </div>
                         ) : (
@@ -573,11 +637,15 @@ export function TeamsPanel({
                             <span className="text-xs text-subtle-foreground md:hidden">
                               <span className="sm:hidden">{teamLabel} · </span>
                               {t.positions[p.position]}
-                              {p.birth_year ? ` · ${p.birth_year}` : ""}
+                              {p.school_class
+                                ? ` · ${p.school_class}`
+                                : p.birth_year
+                                  ? ` · ${p.birth_year}`
+                                  : ""}
                             </span>
-                            {p.birth_year ? (
+                            {p.school_class || p.birth_year ? (
                               <span className="tabular-nums-mono hidden text-xs text-subtle-foreground md:inline">
-                                {p.birth_year}
+                                {p.school_class ?? p.birth_year}
                               </span>
                             ) : null}
                           </div>

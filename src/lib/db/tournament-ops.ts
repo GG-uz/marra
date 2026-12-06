@@ -3292,6 +3292,10 @@ export async function createPlayerTx(params: {
   isCaptain?: boolean;
   hemisStudentId?: string | null;
   hemisCertificateUrl?: string | null;
+  /** School players: the pupil's class (required for SCHOOL organizations). */
+  schoolClass?: string | null;
+  /** School players: the manager confirms the school holds the parents' consent. */
+  guardianConsent?: boolean;
   actor: SessionUser;
   ipAddress?: string | null;
 }) {
@@ -3303,14 +3307,37 @@ export async function createPlayerTx(params: {
   }
 
   return withTenantTransaction(params.actor, async (tx) => {
-    const teamRes = await tx.query<{ id: string; organization_id: string }>(
-      "SELECT id, organization_id FROM teams WHERE id = $1 AND is_active = TRUE LIMIT 1",
+    const teamRes = await tx.query<{
+      id: string;
+      organization_id: string;
+      org_type: OrganizationType;
+    }>(
+      `SELECT t.id, t.organization_id, o.type AS org_type
+       FROM teams t
+       JOIN organizations o ON o.id = t.organization_id
+       WHERE t.id = $1 AND t.is_active = TRUE
+       LIMIT 1`,
       [params.teamId]
     );
     const team = teamRes.rows[0];
     if (!team) throw new HttpError("Team not found", 404);
 
     assertBankScope(params.actor, team.organization_id);
+
+    // Pupils: full name + class only, and only with the parents' consent
+    // confirmed by the school. No birth year, no HEMIS.
+    const isSchool = team.org_type === "SCHOOL";
+    if (isSchool) {
+      if (!params.schoolClass) {
+        throw new HttpError("Class is required for a school player", 400);
+      }
+      if (params.guardianConsent !== true) {
+        throw new HttpError(
+          "Confirm that the school holds the parents' consent for this pupil",
+          400
+        );
+      }
+    }
 
     const inserted = await tx.query<{
       id: string;
@@ -3323,9 +3350,12 @@ export async function createPlayerTx(params: {
     }>(
       `INSERT INTO players (
          organization_id, primary_team_id, full_name, position, jersey_number, birth_year,
-         hemis_student_id, hemis_certificate_url
+         hemis_student_id, hemis_certificate_url,
+         school_class, guardian_consent_confirmed_at, guardian_consent_confirmed_by
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+               CASE WHEN $10::boolean THEN NOW() ELSE NULL END,
+               CASE WHEN $10::boolean THEN $11::uuid ELSE NULL END)
        RETURNING id, full_name, position, jersey_number,
                  hemis_student_id, hemis_certificate_url, hemis_verified_at`,
       [
@@ -3334,9 +3364,12 @@ export async function createPlayerTx(params: {
         params.fullName,
         params.position,
         params.jerseyNumber ?? null,
-        params.birthYear ?? null,
-        params.hemisStudentId ?? null,
-        params.hemisCertificateUrl ?? null,
+        isSchool ? null : (params.birthYear ?? null),
+        isSchool ? null : (params.hemisStudentId ?? null),
+        isSchool ? null : (params.hemisCertificateUrl ?? null),
+        isSchool ? params.schoolClass : null,
+        isSchool,
+        params.actor.id,
       ]
     );
     const p = inserted.rows[0]!;
@@ -3360,6 +3393,7 @@ export async function createPlayerTx(params: {
           fullName: p.full_name,
           hasHemisId: Boolean(p.hemis_student_id),
           hasHemisCertificate: Boolean(p.hemis_certificate_url),
+          ...(isSchool ? { guardianConsentConfirmed: true } : {}),
         },
         ipAddress: params.ipAddress,
       },
@@ -3382,6 +3416,7 @@ export async function updatePlayerTx(params: {
   birthYear?: number | null;
   hemisStudentId?: string | null;
   hemisCertificateUrl?: string | null;
+  schoolClass?: string;
   actor: SessionUser;
   ipAddress?: string | null;
 }) {
@@ -3397,7 +3432,8 @@ export async function updatePlayerTx(params: {
     params.jerseyNumber === undefined &&
     params.birthYear === undefined &&
     params.hemisStudentId === undefined &&
-    params.hemisCertificateUrl === undefined
+    params.hemisCertificateUrl === undefined &&
+    params.schoolClass === undefined
   ) {
     throw new HttpError("At least one field must be provided for update", 400);
   }
@@ -3416,12 +3452,17 @@ export async function updatePlayerTx(params: {
       hemis_verified_at: string | null;
       hemis_verified_by: string | null;
       is_active: boolean;
+      school_class: string | null;
+      org_type: OrganizationType;
     }>(
-      `SELECT id, organization_id, primary_team_id, full_name, position, jersey_number, birth_year,
-              hemis_student_id, hemis_certificate_url, hemis_verified_at, hemis_verified_by, is_active
-       FROM players
-       WHERE id = $1
-       FOR UPDATE`,
+      `SELECT p.id, p.organization_id, p.primary_team_id, p.full_name, p.position,
+              p.jersey_number, p.birth_year, p.hemis_student_id, p.hemis_certificate_url,
+              p.hemis_verified_at, p.hemis_verified_by, p.is_active, p.school_class,
+              o.type AS org_type
+       FROM players p
+       JOIN organizations o ON o.id = p.organization_id
+       WHERE p.id = $1
+       FOR UPDATE OF p`,
       [params.playerId]
     );
 
@@ -3438,16 +3479,26 @@ export async function updatePlayerTx(params: {
       params.jerseyNumber !== undefined
         ? params.jerseyNumber
         : before.jersey_number;
-    const nextBirthYear =
-      params.birthYear !== undefined ? params.birthYear : before.birth_year;
-    const nextHemisStudentId =
-      params.hemisStudentId !== undefined
+    // Pupils keep only full name + class: birth year and HEMIS stay empty.
+    const isSchool = before.org_type === "SCHOOL";
+    const nextBirthYear = isSchool
+      ? null
+      : params.birthYear !== undefined
+        ? params.birthYear
+        : before.birth_year;
+    const nextHemisStudentId = isSchool
+      ? null
+      : params.hemisStudentId !== undefined
         ? params.hemisStudentId
         : before.hemis_student_id;
-    const nextHemisCertificateUrl =
-      params.hemisCertificateUrl !== undefined
+    const nextHemisCertificateUrl = isSchool
+      ? null
+      : params.hemisCertificateUrl !== undefined
         ? params.hemisCertificateUrl
         : before.hemis_certificate_url;
+    const nextSchoolClass = isSchool
+      ? (params.schoolClass ?? before.school_class)
+      : null;
 
     const identityChanged =
       nextFullName !== before.full_name || nextBirthYear !== before.birth_year;
@@ -3499,6 +3550,7 @@ export async function updatePlayerTx(params: {
            hemis_certificate_url = $7,
            hemis_verified_at = CASE WHEN $8::boolean THEN NULL ELSE hemis_verified_at END,
            hemis_verified_by = CASE WHEN $8::boolean THEN NULL ELSE hemis_verified_by END,
+           school_class = $9,
            updated_at = NOW()
        WHERE id = $1
        RETURNING id, full_name, position, jersey_number, birth_year,
@@ -3512,6 +3564,7 @@ export async function updatePlayerTx(params: {
         nextHemisStudentId,
         nextHemisCertificateUrl,
         hemisChanged,
+        nextSchoolClass,
       ]
     );
 

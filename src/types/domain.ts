@@ -12,7 +12,7 @@ export type DisciplineCategory = "SPORTS" | "ACADEMICS";
 export type ScoringMode = "ELO" | "NON_ELO";
 export type TournamentTier = "LOCAL" | "CITY" | "NATIONAL";
 /** Competition division: UNIVERSITY / CORPORATE accept only that org type; OPEN is unrated and open to all. */
-export type TournamentDivision = "UNIVERSITY" | "CORPORATE" | "OPEN";
+export type TournamentDivision = "UNIVERSITY" | "CORPORATE" | "SCHOOL" | "OPEN";
 /** Only for CORPORATE organizations: bank vs. regular business. */
 export type CorporateKind = "BANK" | "COMPANY";
 

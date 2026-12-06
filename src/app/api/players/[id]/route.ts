@@ -30,6 +30,7 @@ export async function PATCH(
       birthYear: input.birthYear,
       hemisStudentId: input.hemisStudentId,
       hemisCertificateUrl: input.hemisCertificateUrl,
+      schoolClass: input.schoolClass,
       actor,
       ipAddress: getClientIp(request),
     });

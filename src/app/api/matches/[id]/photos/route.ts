@@ -31,8 +31,17 @@ export async function POST(
         id: string;
         organizer_id: string | null;
         status: string;
+        photos_blocked: boolean;
       }>(
-        `SELECT m.id, t.organizer_id, m.status
+        `SELECT m.id, t.organizer_id, m.status,
+                EXISTS (
+                  SELECT 1
+                  FROM teams tm
+                  JOIN organizations o ON o.id = tm.organization_id
+                  WHERE tm.id IN (m.home_team_id, m.away_team_id)
+                    AND o.type = 'SCHOOL'
+                    AND o.match_photos_consent_at IS NULL
+                ) AS photos_blocked
          FROM matches m
          LEFT JOIN tournaments t ON t.id = m.tournament_id
          WHERE m.id = $1
@@ -41,6 +50,10 @@ export async function POST(
       );
       const match = matchRes.rows[0];
       if (!match) throw new HttpError("Match not found", 404);
+      // Pupils are on these photos: every school in the match must allow them.
+      if (match.photos_blocked) {
+        throw new HttpError("A school in this match has not allowed match photos", 403);
+      }
       // Photos document a match that actually took place.
       if (match.status !== "LIVE" && match.status !== "FINISHED") {
         throw new HttpError("Photos can be added only to a live or finished match", 409);

@@ -91,7 +91,9 @@ export default async function OrganizationsDirectoryPage({
       ? "/register"
       : selectedType === "CORPORATE"
         ? "/register?type=CORPORATE"
-        : "/for-organizations";
+        : selectedType === "SCHOOL"
+          ? "/register?type=SCHOOL"
+          : "/for-organizations";
   const EmptyIcon =
     selectedType === "CORPORATE"
       ? Building2
@@ -177,12 +179,12 @@ export default async function OrganizationsDirectoryPage({
           </div>
           <div className="flex max-w-[60ch] flex-col gap-1.5">
             <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
-              {queryText || (user && selectedType !== "SCHOOL")
+              {queryText || user
                 ? t.common.noData
                 : emptyConfig.title}
             </h2>
             {/* The pitch is for guests; signed-in members already know MARRA */}
-            {!user || selectedType === "SCHOOL" ? (
+            {!user ? (
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                 {emptyConfig.body}
               </p>
@@ -190,7 +192,7 @@ export default async function OrganizationsDirectoryPage({
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {/* Signed-in users (admins, organizers, members) don't need the "apply" CTA */}
-            {!user || selectedType === "SCHOOL" ? (
+            {!user ? (
               <Link
                 href={emptyCtaHref}
                 className={buttonVariants({ variant: "primary", size: "md" })}

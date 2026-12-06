@@ -246,7 +246,9 @@ export function MarraRankingsClient({
       ? "/register"
       : orgType === "CORPORATE"
         ? "/register?type=CORPORATE"
-        : "/for-organizations";
+        : orgType === "SCHOOL"
+          ? "/register?type=SCHOOL"
+          : "/for-organizations";
   const EmptyIcon =
     orgType === "CORPORATE"
       ? Building2
@@ -499,17 +501,17 @@ export function MarraRankingsClient({
           </div>
           <div className="flex max-w-[60ch] flex-col gap-1.5">
             <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
-              {isSignedIn && orgType !== "SCHOOL" ? t.common.noData : emptyConfig.title}
+              {isSignedIn ? t.common.noData : emptyConfig.title}
             </h2>
             {/* The pitch is for guests; signed-in members already know MARRA */}
-            {!isSignedIn || orgType === "SCHOOL" ? (
+            {!isSignedIn ? (
               <p className="text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                 {emptyConfig.body}
               </p>
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            {!isSignedIn || orgType === "SCHOOL" ? (
+            {!isSignedIn ? (
               <Link
                 href={emptyCtaHref}
                 className={buttonVariants({ variant: "primary", size: "md" })}

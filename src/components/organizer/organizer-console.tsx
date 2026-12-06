@@ -696,6 +696,7 @@ export function OrganizerConsole({
             >
               <option value="UNIVERSITY">{t.marra.divisionNames.UNIVERSITY}</option>
               <option value="CORPORATE">{t.marra.divisionNames.CORPORATE}</option>
+              <option value="SCHOOL">{t.marra.divisionNames.SCHOOL}</option>
               <option value="OPEN">{t.marra.divisionNames.OPEN}</option>
             </Select>
           </Field>

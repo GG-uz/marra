@@ -74,8 +74,7 @@ export const loginSchema = z.object({
 });
 
 export const bankApplicationSchema = z.object({
-  // SCHOOL division is a "coming soon" teaser only: registrations are rejected server-side.
-  organizationType: z.enum(["UNIVERSITY", "CORPORATE"]),
+  organizationType: z.enum(["UNIVERSITY", "CORPORATE", "SCHOOL"]),
   // Only for CORPORATE: bank vs. regular business. Ignored for universities.
   corporateKind: z.enum(["BANK", "COMPANY"]).optional().nullable(),
   bankName: z.string().trim().min(2).max(140),
@@ -103,6 +102,9 @@ export const updateBankProfileSchema = z.object({
   descriptionUz: z.string().trim().max(1500).optional(),
   city: z.string().trim().min(2).max(80).optional(),
   websiteUrl: safeOptionalHttpUrlSchema,
+  // Schools only: allow photos of their matches (the school confirms it holds
+  // the parents' consent). Rejected for other organization types.
+  allowMatchPhotos: z.boolean().optional(),
 });
 
 export const createTeamSchema = z.object({
@@ -124,6 +126,14 @@ export const createTeamSchema = z.object({
     .or(z.literal("")),
 });
 
+/** A pupil's class, e.g. "9А", "11 B", "7-V". School players only. */
+export const schoolClassSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(12)
+  .regex(/^[0-9]{1,2}[\s-]?[\p{L}]{0,3}$/u, "Invalid school class");
+
 export const createPlayerSchema = z.object({
   teamId: z.string().uuid(),
   fullName: z.string().trim().min(2).max(120),
@@ -139,6 +149,9 @@ export const createPlayerSchema = z.object({
   isCaptain: z.boolean().optional().default(false),
   hemisStudentId: optionalHemisStudentIdSchema,
   hemisCertificateUrl: optionalHttpsCertificateUrlSchema,
+  // School players only (required there, ignored elsewhere; enforced in createPlayerTx).
+  schoolClass: schoolClassSchema.optional(),
+  guardianConsent: z.boolean().optional(),
 });
 
 export const updatePlayerSchema = z.object({
@@ -150,6 +163,7 @@ export const updatePlayerSchema = z.object({
   birthYear: z.coerce.number().int().min(1950).max(2012).nullable().optional(),
   hemisStudentId: optionalHemisStudentIdSchema,
   hemisCertificateUrl: optionalHttpsCertificateUrlSchema,
+  schoolClass: schoolClassSchema.optional(),
 });
 
 export const verifyHemisSchema = z.object({
@@ -171,9 +185,11 @@ export const createTournamentSchema = z
     scoringMode: z.enum(["ELO", "NON_ELO"]).optional(),
     tier: z.enum(["LOCAL", "CITY", "NATIONAL"]).default("LOCAL"),
     isRated: z.boolean().default(true),
-    // UNIVERSITY / CORPORATE tournaments accept only that organization type;
+    // UNIVERSITY / CORPORATE / SCHOOL tournaments accept only that organization type;
     // OPEN accepts everyone and is never rated.
-    division: z.enum(["UNIVERSITY", "CORPORATE", "OPEN"]).default("UNIVERSITY"),
+    division: z
+      .enum(["UNIVERSITY", "CORPORATE", "SCHOOL", "OPEN"])
+      .default("UNIVERSITY"),
     status: z
       .enum([
         "UPCOMING",

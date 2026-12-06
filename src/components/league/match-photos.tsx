@@ -15,11 +15,14 @@ export function MatchPhotos({
   matchId,
   photos,
   canManage,
+  blocked = false,
   t,
 }: {
   matchId: string;
   photos: { id: string; imageUrl: string }[];
   canManage: boolean;
+  /** A school in this match has not allowed photos: hidden from viewers, no uploads. */
+  blocked?: boolean;
   t: Dictionary;
 }) {
   const router = useRouter();
@@ -28,6 +31,7 @@ export function MatchPhotos({
     null
   );
 
+  if (blocked && !canManage) return null;
   if (photos.length === 0 && !canManage) return null;
 
   async function upload(file: File) {
@@ -116,7 +120,9 @@ export function MatchPhotos({
         </ul>
       ) : null}
 
-      {canManage ? (
+      {canManage && blocked ? (
+        <p className="text-sm text-muted-foreground">{t.marra.matchPhotos.schoolBlocked}</p>
+      ) : canManage ? (
         limitReached ? (
           <p className="text-sm text-muted-foreground">{t.marra.matchPhotos.limitReached}</p>
         ) : (

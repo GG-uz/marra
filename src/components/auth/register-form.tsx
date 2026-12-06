@@ -26,7 +26,7 @@ const ORG_TYPE_OPTIONS: {
 }[] = [
   { value: "UNIVERSITY", badgeVariant: "success" },
   { value: "CORPORATE", badgeVariant: "success" },
-  { value: "SCHOOL", badgeVariant: "warning" },
+  { value: "SCHOOL", badgeVariant: "success" },
 ];
 
 export function RegisterForm({
@@ -159,7 +159,6 @@ export function RegisterForm({
           >
             {ORG_TYPE_OPTIONS.map((opt) => {
               const selected = form.organizationType === opt.value;
-              const isUnavailable = opt.value === "SCHOOL";
               const div = t.marra.divisions.byType[opt.value];
               const Icon =
                 opt.value === "UNIVERSITY"
@@ -170,16 +169,13 @@ export function RegisterForm({
               return (
                 <label
                   key={opt.value}
-                  aria-disabled={isUnavailable}
                   className={cn(
                     "flex flex-col gap-2 rounded-[var(--radius-md)] border p-3.5 transition-colors duration-[200ms]",
-                    isUnavailable
-                      ? "cursor-not-allowed opacity-60"
-                      : "cursor-pointer",
+                    "cursor-pointer",
                     selected
                       ? "border-primary bg-primary/10 text-foreground"
                       : "border-border bg-background text-muted-foreground",
-                    !isUnavailable && !selected
+                    !selected
                       ? "hover:border-border-strong hover:text-foreground"
                       : null
                   )}
@@ -189,10 +185,8 @@ export function RegisterForm({
                     name="organizationType"
                     value={opt.value}
                     required
-                    disabled={isUnavailable}
                     checked={selected}
                     onChange={() => {
-                      if (isUnavailable) return;
                       setForm((prev) => ({
                         ...prev,
                         organizationType: opt.value,

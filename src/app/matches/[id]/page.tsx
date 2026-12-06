@@ -66,7 +66,7 @@ export default async function MatchDetailPage({
   const data = await getCachedMatchDetail(id);
   if (!data) notFound();
 
-  const { match, events, photos, tournamentOrganizerId } = data;
+  const { match, events, photos, tournamentOrganizerId, photosBlocked } = data;
   const matchHasBeenPlayed = match.status === "LIVE" || match.status === "FINISHED";
   const canManagePhotos =
     matchHasBeenPlayed &&
@@ -324,6 +324,7 @@ export default async function MatchDetailPage({
         matchId={match.id}
         photos={photos}
         canManage={canManagePhotos}
+        blocked={photosBlocked}
         t={t}
       />
     </div>

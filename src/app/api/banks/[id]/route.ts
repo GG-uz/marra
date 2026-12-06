@@ -58,16 +58,23 @@ export async function PATCH(
     const updatedId = await withTenantTransaction(actor, async (tx) => {
       const currentRes = await tx.query<{
         id: string;
+        type: string;
         city: string;
         website_url: string | null;
         description_ru: string;
         description_uz: string;
+        match_photos_consent_at: string | null;
       }>(
-        "SELECT id, city, website_url, description_ru, description_uz FROM organizations WHERE id = $1 LIMIT 1",
+        `SELECT id, type, city, website_url, description_ru, description_uz,
+                match_photos_consent_at
+         FROM organizations WHERE id = $1 LIMIT 1`,
         [id]
       );
       const before = currentRes.rows[0];
       if (!before) throw new HttpError("Organization not found", 404);
+      if (input.allowMatchPhotos !== undefined && before.type !== "SCHOOL") {
+        throw new HttpError("Photo consent applies only to schools", 400);
+      }
 
       const updated = await tx.query<{ id: string }>(
         `UPDATE organizations
@@ -75,6 +82,14 @@ export async function PATCH(
              website_url = CASE WHEN $3::text IS NULL THEN website_url WHEN $3 = '' THEN NULL ELSE $3 END,
              description_ru = COALESCE($4, description_ru),
              description_uz = COALESCE($5, description_uz),
+             match_photos_consent_at = CASE
+               WHEN $6::boolean IS NULL THEN match_photos_consent_at
+               WHEN $6::boolean THEN COALESCE(match_photos_consent_at, NOW())
+               ELSE NULL END,
+             match_photos_consent_by = CASE
+               WHEN $6::boolean IS NULL THEN match_photos_consent_by
+               WHEN $6::boolean THEN COALESCE(match_photos_consent_by, $7::uuid)
+               ELSE NULL END,
              updated_at = NOW()
          WHERE id = $1
          RETURNING id`,
@@ -84,6 +99,8 @@ export async function PATCH(
           input.websiteUrl !== undefined ? input.websiteUrl : null,
           input.descriptionRu ?? null,
           input.descriptionUz ?? null,
+          input.allowMatchPhotos ?? null,
+          actor.id,
         ]
       );
       if (updated.rows.length === 0) {

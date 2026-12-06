@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
+import type { OrganizationType } from "@/types/domain";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CitySelect } from "@/components/ui/city-select";
 import { Field } from "@/components/ui/field";
@@ -27,6 +29,8 @@ export function BankProfilePanel({
     logo_url: string | null;
     description_ru: string;
     description_uz: string;
+    type?: OrganizationType;
+    match_photos_consent_at?: string | null;
   };
   locale: Locale;
   t: Dictionary;
@@ -40,6 +44,37 @@ export function BankProfilePanel({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const isSchool = bank.type === "SCHOOL";
+  const [photosAllowed, setPhotosAllowed] = useState(
+    Boolean(bank.match_photos_consent_at)
+  );
+  const [photosSaving, setPhotosSaving] = useState(false);
+
+  // Schools opt in to match photos (they hold the parents' consent).
+  async function handlePhotosToggle(next: boolean) {
+    setMessage(null);
+    setError(null);
+    setPhotosSaving(true);
+    try {
+      const res = await fetch(`/api/banks/${bank.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ allowMatchPhotos: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(localizeApiError(data, t, t.common.actionFailed));
+        return;
+      }
+      setPhotosAllowed(next);
+      setMessage(t.dashboard.schoolPhotosSaved);
+      router.refresh();
+    } catch {
+      setError(t.common.networkError);
+    } finally {
+      setPhotosSaving(false);
+    }
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -195,6 +230,40 @@ export function BankProfilePanel({
           {uploading ? t.common.loading : t.dashboard.uploadLogo}
         </Button>
       </form>
+
+      {isSchool ? (
+        <section
+          aria-labelledby="school-photos-title"
+          className="flex flex-col gap-4 rounded-[var(--radius-md)] border border-border bg-surface p-6 lg:col-span-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="school-photos-title"
+              className="font-display text-lg font-bold text-foreground"
+            >
+              {t.dashboard.schoolPhotosTitle}
+            </h2>
+            <Badge variant={photosAllowed ? "success" : "neutral"}>
+              {photosAllowed
+                ? t.dashboard.schoolPhotosOn
+                : t.dashboard.schoolPhotosOff}
+            </Badge>
+          </div>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {t.dashboard.schoolPhotosBody}
+          </p>
+          <label className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-sm)] border border-border bg-background/60 p-3.5 text-sm leading-snug text-muted-foreground transition-colors hover:border-border-strong">
+            <input
+              type="checkbox"
+              checked={photosAllowed}
+              disabled={photosSaving}
+              onChange={(e) => void handlePhotosToggle(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
+            />
+            <span>{t.dashboard.schoolPhotosAllow}</span>
+          </label>
+        </section>
+      ) : null}
     </div>
   );
 }

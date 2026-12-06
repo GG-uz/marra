@@ -553,7 +553,7 @@ export default async function HomePage() {
             [
               { key: "UNIVERSITY", badgeVariant: "success" },
               { key: "CORPORATE", badgeVariant: "success" },
-              { key: "SCHOOL", badgeVariant: "warning" },
+              { key: "SCHOOL", badgeVariant: "success" },
             ] as const
           ).map((meta, index) => {
             const div = t.marra.divisions.byType[meta.key];
@@ -606,34 +606,23 @@ export default async function HomePage() {
                   </div>
 
                   <div className="flex items-center justify-between border-t border-border pt-4">
-                    {meta.key === "SCHOOL" ? (
-                      <span
-                        className="inline-flex cursor-not-allowed items-center gap-1.5 text-sm font-semibold text-muted-foreground"
-                        aria-disabled="true"
-                      >
-                        <span>{div.ctaLabel}</span>
-                      </span>
-                    ) : (
-                      <Link
-                        href={`/register?type=${meta.key}`}
-                        className="tap-area hover-lift-text inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary"
-                      >
-                        <span>{div.ctaLabel}</span>
-                        <ArrowRight
-                          className="size-4 shrink-0 transition-transform duration-[230ms] group-hover:translate-x-1"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    )}
-                    {meta.key !== "SCHOOL" ? (
-                      <Link
-                        href={`/rankings?orgType=${meta.key}`}
-                        className="tap-area hover-lift-text inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                      >
-                        <Trophy className="size-3.5 text-primary" aria-hidden="true" />
-                        <span>{t.nav.rankings}</span>
-                      </Link>
-                    ) : null}
+                    <Link
+                      href={`/register?type=${meta.key}`}
+                      className="tap-area hover-lift-text inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary"
+                    >
+                      <span>{div.ctaLabel}</span>
+                      <ArrowRight
+                        className="size-4 shrink-0 transition-transform duration-[230ms] group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                    <Link
+                      href={`/rankings?orgType=${meta.key}`}
+                      className="tap-area hover-lift-text inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      <Trophy className="size-3.5 text-primary" aria-hidden="true" />
+                      <span>{t.nav.rankings}</span>
+                    </Link>
                   </div>
                 </div>
               </ScrollReveal>

@@ -300,7 +300,7 @@ export const uz: Dictionary = {
       "MARRA sport ligalari, akademik olimpiadalar va şaffof M-reytingni yagona raqamli platformada birlaştiradi. Universitetingizni faol ligaga ulang yoki korporativ çempionatni kalit taslim işga tuşiring.",
     stageNoticeTitle: "MARRA platformasining uçta divizioni",
     stageNoticeBody:
-      "Universitetlar ligasi 2026-mavsumga arizalar qabul qilmoqda; korporativ va bank çempionatlari ariza asosida kalit taslim işga tuşiriladi; maktablar divizioni — keyingi bosqiç.",
+      "Universitetlar ligasi 2026-mavsumga arizalar qabul qilmoqda; korporativ va bank çempionatlari ariza asosida kalit taslim işga tuşiriladi; maktablar öz divizioniga ariza orqali ulanadi.",
     ctaPrimary: "Taşkilot arizasini yuboriş",
     ctaSecondary: "Reytingni köriş",
     ctaBanksLink: "Barça taşkilotlar",
@@ -392,10 +392,10 @@ export const uz: Dictionary = {
         note: "Korporativ va banklararo ligalarni kalit taslim işga tuşiriş, alohida jamoaviy reytinglar va ariza böyiça ulaniş.",
       },
       {
-        open: false,
-        status: "Tez kunda",
+        open: true,
+        status: "Faol",
         title: "Maktablar",
-        note: "Maktablararo sport va intellektual ligalar MARRA ekotizimining keyingi bosqiçida işga tuşiriladi.",
+        note: "Maktablararo sport ligalari va olimpiadalar: alohida divizion va maktablar reytingi. Öquvçilar haqida — faqat F.I.Ş. va sinf, ota-onalar roziligi bilan.",
       },
     ],
     roadmapSupportNote:
@@ -590,10 +590,10 @@ export const uz: Dictionary = {
     registerLink: "Taşkilot arizasini yuboriş",
     registerTitle: "Taşkilotni tasdiqlaş uçun ariza",
     registerSubtitle:
-      "Universitet, kompaniya yoki bank vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
+      "Universitet, kompaniya, bank yoki maktab vakili ariza yuboradi. Kiriş huquqi MARRA superadministratori tekşiruvidan söng beriladi.",
     registerStageTitle: "MARRA ekotizimida taşkilotlarni röyxatdan ötkaziş",
     registerStageBody:
-      "Taşkilotingiz turini tanlang: universitetlar va korporatsiyalar 2026-mavsumga ulanadi, maktab divizioni esa keyinroq oçiladi — MARRA e'lonlarini kuzatib boring.",
+      "Taşkilotingiz turini tanlang: universitetlar, kompaniyalar va maktablar 2026-mavsumga ulanadi, har bir tur — öz divizioniga.",
     registerLearnMore: "MARRA divizionlari haqida batafsil",
     registerStepsHeading: "Ariza yuborilgandan söng nima böladi",
     registerSteps: [
@@ -697,6 +697,20 @@ export const uz: Dictionary = {
     positionLabel: "Pozitsiya",
     jerseyLabel: "Raqam (1–99)",
     birthYearLabel: "Tuğilgan yil",
+    schoolClassLabel: "Sinf",
+    schoolClassPlaceholder: "9A",
+    schoolPupilsNote:
+      "Öquvçilar haqida faqat F.I.Ş. va sinf saqlanadi — tuğilgan sana, hujjatlar va kontaktlarsiz.",
+    guardianConsentLabel:
+      "Tasdiqlayman: maktabda şu öquvçining ota-onasi (qonuniy vakillari) MARRA'da qatnaşiş hamda F.I.Ş. va sinfini e'lon qiliş uçun rozilik bergan.",
+    schoolPhotosTitle: "Öyin suratlari",
+    schoolPhotosBody:
+      "Odatda maktabingiz öyinlari suratlari e'lon qilinmaydi. Faqat maktabda öquvçilar ota-onalarining suratga oliş uçun roziligi bölsa yoqing. Istalgan payt öçiriş mumkin — suratlar darhol yaşiriladi.",
+    schoolPhotosAllow:
+      "Maktabimiz öyinlari suratlariga ruxsat beriş: maktabda ota-onalar roziligi bor",
+    schoolPhotosOn: "Suratlarga ruxsat berilgan",
+    schoolPhotosOff: "Suratlar taqiqlangan",
+    schoolPhotosSaved: "Suratlar sozlamasi saqlandi.",
   },
   organizer: {
     title: "Turnir taşkilotçisi kabineti",
@@ -896,6 +910,7 @@ export const uz: Dictionary = {
     divisionNames: {
       UNIVERSITY: "Universitetlar divizioni",
       CORPORATE: "Kompaniyalar va banklar divizioni",
+      SCHOOL: "Maktablar divizioni",
       OPEN: "Oçiq turnir",
     },
     sponsor: {
@@ -919,6 +934,8 @@ export const uz: Dictionary = {
       limitReached: "Allaqaçon 3 ta surat bor — yangisini qöşiş uçun bittasini öçiring.",
       alt: "Öyindan surat",
       uploaded: "Surat qöşildi",
+      schoolBlocked:
+        "Bu öyindagi maktab suratlarga ruxsat bermagan: yuklaş mumkin emas, qöşilgan suratlar esa tomoşabinlardan yaşirilgan.",
     },
     corporateKinds: {
       BANK: "Bank",
@@ -963,7 +980,7 @@ export const uz: Dictionary = {
     divisions: {
       heading: "MARRA ekotizimi divizionlari",
       subtitle:
-        "Universitetlar ligasi — birinçi, u arizalar uçun oçiq. Xuddi şu MARRA tizimi korporativ çempionatlar uçun ham tayyor, keyin esa — maktablar uçun.",
+        "Bitta MARRA tizimida uçta divizion: universitetlar, kompaniyalar va maktablar. Har birining öz turnirlari va öz reytingi bor.",
       ctaAll: "Taşkilotlar uçun batafsil",
       byType: {
         UNIVERSITY: {
@@ -993,17 +1010,17 @@ export const uz: Dictionary = {
           ctaLabel: "Ariza qoldiriş",
         },
         SCHOOL: {
-          status: "Tez kunda",
+          status: "Faol",
           title: "Maktablar",
           tagline: "Maktablararo sport va intellektual musobaqalar",
           description:
-            "MARRA platformasining keyingi rivojlaniş bosqiçi: sport va fan olimpiadalari böyiça rasmiy şahar va respublika maktab ligalari.",
+            "Sport va fan olimpiadalari böyiça maktab ligalari, maktablarning alohida reytingi bilan. Tarkiblarni maktabning özi yuritadi.",
           points: [
-            "Sport va olimpiadalar böyiça yagona maktablar reytingi",
-            "Reytingga ta'sir qilmaydigan saralaş bosqiçlari",
-            "Arizalar yaqin mavsumlarda oçilişi rejalaştirilgan",
+            "Umumiy reyting: 50% Sport + 50% Olimpiadalar",
+            "Öquvçilar haqida — faqat F.I.Ş. va sinf, ota-onalar roziligi bilan",
+            "Öyin suratlari — faqat maktabning özi ruxsat bersa",
           ],
-          ctaLabel: "Divizion haqida",
+          ctaLabel: "Maktabni ulaş",
         },
       },
     },
@@ -1014,9 +1031,9 @@ export const uz: Dictionary = {
         cta: "Ariza qoldiriş",
       },
       SCHOOL: {
-        title: "MARRA maktablar divizioni tez kunda oçiladi",
-        body: "Maktablararo sport va akademik musobaqalar MARRA ekotizimining keyingi bosqiçiga rejalaştirilgan.",
-        cta: "Divizionlar haqida batafsil",
+        title: "Maktablar reytingida hozirça ma'lumot yöq",
+        body: "Maktablar örinlari joriy mavsumning birinçi tasdiqlangan öyinlari va olimpiadalaridan söng paydo böladi.",
+        cta: "Maktabni ulaş",
       },
       UNIVERSITY: {
         title: "Tanlangan kesimda reyting ma'lumotlari hali yöq",
@@ -1032,7 +1049,7 @@ export const uz: Dictionary = {
     rankings: {
       title: "MARRA reytingi",
       subtitle:
-        "Rasmiy mavsumiy M-reyting: universitetlarda 50% Sport (Elo) + 50% Akademiya (olimpiadalar), kompaniyalar va banklarda — 100% Sport (Elo).",
+        "Rasmiy mavsumiy M-reyting: universitetlar va maktablarda 50% Sport (Elo) + 50% Akademiya (olimpiadalar), kompaniyalar va banklarda — 100% Sport (Elo).",
       modes: {
         overall: "Umumiy",
         sports: "Sport",

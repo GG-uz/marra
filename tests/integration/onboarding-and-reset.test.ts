@@ -327,7 +327,7 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
     };
     expect(corpJson.organizationType).toBe("CORPORATE");
 
-    // SCHOOL division is "coming soon": a direct API submission must be rejected server-side
+    // SCHOOL division is open: a school application is accepted like the others
     const schoolReq = new Request("http://localhost:3000/api/bank-applications", {
       method: "POST",
       headers: {
@@ -349,11 +349,11 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
       }),
     });
     const schoolRes = await submitOrgApplicationRoute(schoolReq);
-    expect(schoolRes.status).toBe(400);
+    expect(schoolRes.status).toBe(201);
     const schoolRows = await query<{ id: string }>(
       "SELECT id FROM organization_applications WHERE organization_type = 'SCHOOL'"
     );
-    expect(schoolRows.rows).toHaveLength(0);
+    expect(schoolRows.rows).toHaveLength(1);
 
     // Verify SUPER_ADMIN overview sees the requested organization_type value
     const adminOverview = await getAdminOverviewData(superAdminActor);
