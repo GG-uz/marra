@@ -670,6 +670,8 @@ export default async function HomePage() {
                     posts: t.home.socialPosts,
                     openLabel: t.home.socialOpen,
                     channel: t.home.socialChannel,
+                    home: t.home.socialHome,
+                    videos: t.home.socialVideos,
                   }}
                 />
               </div>

@@ -175,6 +175,8 @@ export const uz: Dictionary = {
     socialPosts: "Naşrlar",
     socialOpen: "Oçiş",
     socialChannel: "kanal",
+    socialHome: "Boş sahifa",
+    socialVideos: "Videolar",
     heroEyebrow: "MARRA 2026-mavsumi",
     heroTitle: "Özbekiston universitetlari va kompaniyalari ligasi",
     heroLead:

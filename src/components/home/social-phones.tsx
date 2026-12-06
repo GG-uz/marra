@@ -97,6 +97,8 @@ interface ScreenCopy {
   follow: string;
   posts: string;
   channel: string;
+  home: string;
+  videos: string;
 }
 
 const ACCENT: Record<SocialNetwork, string> = {
@@ -116,6 +118,9 @@ function ProfileScreen({
 }) {
   if (account.network === "telegram") {
     return <TelegramScreen account={account} copy={copy} />;
+  }
+  if (account.network === "youtube") {
+    return <YouTubeScreen account={account} copy={copy} />;
   }
   const accent = ACCENT[account.network];
   return (
@@ -142,7 +147,7 @@ function ProfileScreen({
         className="marra-screen-follow"
         style={{
           background: accent,
-          color: account.network === "youtube" ? "#0F0F0F" : "#FFFFFF",
+          color: "#FFFFFF",
         }}
       >
         {copy.follow}
@@ -203,6 +208,58 @@ function TelegramScreen({
         </span>
       </span>
       <span className="marra-tg-join">{copy.follow}</span>
+    </span>
+  );
+}
+
+/** A drawn YouTube channel page: banner, avatar, subscribe, video list. */
+function YouTubeScreen({
+  account,
+  copy,
+}: {
+  account: SocialAccount;
+  copy: ScreenCopy;
+}) {
+  return (
+    <span className="marra-screen marra-screen--yt">
+      <span className="marra-screen-status">
+        <span>9:41</span>
+        <StatusIcons />
+      </span>
+      <span className="marra-screen-bar">
+        <span className="marra-screen-back" />
+        <span className="marra-screen-handle">{copy.name}</span>
+        <span className="marra-screen-dots" />
+      </span>
+      <span className="marra-yt-banner" />
+      <span className="marra-yt-head">
+        <span className="marra-yt-avatar">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/marra-app-icon-512.png" alt="" width={56} height={56} />
+        </span>
+        <span className="marra-yt-title">
+          <span className="marra-yt-name">{copy.name}</span>
+          <span className="marra-yt-handle">@{account.handle}</span>
+        </span>
+      </span>
+      <span className="marra-yt-bio">{copy.bio}</span>
+      <span className="marra-yt-subscribe">{copy.follow}</span>
+      <span className="marra-yt-tabs">
+        <span>{copy.home}</span>
+        <span className="is-active">{copy.videos}</span>
+        <span>Shorts</span>
+      </span>
+      <span className="marra-yt-list">
+        {[0, 1].map((i) => (
+          <span key={i} className="marra-yt-video">
+            <span className={`marra-yt-thumb marra-tile--${i === 0 ? 0 : 2}`}>
+              <span className="marra-yt-play" />
+            </span>
+            <span className="marra-tg-line" style={{ width: i === 0 ? "88%" : "72%" }} />
+            <span className="marra-yt-meta" style={{ width: i === 0 ? "46%" : "38%" }} />
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

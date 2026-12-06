@@ -23,6 +23,11 @@ export const SOCIAL_ACCOUNTS: readonly SocialAccount[] = [
     handle: "marraapp",
     url: "https://t.me/marraapp",
   },
+  {
+    network: "youtube",
+    handle: "marra_uz",
+    url: "https://www.youtube.com/channel/UCNgN6Gwd3hwfwOOgMvjTBkA",
+  },
 ];
 
 export const SOCIAL_LABELS: Record<SocialNetwork, string> = {

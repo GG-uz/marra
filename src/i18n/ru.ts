@@ -174,6 +174,8 @@ export const ru = {
     socialPosts: "Публикации",
     socialOpen: "Открыть",
     socialChannel: "канал",
+    socialHome: "Главная",
+    socialVideos: "Видео",
     heroEyebrow: "Сезон MARRA 2026",
     heroTitle: "Лига вузов и компаний Узбекистана",
     heroLead:
