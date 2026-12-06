@@ -47,7 +47,8 @@ export function RegisterForm({
     city: "Tashkent",
     websiteUrl: "",
     description: "",
-    applicantName: "",
+    firstName: "",
+    lastName: "",
     applicantTitle: "",
     applicantEmail: "",
     applicantPhone: "",
@@ -76,6 +77,8 @@ export function RegisterForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          // The server keeps one full-name field: "First Last".
+          applicantName: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
           acceptedLegal: acceptedLegal,
           corporateKind:
             form.organizationType === "CORPORATE" ? form.corporateKind : null,
@@ -266,6 +269,7 @@ export function RegisterForm({
             <Input
               id="reg-bank-name"
               required
+              placeholder={t.auth.examples.orgName[form.organizationType]}
               value={form.bankName}
               onChange={(e) => updateField("bankName", e.target.value)}
             />
@@ -274,6 +278,7 @@ export function RegisterForm({
             <Input
               id="reg-short-name"
               required
+              placeholder={t.auth.examples.shortName[form.organizationType]}
               value={form.shortName}
               onChange={(e) => updateField("shortName", e.target.value)}
             />
@@ -291,6 +296,7 @@ export function RegisterForm({
           <Field label={t.auth.licenseNumber} htmlFor="reg-license">
             <Input
               id="reg-license"
+              placeholder={t.auth.examples.licenseNumber}
               value={form.licenseNumber}
               onChange={(e) => updateField("licenseNumber", e.target.value)}
             />
@@ -301,7 +307,7 @@ export function RegisterForm({
           <Input
             id="reg-website"
             type="url"
-            placeholder="https://"
+            placeholder={t.auth.examples.website}
             value={form.websiteUrl}
             onChange={(e) => updateField("websiteUrl", e.target.value)}
           />
@@ -310,6 +316,7 @@ export function RegisterForm({
         <Field label={t.auth.description} htmlFor="reg-description">
           <Textarea
             id="reg-description"
+            placeholder={t.auth.examples.description}
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
           />
@@ -322,18 +329,39 @@ export function RegisterForm({
         </legend>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label={t.auth.applicantName} htmlFor="reg-rep-name" required>
+          <Field label={t.auth.firstName} htmlFor="reg-rep-first-name" required>
             <Input
-              id="reg-rep-name"
+              id="reg-rep-first-name"
               required
-              value={form.applicantName}
-              onChange={(e) => updateField("applicantName", e.target.value)}
+              autoComplete="given-name"
+              maxLength={60}
+              placeholder={t.auth.examples.firstName}
+              value={form.firstName}
+              onChange={(e) => updateField("firstName", e.target.value)}
             />
           </Field>
-          <Field label={t.auth.applicantTitle} htmlFor="reg-rep-title" required>
+          <Field label={t.auth.lastName} htmlFor="reg-rep-last-name" required>
+            <Input
+              id="reg-rep-last-name"
+              required
+              autoComplete="family-name"
+              maxLength={60}
+              placeholder={t.auth.examples.lastName}
+              value={form.lastName}
+              onChange={(e) => updateField("lastName", e.target.value)}
+            />
+          </Field>
+          <Field
+            label={t.auth.applicantTitle}
+            htmlFor="reg-rep-title"
+            required
+            className="sm:col-span-2"
+          >
             <Input
               id="reg-rep-title"
               required
+              autoComplete="organization-title"
+              placeholder={t.auth.examples.title}
               value={form.applicantTitle}
               onChange={(e) => updateField("applicantTitle", e.target.value)}
             />
@@ -343,6 +371,8 @@ export function RegisterForm({
               id="reg-rep-email"
               type="email"
               required
+              autoComplete="email"
+              placeholder={t.auth.examples.email}
               value={form.applicantEmail}
               onChange={(e) => updateField("applicantEmail", e.target.value)}
             />
@@ -352,6 +382,8 @@ export function RegisterForm({
               id="reg-rep-phone"
               type="tel"
               required
+              autoComplete="tel"
+              placeholder={t.auth.examples.phone}
               value={form.applicantPhone}
               onChange={(e) => updateField("applicantPhone", e.target.value)}
             />
