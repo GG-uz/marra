@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Условия использования платформы MARRA, правила честной игры и ограничения ответственности.",
 };
 
-const UPDATED_AT = "29.11.2026";
+const UPDATED_AT = "06.12.2026";
 const CONTACT_EMAIL = "mustafohabibullaev02@gmail.com";
 
 export default async function TermsPage() {
@@ -106,12 +106,32 @@ export default async function TermsPage() {
 
               <section className="flex flex-col gap-2">
                 <h2 className="font-display text-lg font-bold text-foreground">
-                  5. Yuklangan logotiplar va kontent
+                  5. Yuklangan logotiplar, suratlar va kontent
                 </h2>
                 <p>
                   Tashkilot logotipi va tavsifini yuklagan foydalanuvchi ulardan foydalanish huquqiga ega
                   ekanligini tasdiqlaydi hamda MARRA platformasiga ushbu materiallarni reyting, turnir
                   sahifalari va rasmiy materiallarda ko‘rsatish uchun bepul, nomutlaq huquq beradi.
+                  O‘yin suratlarini yuklagan foydalanuvchi suratdagi shaxslar (voyaga yetmaganlar uchun —
+                  ularning ota-onalari) roziligi borligini tasdiqlaydi.
+                </p>
+                <p>
+                  «Axborotlashtirish to‘g‘risida»gi Qonunning 12¹-moddasiga muvofiq platformada quyidagilarni
+                  joylashtirish taqiqlanadi: zo‘ravonlik, ekstremizm va konstitutsiyaviy tuzumni o‘zgartirishga
+                  chaqiriqlar; milliy, irqiy, diniy adovatni qo‘zg‘atish; haqorat va tuhmat; yolg‘on axborot;
+                  davlat ramzlariga hurmatsizlik; bolalar sog‘lig‘iga zarar yetkazuvchi materiallar; boshqa
+                  shaxslarning huquqlarini, shu jumladan mualliflik huquqini buzuvchi kontent.
+                </p>
+                <p>
+                  Bunday kontent haqida shikoyatni{" "}
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}`}
+                    className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                  >
+                    {CONTACT_EMAIL}
+                  </a>{" "}
+                  manziliga yuboring. MARRA taqiqlangan kontentni aniqlagan yoki shikoyat olgan zahoti
+                  uni o‘chiradi yoki yashiradi va qoidabuzar hisobini bloklashi mumkin.
                 </p>
               </section>
 
@@ -200,12 +220,32 @@ export default async function TermsPage() {
 
               <section className="flex flex-col gap-2">
                 <h2 className="font-display text-lg font-bold text-foreground">
-                  5. Логотипы и загружаемый контент
+                  5. Логотипы, фото и загружаемый контент
                 </h2>
                 <p>
                   Загружая логотипы, названия и описания, представитель организации гарантирует наличие
                   прав на их использование и предоставляет MARRA неисключительное безвозмездное право
                   отображать их в рейтингах, карточках организаций и информационных материалах платформы.
+                  Загружая фото с матчей, пользователь подтверждает согласие изображённых на них людей
+                  (за несовершеннолетних — их родителей).
+                </p>
+                <p>
+                  В соответствии со статьёй 12¹ Закона «Об информатизации» на платформе запрещено размещать:
+                  призывы к насилию, экстремизму и насильственному изменению конституционного строя;
+                  разжигание национальной, расовой и религиозной вражды; оскорбления и клевету; заведомо
+                  ложную информацию; проявление неуважения к государственным символам; материалы, вредные
+                  для здоровья детей; контент, нарушающий права других лиц, в том числе авторские.
+                </p>
+                <p>
+                  Жалобу на такой контент можно направить на{" "}
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}`}
+                    className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                  >
+                    {CONTACT_EMAIL}
+                  </a>
+                  . MARRA удаляет или скрывает запрещённый контент сразу после его обнаружения или получения
+                  жалобы и может заблокировать учётную запись нарушителя.
                 </p>
               </section>
 

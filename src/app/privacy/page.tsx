@@ -119,6 +119,13 @@ export default async function PrivacyPage() {
                   hamda tizim xatlarini yuborish xizmati (Resend). Ma’lumotlar shifrlangan kanallar (HTTPS/TLS)
                   orqali uzatiladi va ruxsatsiz kirishdan himoyalanadi.
                 </p>
+                <p>
+                  Ma’lumotlar faqat shaxsga doir ma’lumotlar subyektlari huquqlarining adekvat himoyasini
+                  ta’minlaydigan davlatlarga (Yevropa Ittifoqi, GDPR) uzatiladi, bu O‘RQ-547-son Qonunning
+                  15-moddasiga muvofiq. Ro‘yxatdan o‘tishda ma’lumotlarni qayta ishlashga rozilik berib,
+                  foydalanuvchi ularning shu tarzda saqlanishiga ham rozilik bildiradi. Biometrik va genetik
+                  ma’lumotlar yig‘ilmaydi, shuning uchun ularni O‘zbekistonda saqlash talabi platformaga taalluqli emas.
+                </p>
               </section>
 
               <section className="flex flex-col gap-2">
@@ -155,7 +162,10 @@ export default async function PrivacyPage() {
                   >
                     {CONTACT_EMAIL}
                   </a>{" "}
-                  manziliga murojaat yuboring — so‘rov 10 ish kuni ichida ko‘rib chiqiladi. O‘yinlar va
+                  manziliga murojaat yuboring. Ma’lumotlarni o‘zgartirish va to‘ldirish murojaat kelib tushgan
+                  paytdan boshlab uch kundan kechiktirmay amalga oshiriladi, noto‘g‘ri ma’lumotlar esa darhol
+                  tuzatiladi (O‘RQ-547-son Qonunning 11-moddasi). Boshqa so‘rovlar 10 kun ichida ko‘rib
+                  chiqiladi. O‘yinlar va
                   M-reyting yaxlitligini saqlash maqsadida yakunlangan uchrashuvlarning shaxssizlashtirilgan
                   hisoblari arxivda qolishi mumkin.
                 </p>
@@ -246,6 +256,13 @@ export default async function PrivacyPage() {
                   почтовый шлюз для транзакционных писем (Resend). Все данные передаются по защищённому
                   протоколу HTTPS/TLS с разграничением прав доступа.
                 </p>
+                <p>
+                  Данные передаются только в государства, обеспечивающие адекватную защиту прав субъектов
+                  персональных данных (Европейский союз, GDPR), в соответствии со статьёй 15 Закона
+                  № ЗРУ-547. Давая согласие на обработку данных при регистрации, пользователь соглашается и
+                  на такое хранение. Биометрические и генетические данные платформа не собирает, поэтому
+                  требование об их хранении на территории Узбекистана к ней не относится.
+                </p>
               </section>
 
               <section className="flex flex-col gap-2">
@@ -282,7 +299,9 @@ export default async function PrivacyPage() {
                   >
                     {CONTACT_EMAIL}
                   </a>
-                  . Запрос рассматривается в срок до 10 рабочих дней. Обезличенные результаты
+                  . Изменение и дополнение данных выполняется не позднее трёх дней с момента обращения,
+                  недостоверные данные исправляются незамедлительно (статья 11 Закона № ЗРУ-547). Остальные
+                  запросы рассматриваются в течение 10 дней. Обезличенные результаты
                   состоявшихся матчей и история M-рейтинга организаций могут сохраняться для
                   целостности спортивной статистики.
                 </p>

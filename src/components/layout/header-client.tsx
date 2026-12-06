@@ -257,7 +257,7 @@ export function HeaderClient({
           >
             <MarraLogo
               variant="full"
-              theme={theme}
+              theme="auto"
               size="header"
               alt={t.brand.name}
               priority

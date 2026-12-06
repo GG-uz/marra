@@ -114,7 +114,7 @@ export default async function RootLayout({
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <SiteFooter locale={locale} t={t} theme={theme} />
+        <SiteFooter locale={locale} t={t} />
         <ConfirmPulse />
       </body>
     </html>

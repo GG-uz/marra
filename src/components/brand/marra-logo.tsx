@@ -1,7 +1,8 @@
 import { cn } from "@/lib/utils";
 
 export type MarraLogoVariant = "full" | "symbol";
-export type MarraLogoTheme = "dark" | "light";
+/** "auto" renders both artworks; CSS shows the one for the current `data-theme`. */
+export type MarraLogoTheme = "dark" | "light" | "auto";
 export type MarraLogoSize = "header" | "sm" | "md" | "lg";
 
 const ASSET_MAP = {
@@ -62,6 +63,36 @@ export function MarraLogo({
   theme?: MarraLogoTheme;
   size?: MarraLogoSize;
   alt?: string;
+  priority?: boolean;
+  className?: string;
+}) {
+  // Both artworks are in the page, so the theme toggle swaps the logo in the
+  // same frame as the colour tokens instead of waiting for a server refresh.
+  if (theme === "auto") {
+    return (
+      <>
+        <LogoImage variant={variant} theme="dark" size={size} alt={alt} priority={priority} className={cn("marra-logo-dark", className)} />
+        <LogoImage variant={variant} theme="light" size={size} alt={alt} className={cn("marra-logo-light", className)} />
+      </>
+    );
+  }
+  return (
+    <LogoImage variant={variant} theme={theme} size={size} alt={alt} priority={priority} className={className} />
+  );
+}
+
+function LogoImage({
+  variant,
+  theme,
+  size,
+  alt,
+  priority = false,
+  className,
+}: {
+  variant: MarraLogoVariant;
+  theme: "dark" | "light";
+  size: MarraLogoSize;
+  alt: string;
   priority?: boolean;
   className?: string;
 }) {

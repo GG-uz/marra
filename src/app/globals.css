@@ -1532,3 +1532,9 @@ textarea:focus-visible,
     transition: none;
   }
 }
+
+/* Theme-following logo: both artworks are rendered, the inactive one is hidden. */
+:root:not([data-theme="light"]) .marra-logo-light,
+:root[data-theme="light"] .marra-logo-dark {
+  display: none;
+}
