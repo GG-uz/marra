@@ -14,8 +14,6 @@ import {
   X,
   LogOut,
   LogIn,
-  Shield,
-  Trophy,
   Building2,
   Users,
   ClipboardList,
@@ -140,6 +138,15 @@ export function HeaderClient({
           isActive: pathname === "/for-organizations",
         }
   );
+  // The super admin also runs tournaments: the organizer console sits in the
+  // bar next to the admin panel instead of the account menu.
+  if (user?.role === "SUPER_ADMIN") {
+    primaryNavLinks.push({
+      href: "/organizer",
+      label: t.nav.organizer,
+      isActive: pathname === "/organizer" || pathname.startsWith("/organizer/"),
+    });
+  }
 
   const roleLinks: { href: string; label: string; icon: "org" | "organizer" | "admin" }[] = [];
   if (user?.role === "ORG_MANAGER") {
@@ -182,20 +189,7 @@ export function HeaderClient({
         }
       );
     }
-    if (user.role === "ORGANIZER" || user.role === "SUPER_ADMIN") {
-      accountMenuItems.push({
-        label: t.nav.organizer,
-        href: "/organizer",
-        icon: <Trophy className="size-4 shrink-0 text-primary" aria-hidden="true" />,
-      });
-    }
-    if (user.role === "SUPER_ADMIN") {
-      accountMenuItems.push({
-        label: t.nav.admin,
-        href: "/admin",
-        icon: <Shield className="size-4 shrink-0 text-primary" aria-hidden="true" />,
-      });
-    }
+    // Organizer console and admin panel are already in the bar.
     accountMenuItems.push({
       label: t.nav.logout,
       onClick: handleLogout,

@@ -845,6 +845,10 @@ export const uz: Dictionary = {
   },
   admin: {
     title: "Superadministrator paneli",
+    divisionFilter: "Qaysi bölimni körämiz",
+    divisionAll: "Barçasi",
+    divisionHint:
+      "Divizionni tanlang — arizalar, taşkilotlar, turnirlar va foydalanuvçilar faqat unga tegişlisi körinadi. Oçiq turnirlar hamma joyda körinadi.",
     tournamentsSection: "Turnirlarni boşqariş",
     organizerCol: "Taşkilotçi",
     entriesMatchesCol: "Arizalar / Öyinlar",

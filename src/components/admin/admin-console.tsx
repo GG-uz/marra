@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, ClipboardList, Trophy, Users } from "lucide-react";
@@ -28,7 +28,15 @@ import {
   DataTh,
 } from "@/components/ui/table";
 import { localizeApiError } from "@/lib/api-error";
+import { cn } from "@/lib/utils";
 import { announceSaved } from "@/lib/ui/confirm";
+import {
+  ADMIN_DIVISIONS,
+  ADMIN_TABS,
+  PANEL_IDS,
+  type AdminDivision,
+  type AdminTab,
+} from "@/lib/admin/tabs";
 
 type AdminTournamentAction = {
   type: "DELETE_DRAFT" | "CANCEL" | "ARCHIVE" | "RESTORE";
@@ -45,10 +53,12 @@ const ROLE_FILTER_OPTIONS: RoleCode[] = [
 ];
 
 export function AdminConsole({
-  applications,
-  banks,
-  tournaments,
-  users,
+  initialTab = "applications",
+  initialDivision = "ALL",
+  applications: allApplications,
+  banks: allBanks,
+  tournaments: allTournaments,
+  users: allUsers,
   invitations,
   seasons,
   venues,
@@ -57,6 +67,8 @@ export function AdminConsole({
   locale,
   t,
 }: {
+  initialTab?: AdminTab;
+  initialDivision?: AdminDivision;
   applications: {
     id: string;
     organization_type: OrganizationType;
@@ -119,6 +131,63 @@ export function AdminConsole({
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<AdminTab>(initialTab);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  // On a narrow screen the strip scrolls sideways: keep the chosen tab in view
+  // without scrolling the page itself.
+  useEffect(() => {
+    const list = tabListRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !current) return;
+    const left = current.offsetLeft - list.offsetLeft;
+    if (left < list.scrollLeft || left + current.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollLeft = left - 8;
+    }
+  }, [tab]);
+
+  // Switch sections without a server round trip; the URL keeps the choice so
+  // a refresh or a shared link opens the same view.
+  function setUrlParam(key: string, value: string | null) {
+    const url = new URL(window.location.href);
+    if (value === null) url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+    window.history.replaceState(window.history.state, "", url);
+  }
+  function selectTab(next: AdminTab) {
+    setTab(next);
+    setUrlParam("tab", next === "applications" ? null : next);
+  }
+
+  // Division filter: each division (universities, companies, schools) is
+  // looked after on its own, so the lists show only that division.
+  const [division, setDivision] = useState<AdminDivision>(initialDivision);
+  function selectDivision(next: AdminDivision) {
+    setDivision(next);
+    setUrlParam("div", next === "ALL" ? null : next);
+  }
+  const bankTypeById = useMemo(
+    () => new Map(allBanks.map((b) => [b.id, b.type])),
+    [allBanks]
+  );
+  const inDivision = (type: string | null | undefined) =>
+    division === "ALL" || type === division;
+  const applications = allApplications.filter((a) => inDivision(a.organization_type));
+  const banks = allBanks.filter((b) => inDivision(b.type));
+  // Open tournaments involve every division, so they stay in every view.
+  const tournaments = allTournaments.filter(
+    (trn) => trn.division === "OPEN" || inDivision(trn.division)
+  );
+  // Staff without an organization (admins, organizers) belong to no division.
+  const users = allUsers.filter((u) =>
+    inDivision(u.bank_id ? bankTypeById.get(u.bank_id) : null)
+  );
+  const divisionStats = ADMIN_DIVISIONS.map((id) => ({
+    id,
+    orgs: allBanks.filter((b) => id === "ALL" || b.type === id).length,
+    pending: allApplications.filter(
+      (a) => a.status === "PENDING" && (id === "ALL" || a.organization_type === id)
+    ).length,
+  }));
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -198,7 +267,8 @@ export function AdminConsole({
     fullName: string;
   } | null>(null);
 
-  const verifiedBanks = banks.filter((b) => b.status === "VERIFIED");
+  // Pickers (invitations, user organization) offer every organization.
+  const verifiedBanks = allBanks.filter((b) => b.status === "VERIFIED");
 
   const filteredUsers = useMemo(() => {
     const query = userSearch.trim().toLowerCase();
@@ -310,13 +380,72 @@ export function AdminConsole({
         />
       ) : null}
 
+      {/* Division switch: one division at a time, or all of them */}
+      <div className="flex flex-col gap-2.5">
+        <p className="text-sm text-muted-foreground">{t.admin.divisionHint}</p>
+        <div
+          role="group"
+          aria-label={t.admin.divisionFilter}
+          data-testid="admin-division-filter"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          {divisionStats.map((item) => {
+            const selected = division === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => selectDivision(item.id)}
+                className={cn(
+                  "flex min-h-12 flex-col items-start justify-between gap-1.5 rounded-[var(--radius-md)] border px-4 py-2.5 text-left text-sm font-semibold transition-colors duration-[230ms] sm:flex-row sm:items-center sm:gap-2",
+                  selected
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-surface text-foreground hover:border-border-strong"
+                )}
+              >
+                <span className="min-w-0 leading-tight">
+                  {item.id === "ALL"
+                    ? t.admin.divisionAll
+                    : t.marra.orgTypesPlural[item.id]}
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  {item.pending > 0 ? (
+                    <span
+                      className={cn(
+                        "tabular-nums-mono rounded-full px-1.5 text-[11px] leading-5",
+                        selected ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"
+                      )}
+                    >
+                      +{item.pending}
+                    </span>
+                  ) : null}
+                  <span
+                    className={cn(
+                      "tabular-nums-mono text-xs",
+                      selected ? "text-primary-foreground/80" : "text-subtle-foreground"
+                    )}
+                  >
+                    {item.orgs}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Admin KPI Overview Strip */}
       <div
         data-testid="admin-kpi-strip"
         className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4"
       >
         <a
-          href="#admin-applications"
+          href="?tab=applications"
+          onClick={(e) => {
+            e.preventDefault();
+            selectTab("applications");
+          }}
           className={`bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border bg-surface p-4 sm:p-5 ${
             pendingApplicationsCount > 0
               ? "border-primary/50 border-l-[3px] border-l-primary"
@@ -341,7 +470,11 @@ export function AdminConsole({
         </a>
 
         <a
-          href="#admin-banks"
+          href="?tab=organizations"
+          onClick={(e) => {
+            e.preventDefault();
+            selectTab("organizations");
+          }}
           className="bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
         >
           <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
@@ -353,7 +486,7 @@ export function AdminConsole({
           </span>
           <div className="flex items-baseline gap-2">
             <p className="tabular-nums-mono font-display text-2xl font-extrabold text-foreground sm:text-3xl">
-              {verifiedBanks.length}
+              {banks.filter((b) => b.status === "VERIFIED").length}
             </p>
             <span className="tabular-nums-mono text-xs text-subtle-foreground">
               / {banks.length}
@@ -362,7 +495,11 @@ export function AdminConsole({
         </a>
 
         <a
-          href="#admin-tournaments"
+          href="?tab=tournaments"
+          onClick={(e) => {
+            e.preventDefault();
+            selectTab("tournaments");
+          }}
           className="bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
         >
           <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
@@ -378,7 +515,11 @@ export function AdminConsole({
         </a>
 
         <a
-          href="#admin-users"
+          href="?tab=users"
+          onClick={(e) => {
+            e.preventDefault();
+            selectTab("users");
+          }}
           className="bsl-card-interactive hover-lift-card flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-5"
         >
           <span className="inline-flex items-center gap-2 text-xs font-medium leading-snug text-subtle-foreground sm:text-sm">
@@ -399,43 +540,79 @@ export function AdminConsole({
         </a>
       </div>
 
-      {/* Admin Quick-Jump Navigation */}
-      <nav
+      {/* Section tabs: only the chosen section is on screen */}
+      <div
+        ref={tabListRef}
+        role="tablist"
         aria-label={t.admin.title}
-        data-testid="admin-quick-jump"
-        className="flex flex-wrap items-center gap-2 border-b border-border pb-4"
+        data-testid="admin-tabs"
+        className="-mx-1 flex gap-1.5 overflow-x-auto border-b border-border px-1 pb-3 [scrollbar-width:none]"
       >
-        {[
-          {
-            href: "#admin-applications",
-            label: `${t.admin.applicationsSection} (${applications.length})`,
-          },
-          { href: "#admin-banks", label: `${t.nav.banks} (${banks.length})` },
-          {
-            href: "#admin-tournaments",
-            label: `${t.admin.tournamentsSection} (${tournaments.length})`,
-          },
-          { href: "#admin-users", label: `${t.admin.usersSection} (${users.length})` },
-          {
-            href: "#admin-invitations",
-            label: `${t.admin.invitationsSection} (${invitations.length})`,
-          },
-          { href: "#admin-seasons-venues", label: `${t.admin.seasonsSection}` },
-          { href: "#admin-audit", label: t.admin.auditSection },
-        ].map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            className="bsl-pill-interactive rounded-[var(--radius-sm)] border border-border bg-surface px-3 py-1.5 text-xs font-medium text-muted-foreground sm:text-sm"
-          >
-            {item.label}
-          </a>
-        ))}
-      </nav>
+        {(
+          [
+            {
+              id: "applications",
+              label: t.admin.applicationsSection,
+              count: pendingApplicationsCount,
+              alert: pendingApplicationsCount > 0,
+            },
+            { id: "organizations", label: t.nav.banks, count: banks.length },
+            { id: "tournaments", label: t.admin.tournamentsSection, count: tournaments.length },
+            { id: "users", label: t.admin.usersSection, count: users.length },
+            { id: "invitations", label: t.admin.invitationsSection, count: invitations.length },
+            { id: "seasons", label: t.admin.seasonsSection },
+            { id: "audit", label: t.admin.auditSection },
+          ] as { id: AdminTab; label: string; count?: number; alert?: boolean }[]
+        ).map((item) => {
+          const selected = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`admin-tab-${item.id}`}
+              aria-selected={selected}
+              aria-controls={PANEL_IDS[item.id]}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => selectTab(item.id)}
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                e.preventDefault();
+                const i = ADMIN_TABS.indexOf(item.id);
+                const next =
+                  ADMIN_TABS[(i + (e.key === "ArrowRight" ? 1 : -1) + ADMIN_TABS.length) % ADMIN_TABS.length]!;
+                selectTab(next);
+                document.getElementById(`admin-tab-${next}`)?.focus();
+              }}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[var(--radius-sm)] border px-3.5 text-sm font-semibold transition-[background-color,border-color,color] duration-[230ms] sm:min-h-10 ${
+                selected
+                  ? "border-primary/60 bg-primary/12 text-foreground"
+                  : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
+              }`}
+            >
+              <span className="whitespace-nowrap">{item.label}</span>
+              {item.count !== undefined ? (
+                <span
+                  className={`tabular-nums-mono rounded-full px-1.5 py-px text-xs ${
+                    item.alert
+                      ? "bg-primary text-white"
+                      : "bg-foreground/[0.08] text-subtle-foreground"
+                  }`}
+                >
+                  {item.count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Bank Verification Queue */}
       <section
         id="admin-applications"
+        role="tabpanel"
+        aria-labelledby="admin-tab-applications"
+        hidden={tab !== "applications"}
         className="flex scroll-mt-24 flex-col gap-4"
       >
         <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
@@ -571,6 +748,9 @@ export function AdminConsole({
       {/* Direct Bank Creation & Bank Registry Management */}
       <section
         id="admin-banks"
+        role="tabpanel"
+        aria-labelledby="admin-tab-organizations"
+        hidden={tab !== "organizations"}
         className="grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-12"
       >
         <form
@@ -780,6 +960,9 @@ export function AdminConsole({
       {/* Super Admin Tournament Management */}
       <section
         id="admin-tournaments"
+        role="tabpanel"
+        aria-labelledby="admin-tab-tournaments"
+        hidden={tab !== "tournaments"}
         className="flex scroll-mt-24 flex-col gap-4"
       >
         <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
@@ -922,7 +1105,10 @@ export function AdminConsole({
       </section>
 
       {/* Users & Roles Management */}
-      <section id="admin-users" className="flex scroll-mt-24 flex-col gap-4">
+      <section id="admin-users"
+        role="tabpanel"
+        aria-labelledby="admin-tab-users"
+        hidden={tab !== "users"} className="flex scroll-mt-24 flex-col gap-4">
         <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
           {t.admin.usersSection} ({users.length})
         </h2>
@@ -1198,6 +1384,9 @@ export function AdminConsole({
       {/* Invitations Management */}
       <section
         id="admin-invitations"
+        role="tabpanel"
+        aria-labelledby="admin-tab-invitations"
+        hidden={tab !== "invitations"}
         className="grid scroll-mt-24 grid-cols-1 gap-8 lg:grid-cols-12"
       >
         <form
@@ -1371,6 +1560,9 @@ export function AdminConsole({
       {/* MARRA Season Close & Soft 30% Reset */}
       <section
         id="admin-season-reset"
+        role="tabpanel"
+        aria-labelledby="admin-tab-seasons"
+        hidden={tab !== "seasons"}
         className="flex scroll-mt-24 flex-col gap-4 rounded-[var(--radius-md)] border border-primary/35 bg-surface p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1488,6 +1680,9 @@ export function AdminConsole({
       {/* Seasons & Venues */}
       <section
         id="admin-seasons-venues"
+        role="tabpanel"
+        aria-labelledby="admin-tab-seasons"
+        hidden={tab !== "seasons"}
         className="grid scroll-mt-24 grid-cols-1 gap-6 lg:grid-cols-2"
       >
         <form
@@ -1598,7 +1793,10 @@ export function AdminConsole({
       </section>
 
       {/* Immutable Audit Logs */}
-      <section id="admin-audit" className="flex scroll-mt-24 flex-col gap-4">
+      <section id="admin-audit"
+        role="tabpanel"
+        aria-labelledby="admin-tab-audit"
+        hidden={tab !== "audit"} className="flex scroll-mt-24 flex-col gap-4">
         <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">
           {t.admin.auditSection}
         </h2>

@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getAdminOverviewData, listTournaments } from "@/lib/db/queries";
 import { Badge } from "@/components/ui/badge";
 import { AdminConsole } from "@/components/admin/admin-console";
+import { isAdminDivision, isAdminTab } from "@/lib/admin/tabs";
 import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; div?: string }>;
+}) {
+  const { tab, div } = await searchParams;
   const [{ locale, t }, user] = await Promise.all([
     getServerI18n(),
     getCurrentUser(),
@@ -48,6 +54,8 @@ export default async function AdminPage() {
       </div>
 
       <AdminConsole
+        initialTab={isAdminTab(tab) ? tab : "applications"}
+        initialDivision={isAdminDivision(div) ? div : "ALL"}
         applications={data.applications}
         banks={data.banks}
         tournaments={tournaments}

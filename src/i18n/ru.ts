@@ -844,6 +844,10 @@ export const ru = {
   },
   admin: {
     title: "Панель суперадминистратора",
+    divisionFilter: "Чей раздел смотрим",
+    divisionAll: "Все",
+    divisionHint:
+      "Выберите дивизион — заявки, организации, турниры и пользователи покажутся только его. Открытые турниры видны везде.",
     tournamentsSection: "Управление турнирами",
     organizerCol: "Организатор",
     entriesMatchesCol: "Заявки / Матчи",
