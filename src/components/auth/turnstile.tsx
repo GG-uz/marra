@@ -41,8 +41,9 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 /**
- * Cloudflare Turnstile for a form. The widget stays invisible unless
- * Cloudflare wants an interaction; `token` is what the API route verifies.
+ * Cloudflare Turnstile for a form: a visible "verifying…" box above the
+ * submit button that follows the site theme; `token` is what the API route
+ * verifies.
  * Without a site key it is disabled and `token` is never required.
  */
 export function useTurnstile(action: "login" | "register" | "forgot") {
@@ -50,6 +51,18 @@ export function useTurnstile(action: "login" | "register" | "forgot") {
   const widgetIdRef = useRef<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const enabled = SITE_KEY !== "";
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  // Follow the site's theme toggle (data-theme on <html>).
+  useEffect(() => {
+    if (!enabled) return;
+    const root = document.documentElement;
+    const read = () => setTheme(root.dataset.theme === "light" ? "light" : "dark");
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -60,11 +73,11 @@ export function useTurnstile(action: "login" | "register" | "forgot") {
         widgetIdRef.current = api.render(containerRef.current, {
           sitekey: SITE_KEY,
           action,
-          theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+          theme,
           // Turnstile has no Uzbek; "auto" follows the browser language.
           language: document.documentElement.lang === "ru" ? "ru" : "auto",
-          size: "flexible",
-          appearance: "interaction-only",
+          size: "normal",
+          appearance: "always",
           callback: (value: string) => setToken(value),
           "expired-callback": () => setToken(null),
           "error-callback": () => setToken(null),
@@ -78,7 +91,7 @@ export function useTurnstile(action: "login" | "register" | "forgot") {
       }
       widgetIdRef.current = null;
     };
-  }, [enabled, action]);
+  }, [enabled, action, theme]);
 
   // A token is single-use: get a fresh one after every submit attempt.
   const reset = useCallback(() => {
@@ -88,8 +101,11 @@ export function useTurnstile(action: "login" | "register" | "forgot") {
     }
   }, []);
 
+  // Space for the 65px box is held up front so the form does not jump.
   const widget = enabled ? (
-    <div ref={containerRef} className="marra-turnstile empty:hidden" />
+    <div className="flex min-h-[65px] justify-center">
+      <div ref={containerRef} className="marra-turnstile" />
+    </div>
   ) : null;
 
   return { enabled, token, reset, widget, ready: !enabled || token !== null };
