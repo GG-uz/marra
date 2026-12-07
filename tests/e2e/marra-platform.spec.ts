@@ -116,7 +116,7 @@ test.describe("MARRA — platform E2E (demo dataset)", () => {
     await expect(page.getByText("Дивизион университетов").first()).toBeVisible();
   });
 
-  test("3. Registration: corporate shows bank/company choice, school division is closed", async ({
+  test("3. Registration: corporate shows bank/company choice, the form goes step by step", async ({
     page,
   }) => {
     await page.goto("/register?type=CORPORATE");
@@ -124,26 +124,22 @@ test.describe("MARRA — platform E2E (demo dataset)", () => {
     await expect(kind).toBeVisible();
     await expect(kind.getByText("Банк")).toBeVisible();
     await expect(kind.getByText("Компания")).toBeVisible();
+    await expect(page.locator('input[name="organizationType"][value="SCHOOL"]')).toBeEnabled();
 
-    await expect(page.locator('input[name="organizationType"][value="SCHOOL"]')).toBeDisabled();
-
-    // Server rejects a direct SCHOOL application as well
-    const res = await page.request.post("/api/bank-applications", {
-      headers: { Origin: new URL(page.url()).origin },
-      data: {
-        organizationType: "SCHOOL",
-        bankName: "E2E School",
-        shortName: "E2E",
-        city: "Tashkent",
-        applicantName: "E2E Tester",
-        applicantEmail: `school.${Date.now()}@marra-e2e.example`,
-        applicantPhone: "+998900000000",
-        applicantTitle: "Teacher",
-        password: "E2ePassword2026!",
-        acceptedLegal: true,
-      },
-    });
-    expect(res.status()).toBe(400);
+    // Step 1 → 2 → 3; the submit button appears only on the last step
+    await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
+    await page.getByRole("button", { name: "Далее" }).click();
+    await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
+    await page.getByRole("button", { name: "Далее" }).click();
+    // Required organization name stops the step
+    await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
+    await page.locator("#reg-bank-name").fill("E2E Company");
+    await page.locator("#reg-short-name").fill("E2E");
+    await page.getByRole("button", { name: "Далее" }).click();
+    await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Отправить заявку на проверку" })).toBeVisible();
+    await page.getByRole("button", { name: "Назад" }).click();
+    await expect(page.locator("#reg-bank-name")).toHaveValue("E2E Company");
   });
 
   test("4. University manager can withdraw and re-submit a tournament entry", async ({ page }) => {
@@ -257,10 +253,12 @@ test.describe("MARRA — platform E2E (demo dataset)", () => {
     await page.goto("/organizer");
     const division = page.locator("#org-division");
     await expect(division).toBeVisible();
-    await division.selectOption("OPEN");
+    await division.click();
+    await page.getByRole("option", { name: /Открыт/ }).click();
     await expect(
       page.getByText("Открытый турнир — показательный", { exact: false })
     ).toBeVisible();
-    await division.selectOption("CORPORATE");
+    await division.click();
+    await page.getByRole("option", { name: /компан/i }).first().click();
   });
 });

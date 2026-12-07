@@ -528,7 +528,7 @@ export async function sendChallengeCreatedEmail(params: {
     `Здравствуйте, ${params.recipientName}!`,
     "",
     `Организация «${params.challengerOrganizationName}» (команда «${params.challengerTeamName}») вызывает «${params.opponentOrganizationName}» на матч.`,
-    `Дисциплина: ${params.disciplineName}`,
+    `Вид спорта или олимпиада: ${params.disciplineName}`,
     `Предлагаемая дата: ${proposed} (Ташкент)`,
     params.venue ? `Место: ${params.venue}` : "",
     `Тип матча: ${params.isRated ? "рейтинговый" : "товарищеский"}`,
@@ -544,7 +544,7 @@ export async function sendChallengeCreatedEmail(params: {
       <p>Здравствуйте, <strong>${escapeHtml(params.recipientName)}</strong>!</p>
       <p>Организация <strong>${escapeHtml(params.challengerOrganizationName)}</strong> (команда «${escapeHtml(params.challengerTeamName)}») вызывает <strong>${escapeHtml(params.opponentOrganizationName)}</strong>.</p>
       <table style="font-size: 14px; color: #374151; margin: 16px 0;">
-        <tr><td style="padding: 2px 12px 2px 0;">Дисциплина:</td><td>${escapeHtml(params.disciplineName)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Вид спорта или олимпиада:</td><td>${escapeHtml(params.disciplineName)}</td></tr>
         <tr><td style="padding: 2px 12px 2px 0;">Дата:</td><td>${escapeHtml(proposed)} (Ташкент)</td></tr>
         ${params.venue ? `<tr><td style="padding: 2px 12px 2px 0;">Место:</td><td>${escapeHtml(params.venue)}</td></tr>` : ""}
         <tr><td style="padding: 2px 12px 2px 0;">Тип:</td><td>${params.isRated ? "Рейтинговый" : "Товарищеский"}</td></tr>
@@ -583,7 +583,7 @@ export async function sendChallengeAcceptedEmail(params: {
     `Здравствуйте, ${params.recipientName}!`,
     "",
     `Организация «${params.opponentOrganizationName}» приняла ваш вызов на матч.`,
-    `Дисциплина: ${params.disciplineName}`,
+    `Вид спорта или олимпиада: ${params.disciplineName}`,
     `Дата: ${proposed} (Ташкент)`,
     params.venue ? `Место: ${params.venue}` : "",
     `Тип матча: ${params.isRated ? "рейтинговый" : "товарищеский"}`,
@@ -600,7 +600,7 @@ export async function sendChallengeAcceptedEmail(params: {
       <p>Здравствуйте, <strong>${escapeHtml(params.recipientName)}</strong>!</p>
       <p>Организация <strong>${escapeHtml(params.opponentOrganizationName)}</strong> приняла вызов от <strong>${escapeHtml(params.challengerOrganizationName)}</strong>.</p>
       <table style="font-size: 14px; color: #374151; margin: 16px 0;">
-        <tr><td style="padding: 2px 12px 2px 0;">Дисциплина:</td><td>${escapeHtml(params.disciplineName)}</td></tr>
+        <tr><td style="padding: 2px 12px 2px 0;">Вид спорта или олимпиада:</td><td>${escapeHtml(params.disciplineName)}</td></tr>
         <tr><td style="padding: 2px 12px 2px 0;">Дата:</td><td>${escapeHtml(proposed)} (Ташкент)</td></tr>
         ${params.venue ? `<tr><td style="padding: 2px 12px 2px 0;">Место:</td><td>${escapeHtml(params.venue)}</td></tr>` : ""}
         <tr><td style="padding: 2px 12px 2px 0;">Тип:</td><td>${params.isRated ? "Рейтинговый" : "Товарищеский"}</td></tr>

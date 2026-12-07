@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getServerTheme } from "@/lib/theme-server";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { HideOnAdmin } from "@/components/layout/hide-on-admin";
+import { SocialSection } from "@/components/home/social-section";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { resolveSiteBaseUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -113,6 +115,9 @@ export default async function RootLayout({
         <SiteHeader locale={locale} t={t} user={user} theme={theme} />
         <main id="main-content" className="flex-1">
           {children}
+          <HideOnAdmin>
+            <SocialSection t={t} />
+          </HideOnAdmin>
         </main>
         <SiteFooter locale={locale} t={t} />
         <ConfirmPulse />

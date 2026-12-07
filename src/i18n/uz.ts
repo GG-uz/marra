@@ -234,7 +234,7 @@ export const uz: Dictionary = {
           "Terma jamoalar, tarkiblar va musobaqalarda iştirokni muvofiqlaştiriş uçun himoyalangan kabinet.",
         points: [
           "Vakilni tasdiqlaş va taşkilotning oçiq profili",
-          "Yönalişlar böyiça terma jamoalar va iştirokçilarni boşqariş",
+          "Sport turlari va olimpiadalar böyiça terma jamoalar va iştirokçilarni boşqariş",
           "Turnirlarga ariza yuboriş, M-reyting va tarixni kuzatiş",
         ],
       },
@@ -246,7 +246,7 @@ export const uz: Dictionary = {
           "Jadvallarni çatlardan qidirmasdan liganing dolzarb manzarasi va şaffof reyting tarixi.",
         points: [
           "Taqvim, maydonlar va öyin holatlari bilan öyin markazi (Toşkent vaqti)",
-          "Umumiy, sport, akademik va alohida fan/sport reytinglari",
+          "Umumiy, sport, akademik reytinglar hamda har bir sport turi va olimpiada reytingi",
           "M-ballar özgariş jurnali, rus va özbek tillarida",
         ],
       },
@@ -262,7 +262,7 @@ export const uz: Dictionary = {
       {
         actor: "Taşkilot kabineti",
         title: "Terma jamoalar va tarkiblar",
-        body: "Kabinetda sport va akademik yönalişlar böyiça rasmiy terma jamoalar tuziladi va oçiq musobaqalarga arizalar yuboriladi.",
+        body: "Kabinetda sport turlari va olimpiadalar böyiça rasmiy terma jamoalar tuziladi va oçiq musobaqalarga arizalar yuboriladi.",
       },
       {
         actor: "Taşkilotçi paneli",
@@ -317,7 +317,7 @@ export const uz: Dictionary = {
       },
       {
         title: "Tasdiqlangan taşkilot profili",
-        body: "Oliygoh yoki kompaniyaning darajasi, sport va akademiya kesimi, yönalişlar progressi, mukofotlar va ötgan mavsumlar arxiviga ega oçiq sahifa.",
+        body: "Oliygoh yoki kompaniyaning darajasi, sport va akademiya kesimi, har bir sport turi va olimpiada böyiça progress, mukofotlar va ötgan mavsumlar arxiviga ega oçiq sahifa.",
       },
       {
         title: "Jadval va çatlar örniga tartib",
@@ -338,7 +338,7 @@ export const uz: Dictionary = {
         title: "Terma jamoalar, tarkiblar va arizalar",
         points: [
           "Logotip, şahar va dasturlar tavsifiga ega taşkilot profili",
-          "Yönalişlar böyiça terma jamoalar yaratiş va iştirokçilarni yuritiş",
+          "Sport turlari va olimpiadalar böyiça terma jamoalar yaratiş va iştirokçilarni yuritiş",
           "Turnirlarga ariza yuboriş, holatni kuzatiş va xavfsiz qaytarib oliş",
         ],
       },
@@ -357,7 +357,7 @@ export const uz: Dictionary = {
         label: "Oçiq bölim",
         title: "Reytinglar, öyin markazi va profillar",
         points: [
-          "Umumiy, sport, akademik va yönalişlar kesimidagi liderbordlar",
+          "Umumiy, sport, akademik hamda har bir sport turi va olimpiada böyiça liderbordlar",
           "Şaffof M-reyting özgarişlar jurnali",
           "Özbek va rus tillarida töliq qöllab-quvvatlaş",
         ],
@@ -375,7 +375,7 @@ export const uz: Dictionary = {
       },
       {
         title: "Terma jamoalar va mavsum arizalari",
-        body: "Sport va akademik yönalişlar böyiça terma jamoalarni şakllantiring hamda oçiq musobaqalarga arizalar yuboring.",
+        body: "Sport turlari va olimpiadalar böyiça terma jamoalarni şakllantiring hamda oçiq musobaqalarga arizalar yuboring.",
       },
       {
         title: "Iştirok va M-reytingda ösiş",
@@ -413,7 +413,7 @@ export const uz: Dictionary = {
     title: "MARRA turnirlari va olimpiadalari",
     subtitle:
       "MARRA rasmiy sport turnirlari va akademik olimpiadalari: taqvim, formatlar, jadvallar, pley-off setkalari va yakunlar.",
-    sportFilter: "Yönaliş",
+    sportFilter: "Sport turi yoki olimpiada",
     statusFilter: "Holat",
     seasonFilter: "Mavsum",
     statusTabs: {
@@ -470,7 +470,7 @@ export const uz: Dictionary = {
     unratedRewardNotice:
       "Uşbu musobaqa MARRA reyting hisobidan taşqari ötkaziladi — uning yakunlari böyiça M-ballar berilmaydi (0 M).",
     rewardPolicyFootnote:
-      "Yangi yönalişlar 1000 M dan boşlanadi. Reyting hisobiga har bir taşkilotning eng yaxşi natijasi olinadi.",
+      "Har bir yangi sport turi yoki olimpiada 1000 M dan boşlanadi. Reyting hisobiga har bir taşkilotning eng yaxşi natijasi olinadi.",
     olympiadCols: {
       place: "Örin",
       organization: "Taşkilot",
@@ -516,7 +516,7 @@ export const uz: Dictionary = {
     subtitle:
       "MARRA platformasidagi taşkilotlarning mavsumiy reytingi. Reyting ballari yakunlangan musobaqalar natijalariga köra beriladi.",
     seasonSelect: "Mavsum",
-    sportSelect: "Yönaliş",
+    sportSelect: "Sport turi yoki olimpiada",
     scopeSeason: "Mavsum",
     scopeSport: "Sport",
     scopeCount: "Reytingda",
@@ -618,6 +618,12 @@ export const uz: Dictionary = {
     websiteUrl: "Rasmiy sayt (ixtiyoriy)",
     description: "Sport va akademik dastur tavsifi",
     repSection: "Rasmiy vakil",
+    registerWizard: {
+      progress: "{n}-qadam, jami 3",
+      titles: ["Turi va şahar", "Taşkilot haqida", "Sizning kontaktingiz"],
+      next: "Keyingi",
+      back: "Orqaga",
+    },
     applicantName: "Vakil F.I.Ş.",
     applicantTitle: "Lavozimi",
     applicantPhone: "Işçi telefon",
@@ -1119,12 +1125,12 @@ export const uz: Dictionary = {
         {
           label: "50% Sport + 50% Akademiya",
           detail:
-            "Umumiy ball sport va akademik qismlardan teng uluşda tuziladi. Har bir qismda 60% sifat (faol yönalişlarning örtaça M-reytingi) va 40% qamrov (faol yönalişlar uluşi) hisobga olinadi.",
+            "Umumiy ball sport va akademik qismlardan teng uluşda tuziladi. Har bir qismda 60% sifat (taşkilot qatnaşayotgan sport turlari va olimpiadalardagi örtaça M-reyting) va 40% qamrov (ulardan qançasini qamrab olgani) hisobga olinadi.",
         },
         {
           label: "1000 M start va 500 M çegara",
           detail:
-            "Har bir yangi yönaliş aynan 1000 M dan boşlanadi (jumladan Elosiz olimpiadalar). Reyting heç qaçon 500 M dan pastga tuşmaydi.",
+            "Har bir yangi sport turi yoki olimpiada aynan 1000 M dan boşlanadi (jumladan Elosiz olimpiadalar). Reyting heç qaçon 500 M dan pastga tuşmaydi.",
         },
         {
           label: "Yumşoq mağlubiyat (0.5x) va anti-farm",
@@ -1216,17 +1222,17 @@ export const uz: Dictionary = {
         revokeAction: "HEMIS bekor qiliş",
         verifiedNotice: "Öyinçining HEMIS sertifikati tasdiqlandi.",
         revokedNotice: "Öyinçining HEMIS tasdiği bekor qilindi.",
-        disciplineLabel: "Yönaliş",
+        disciplineLabel: "Sport turi yoki olimpiada",
       },
       challenges: {
         tabLabel: "Çaqiruvlar",
         title: "Universitetlararo öyin çaqiruvlari",
         subtitle:
-          "Sport Elo yönalişlarida boşqa tasdiqlangan universitetlarga öyin çaqiruvi yuboring. Çaqiruv qabul qilingaç avtomatik öyin yaratiladi va yakuniy hisobni faqat MARRA hakamlari tasdiqlaydi.",
+          "Elo reytingli sport turlarida boşqa tasdiqlangan universitetlarga öyin çaqiruvi yuboring. Çaqiruv qabul qilingaç avtomatik öyin yaratiladi va yakuniy hisobni faqat MARRA hakamlari tasdiqlaydi.",
         refereeRuleNotice:
           "Adolatli reyting qoidasi: universitet vakili yakuniy hisobni tasdiqlay olmaydi. Çaqiruv qabul qilingaç öyin MARRA taşkilotçisi konsolida paydo böladi va natija hamda Elo ni hakam tasdiqlaydi.",
         createTitle: "Universitetga çaqiruv yuboriş",
-        disciplineLabel: "Sport Elo yönalişi",
+        disciplineLabel: "Sport turi (Elo)",
         yourTeamLabel: "Sizning jamoangiz",
         opponentOrgLabel: "Raqib universitet",
         proposedAtLabel: "Taklif etilgan sana va vaqt",
@@ -1235,7 +1241,7 @@ export const uz: Dictionary = {
         isRatedLabel: "Reytingli öyin (MARRA Elo)",
         sendButton: "Çaqiruv yuboriş",
         noTeamForDiscipline:
-          "Avval «Jamoalar va öyinçilar» bölimida uşbu yönaliş böyiça jamoa yarating.",
+          "Avval «Jamoalar va öyinçilar» bölimida uşbu sport turi yoki olimpiada böyiça jamoa yarating.",
         incomingTitle: "Kiruvçi çaqiruvlar",
         outgoingTitle: "Çiquvçi çaqiruvlar",
         selectOpponentTeam: "Qabul qiliş uçun jamoangizni tanlang",
@@ -1261,7 +1267,7 @@ export const uz: Dictionary = {
         },
       },
       organizer: {
-        disciplineLabel: "Yönaliş",
+        disciplineLabel: "Sport turi yoki olimpiada",
         scoringModeLabel: "Reyting modeli",
         tierLabel: "Daraja",
         divisionLabel: "Divizion",
@@ -1317,7 +1323,7 @@ export const uz: Dictionary = {
         triggerButton: "Mavsumni yopiş va keyingisini boşlaş (30% reset)",
         confirmTitle: "Joriy mavsumni yopib 30% reset bajarasizmi?",
         confirmDesc:
-          "Barça taşkilotlar va yönalişlar reytinglari 1000 + (M − 1000) × 0.3 (kamida 500 M) formulasi böyiça yangi mavsumga ötkaziladi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va reyting jurnali esa özgarmas saqlanadi.",
+          "Barça taşkilotlarning barça sport turlari va olimpiadalardagi reytinglari 1000 + (M − 1000) × 0.3 (kamida 500 M) formulasi böyiça yangi mavsumga ötkaziladi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va reyting jurnali esa özgarmas saqlanadi.",
         successNotice:
           "Mavsum yopildi, yangi mavsum faollaştirildi, reytinglar 30% reset bilan ötkazildi.",
       },

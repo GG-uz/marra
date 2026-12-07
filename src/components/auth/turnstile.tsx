@@ -47,7 +47,9 @@ function loadTurnstile(): Promise<TurnstileApi> {
  * Without a site key it is disabled and `token` is never required.
  */
 export function useTurnstile(action: "login" | "register" | "forgot") {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  // State, not a ref: a form can mount the box later (on its last step), and
+  // the widget must render whenever the box appears.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const enabled = SITE_KEY !== "";
@@ -69,8 +71,8 @@ export function useTurnstile(action: "login" | "register" | "forgot") {
     let cancelled = false;
     loadTurnstile()
       .then((api) => {
-        if (cancelled || !containerRef.current) return;
-        widgetIdRef.current = api.render(containerRef.current, {
+        if (cancelled || !container) return;
+        widgetIdRef.current = api.render(container, {
           sitekey: SITE_KEY,
           action,
           theme,
@@ -91,7 +93,7 @@ export function useTurnstile(action: "login" | "register" | "forgot") {
       }
       widgetIdRef.current = null;
     };
-  }, [enabled, action, theme]);
+  }, [enabled, action, theme, container]);
 
   // A token is single-use: get a fresh one after every submit attempt.
   const reset = useCallback(() => {
@@ -104,7 +106,7 @@ export function useTurnstile(action: "login" | "register" | "forgot") {
   // Space for the 65px box is held up front so the form does not jump.
   const widget = enabled ? (
     <div className="flex min-h-[65px] justify-center">
-      <div ref={containerRef} className="marra-turnstile" />
+      <div ref={setContainer} className="marra-turnstile" />
     </div>
   ) : null;
 

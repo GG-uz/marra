@@ -176,7 +176,7 @@ async function loadChallengeContext(params: {
       opponentTeamName: params.opponentTeamId
         ? (teamNames.get(params.opponentTeamId) ?? null)
         : null,
-      disciplineName: disciplineRes.rows[0]?.name_ru ?? "Дисциплина",
+      disciplineName: disciplineRes.rows[0]?.name_ru ?? "Вид спорта или олимпиада",
     };
   });
 }
