@@ -620,6 +620,8 @@ export const ru = {
     applicantName: "ФИО представителя",
     applicantTitle: "Должность",
     applicantPhone: "Рабочий телефон",
+    turnstilePending: "Секунду — проверяем, что вы не бот. Попробуйте ещё раз.",
+    turnstileFailed: "Проверка на бота не пройдена. Обновите страницу и попробуйте ещё раз.",
     firstName: "Имя",
     lastName: "Фамилия",
     // Example values shown inside empty fields.

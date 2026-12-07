@@ -217,6 +217,9 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["Website URL must use http:// or https://", "Адрес сайта должен начинаться с http:// или https://", "Sayt manzili http:// yoki https:// bilan boşlanişi kerak."],
   ["Sponsor website must use https://", "Сайт спонсора должен начинаться с https://", "Homiy sayti https:// bilan boşlanişi kerak."],
   ["disciplineId query parameter is required when mode=discipline", "Выберите вид соревнований.", "Musobaqa turini tanlang."],
+  // Anti-bot check (Cloudflare Turnstile)
+  ["Anti-bot check failed. Please try again", "Проверка на бота не пройдена. Попробуйте ещё раз.", "Botga qarşi tekşiruvdan ötilmadi. Qayta urinib köring."],
+  ["Anti-bot check is unavailable. Please try again", "Проверка на бота временно недоступна. Попробуйте ещё раз.", "Botga qarşi tekşiruv vaqtinça işlamayapti. Qayta urinib köring."],
   // School division
   ["A school in this match has not allowed match photos", "Школа из этого матча не разрешила фото.", "Bu öyindagi maktab suratlarga ruxsat bermagan."],
   ["Class is required for a school player", "Укажите класс ученика.", "Öquvçining sinfini kiriting."],

@@ -11,8 +11,10 @@ function buildCspDirectives(isProd: boolean): string {
     "font-src 'self' data: https://fonts.gstatic.com",
     "style-src 'self' 'unsafe-inline'",
     isProd
-      ? "script-src 'self' 'unsafe-inline'"
-      : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+    // Cloudflare Turnstile runs its check in an iframe.
+    "frame-src https://challenges.cloudflare.com",
     "connect-src 'self'",
   ].join("; ");
 }

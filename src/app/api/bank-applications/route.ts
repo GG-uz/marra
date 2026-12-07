@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
 import { hashPasswordAsync } from "@/lib/auth/password";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
+import { assertTurnstile } from "@/lib/security/turnstile";
 import { writeAuditLog } from "@/lib/security/audit";
 import { bankApplicationSchema } from "@/lib/validation/schemas";
 import {
@@ -29,7 +30,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = bankApplicationSchema.parse(await readBoundedJson(request));
+    const body = await readBoundedJson(request);
+    await assertTurnstile(body, ip, "register");
+    const input = bankApplicationSchema.parse(body);
     const normalizedEmail = input.applicantEmail.toLowerCase();
     const corporateKind =
       input.organizationType === "CORPORATE" ? (input.corporateKind ?? "COMPANY") : null;

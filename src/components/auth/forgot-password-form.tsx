@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { localizeApiError } from "@/lib/api-error";
+import { isTurnstileError, useTurnstile } from "@/components/auth/turnstile";
 
 export function ForgotPasswordForm({
   t,
@@ -22,6 +23,7 @@ export function ForgotPasswordForm({
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const turnstile = useTurnstile("forgot");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,6 +34,10 @@ export function ForgotPasswordForm({
       setError(t.auth.validationError);
       return;
     }
+    if (!turnstile.ready) {
+      setError(t.auth.turnstilePending);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -39,11 +45,17 @@ export function ForgotPasswordForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ email: normalizedEmail }),
+        body: JSON.stringify({
+          email: normalizedEmail,
+          turnstileToken: turnstile.token,
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        if (res.status === 429) {
+        turnstile.reset();
+        if (isTurnstileError(data)) {
+          setError(t.auth.turnstileFailed);
+        } else if (res.status === 429) {
           setError(t.auth.rateLimited);
         } else if (res.status === 400) {
           setError(t.auth.validationError);
@@ -113,6 +125,8 @@ export function ForgotPasswordForm({
               onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
+
+          {turnstile.widget}
 
           <Button
             type="submit"

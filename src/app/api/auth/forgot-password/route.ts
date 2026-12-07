@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requestPasswordResetTx } from "@/lib/auth/onboarding";
 import { getAppBaseUrl } from "@/lib/mail/mailer";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
+import { assertTurnstile } from "@/lib/security/turnstile";
 import { forgotPasswordSchema } from "@/lib/validation/schemas";
 import {
   assertSameOrigin,
@@ -26,7 +27,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = forgotPasswordSchema.parse(await readBoundedJson(request));
+    const body = await readBoundedJson(request);
+    await assertTurnstile(body, ip, "forgot");
+    const input = forgotPasswordSchema.parse(body);
     const normalizedEmail = input.email.toLowerCase();
 
     const [emailIpRl, emailGlobalRl] = await Promise.all([

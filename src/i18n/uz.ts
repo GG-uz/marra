@@ -621,6 +621,8 @@ export const uz: Dictionary = {
     applicantName: "Vakil F.I.Ş.",
     applicantTitle: "Lavozimi",
     applicantPhone: "Işçi telefon",
+    turnstilePending: "Bir soniya — bot emasligingizni tekşiryapmiz. Qayta urinib köring.",
+    turnstileFailed: "Botga qarşi tekşiruvdan ötilmadi. Sahifani yangilab, qayta urinib köring.",
     firstName: "Ism",
     lastName: "Familiya",
     examples: {

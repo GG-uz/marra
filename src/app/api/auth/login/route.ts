@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/session";
 import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
 import { writeAuditLog } from "@/lib/security/audit";
+import { assertTurnstile } from "@/lib/security/turnstile";
 import { loginSchema } from "@/lib/validation/schemas";
 import {
   assertSameOrigin,
@@ -47,7 +48,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const input = loginSchema.parse(await readBoundedJson(request));
+    const body = await readBoundedJson(request);
+    await assertTurnstile(body, ip, "login");
+    const input = loginSchema.parse(body);
     const normalizedEmail = input.email.toLowerCase();
 
     // Scope account rate limit to (email + IP) so a remote attacker from one IP cannot

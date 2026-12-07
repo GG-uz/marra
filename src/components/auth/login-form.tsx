@@ -8,12 +8,14 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ToastBanner } from "@/components/ui/toast";
+import { isTurnstileError, useTurnstile } from "@/components/auth/turnstile";
 
 export function LoginForm({ t }: { t: Dictionary }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const turnstile = useTurnstile("login");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -24,6 +26,10 @@ export function LoginForm({ t }: { t: Dictionary }) {
       setError(t.auth.validationError);
       return;
     }
+    if (!turnstile.ready) {
+      setError(t.auth.turnstilePending);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -31,7 +37,11 @@ export function LoginForm({ t }: { t: Dictionary }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ email: normalizedEmail, password }),
+        body: JSON.stringify({
+          email: normalizedEmail,
+          password,
+          turnstileToken: turnstile.token,
+        }),
       });
 
       let data: { user?: { role?: string }; error?: string } | null = null;
@@ -42,7 +52,10 @@ export function LoginForm({ t }: { t: Dictionary }) {
       }
 
       if (!res.ok) {
-        if (res.status === 429) {
+        turnstile.reset();
+        if (isTurnstileError(data)) {
+          setError(t.auth.turnstileFailed);
+        } else if (res.status === 429) {
           setError(t.auth.rateLimited);
         } else if (res.status === 400) {
           setError(t.auth.validationError);
@@ -136,6 +149,8 @@ export function LoginForm({ t }: { t: Dictionary }) {
           {t.auth.forgotPasswordLink}
         </Link>
       </div>
+
+      {turnstile.widget}
 
       <Button
         type="submit"

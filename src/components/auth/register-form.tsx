@@ -19,6 +19,7 @@ import {
   getLegalConsentError,
 } from "@/components/auth/legal-consent-checkbox";
 import { localizeApiError } from "@/lib/api-error";
+import { isTurnstileError, useTurnstile } from "@/components/auth/turnstile";
 
 const ORG_TYPE_OPTIONS: {
   value: OrganizationType;
@@ -58,6 +59,7 @@ export function RegisterForm({
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const turnstile = useTurnstile("register");
 
   function updateField(key: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -70,6 +72,10 @@ export function RegisterForm({
       setError(getLegalConsentError(t));
       return;
     }
+    if (!turnstile.ready) {
+      setError(t.auth.turnstilePending);
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/bank-applications", {
@@ -80,13 +86,17 @@ export function RegisterForm({
           // The server keeps one full-name field: "First Last".
           applicantName: `${form.firstName.trim()} ${form.lastName.trim()}`.trim(),
           acceptedLegal: acceptedLegal,
+          turnstileToken: turnstile.token,
           corporateKind:
             form.organizationType === "CORPORATE" ? form.corporateKind : null,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (res.status === 429) {
+        turnstile.reset();
+        if (isTurnstileError(data)) {
+          setError(t.auth.turnstileFailed);
+        } else if (res.status === 429) {
           setError(t.auth.rateLimited);
         } else if (
           res.status === 409 &&
@@ -416,6 +426,8 @@ export function RegisterForm({
         onChange={setAcceptedLegal}
         t={t}
       />
+
+      {turnstile.widget}
 
       <Button type="submit" size="lg" loading={submitting}>
         {submitting ? t.common.loading : t.auth.registerSubmit}
