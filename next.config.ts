@@ -73,4 +73,8 @@ export default withSentryConfig(nextConfig, {
   silent: !process.env.CI,
   telemetry: false,
   sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  // We have our own tunnel (/api/sentry-tunnel). Without this, Vercel builds
+  // generate src/app/sentry-tunnel/route.js, which forwards visitor IPs and
+  // fails our strict type check.
+  tunnelRoute: false,
 });
