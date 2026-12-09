@@ -26,6 +26,7 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["An active tournament cannot be reverted back to upcoming or open registration", "Идущий турнир нельзя вернуть в статус «Скоро» или «Регистрация».", "Davom etayotgan turnirni «Tez orada» yoki «Röyxatdan ötiş» holatiga qaytarib bölmaydi."],
   ["An organization application or account with this email already exists.", "Заявка или аккаунт с этим email уже существует.", "Bu elektron poçta bilan ariza yoki hisob allaqaçon mavjud."],
   ["Applicant email is not confirmed yet", "Заявитель ещё не подтвердил почту. Одобрить заявку можно только после подтверждения.", "Arizaçi hali elektron poçtasini tasdiqlamagan. Arizani faqat tasdiqlangandan söng ma'qullaş mumkin."],
+  ["Rating row for a rated match is missing", "Не найдена запись рейтинга для этого матча. Обратитесь к администратору MARRA.", "Bu öyin uçun reyting yozuvi topilmadi. MARRA administratoriga murojaat qiling."],
   ["Application email is already confirmed", "Почта уже подтверждена.", "Elektron poçta allaqaçon tasdiqlangan."],
   ["Application has already been reviewed", "Заявка уже рассмотрена.", "Ariza allaqaçon köribçiqilgan."],
   ["Application is no longer in PENDING state", "Заявка больше не на рассмотрении.", "Ariza endi köribçiqiş bosqiçida emas."],

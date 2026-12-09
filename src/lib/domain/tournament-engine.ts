@@ -246,6 +246,8 @@ function isUnresolvedTie(
   b: InternalStats,
   h2hPoints: Map<string, number> | null
 ): boolean {
+  // Teams that have not played yet are level by default, not tied: nothing to resolve.
+  if (a.played === 0 && b.played === 0) return false;
   if (a.points !== b.points) return false;
   if (a.goalDifference !== b.goalDifference) return false;
   if (a.goalsFor !== b.goalsFor) return false;

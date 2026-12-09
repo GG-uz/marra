@@ -299,6 +299,80 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     );
     expect(Number(ledgerAfterAmend.rows[0]?.cnt)).toBe(2);
 
+    // Correcting the score so the OTHER side wins re-rates the match from the
+    // original pre-match ratings (1000 vs 1000): B +16 -> 1016, A soft loss -8 -> 992.
+    const readAB = async () => {
+      const res = await query<{
+        organization_id: string;
+        rating_m: number;
+        wins: number;
+        losses: number;
+      }>(
+        `SELECT organization_id, rating_m, wins, losses
+         FROM organization_discipline_ratings
+         WHERE season_id = $1 AND discipline_id = $2
+           AND organization_id = ANY($3::uuid[])`,
+        [season2026Id, footballId, [orgAId, orgBId]]
+      );
+      return {
+        a: res.rows.find((r) => r.organization_id === orgAId)!,
+        b: res.rows.find((r) => r.organization_id === orgBId)!,
+      };
+    };
+    const countLedger = async () =>
+      Number(
+        (
+          await query<{ cnt: string }>(
+            "SELECT COUNT(*)::text AS cnt FROM rating_ledger WHERE source_id = $1",
+            [m1.id]
+          )
+        ).rows[0]?.cnt
+      );
+
+    const flipped = await confirmMatchResultTx({
+      matchId: m1.id,
+      homeScore: 1,
+      awayScore: 2,
+      actor: organizerActor,
+    });
+    expect(flipped.ratingStatus).toBe("CORRECTED");
+    expect(flipped.homeDelta).toBe(-24);
+    expect(flipped.awayDelta).toBe(24);
+    let ab = await readAB();
+    expect(ab.a).toMatchObject({ rating_m: 992, wins: 0, losses: 1 });
+    expect(ab.b).toMatchObject({ rating_m: 1016, wins: 1, losses: 0 });
+    expect(await countLedger()).toBe(4);
+    const correctionRows = await query<{ source_type: string; meta_json: { reason: string } }>(
+      `SELECT source_type, meta_json FROM rating_ledger
+       WHERE source_id = $1 AND source_type = 'MANUAL_ADJUSTMENT'`,
+      [m1.id]
+    );
+    expect(correctionRows.rows).toHaveLength(2);
+    expect(correctionRows.rows[0]?.meta_json.reason).toBe("MATCH_RESULT_CORRECTION");
+
+    // Same outcome again (0:3, still B wins): nothing moves.
+    const sameOutcome = await confirmMatchResultTx({
+      matchId: m1.id,
+      homeScore: 0,
+      awayScore: 3,
+      actor: organizerActor,
+    });
+    expect(sameOutcome.ratingStatus).toBe("ALREADY_RATED");
+    expect(await countLedger()).toBe(4);
+
+    // Back to the original outcome: ratings and records return to the first values.
+    const restored = await confirmMatchResultTx({
+      matchId: m1.id,
+      homeScore: 2,
+      awayScore: 1,
+      actor: organizerActor,
+    });
+    expect(restored.ratingStatus).toBe("CORRECTED");
+    ab = await readAB();
+    expect(ab.a).toMatchObject({ rating_m: 1016, wins: 1, losses: 0 });
+    expect(ab.b).toMatchObject({ rating_m: 992, wins: 0, losses: 1 });
+    expect(await countLedger()).toBe(6);
+
     // 500 M floor clamping test: E (504) loses CHAMPIONSHIP (K=48) to F (504) -> clamped at 500 (delta = -4)
     await query(
       `INSERT INTO organization_discipline_ratings (season_id, organization_id, discipline_id, rating_m, peak_rating_m, rated_events_count)

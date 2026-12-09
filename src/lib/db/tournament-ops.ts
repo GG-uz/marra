@@ -6,6 +6,7 @@ import {
   type GroupTeamInput,
 } from "@/lib/domain/tournament-engine";
 import {
+  MIN_RATING,
   START_RATING,
   calculateEloMatch,
   canMatchBeRated,
@@ -51,7 +52,8 @@ export type MatchRatingStatus =
   | "ANTI_FARM_BLOCKED"
   | "QUALIFICATION_UNRATED"
   | "UNRATED"
-  | "ALREADY_RATED";
+  | "ALREADY_RATED"
+  | "CORRECTED";
 
 function resolveEffectiveTournamentPolicy(
   rawPolicy: Partial<RankingPolicy> | null,
@@ -685,6 +687,188 @@ async function syncGroupStandingsTx(tx: DbClient, groupId: string) {
   return standings;
 }
 
+const MATCH_CORRECTION_REASON = "MATCH_RESULT_CORRECTION";
+
+function outcomeRecord(outcome: EloMatchOutcome, side: "HOME" | "AWAY") {
+  const won = side === "HOME" ? "HOME_WIN" : "AWAY_WIN";
+  return {
+    wins: outcome === won ? 1 : 0,
+    draws: outcome === "DRAW" ? 1 : 0,
+    losses: outcome !== won && outcome !== "DRAW" ? 1 : 0,
+  };
+}
+
+/**
+ * Re-rates an already-rated match whose corrected score changes the outcome.
+ *
+ * The ledger is append-only, so the fix is written as MANUAL_ADJUSTMENT rows
+ * (meta reason MATCH_RESULT_CORRECTION, source_id = match id) that move each
+ * side from what it has been credited for this match so far to what the new
+ * outcome is worth, computed from the ratings both sides had when the match
+ * was first rated. Later matches are not re-chained. Returns null when the
+ * outcome is unchanged (a score-only edit does not move Elo).
+ */
+async function correctMatchEloTx(
+  tx: DbClient,
+  m: {
+    matchId: string;
+    seasonId: string;
+    disciplineId: string;
+    matchType: MatchType;
+    homeTeamId: string;
+    awayTeamId: string;
+    winnerTeamId: string | null;
+    homeScore: number;
+    awayScore: number;
+  }
+): Promise<{
+  eloResult: EloMatchResult;
+  deltas: { home: number; away: number };
+} | null> {
+  const ledgerRes = await tx.query<{
+    organization_id: string;
+    source_type: string;
+    rating_before: number;
+    delta: number;
+    side: "HOME" | "AWAY" | null;
+    outcome: EloMatchOutcome | null;
+  }>(
+    `SELECT organization_id, source_type, rating_before, delta,
+            meta_json->>'side' AS side, meta_json->>'outcome' AS outcome
+     FROM rating_ledger
+     WHERE source_id = $1
+       AND discipline_id = $2
+       AND (source_type = 'ELO_MATCH'
+            OR (source_type = 'MANUAL_ADJUSTMENT' AND meta_json->>'reason' = $3))
+     ORDER BY created_at ASC, id ASC`,
+    [m.matchId, m.disciplineId, MATCH_CORRECTION_REASON]
+  );
+  const original = ledgerRes.rows.filter((r) => r.source_type === "ELO_MATCH");
+  const homeOrig = original.find((r) => r.side === "HOME");
+  const awayOrig = original.find((r) => r.side === "AWAY");
+  if (!homeOrig || !awayOrig) return null;
+
+  const currentOutcome =
+    ledgerRes.rows[ledgerRes.rows.length - 1]?.outcome ?? homeOrig.outcome;
+  const newOutcome: EloMatchOutcome =
+    m.winnerTeamId === m.homeTeamId
+      ? "HOME_WIN"
+      : m.winnerTeamId === m.awayTeamId
+        ? "AWAY_WIN"
+        : "DRAW";
+  if (!currentOutcome || currentOutcome === newOutcome) return null;
+
+  const eloResult = calculateEloMatch({
+    homeRating: Number(homeOrig.rating_before),
+    awayRating: Number(awayOrig.rating_before),
+    outcome: newOutcome,
+    matchType: m.matchType,
+    isRated: true,
+  });
+
+  const creditedSoFar = (orgId: string) =>
+    ledgerRes.rows
+      .filter((r) => r.organization_id === orgId)
+      .reduce((sum, r) => sum + Number(r.delta), 0);
+
+  const home = {
+    side: "HOME" as const,
+    orgId: homeOrig.organization_id,
+    opponentOrgId: awayOrig.organization_id,
+    adjustment: eloResult.homeDelta - creditedSoFar(homeOrig.organization_id),
+  };
+  const away = {
+    side: "AWAY" as const,
+    orgId: awayOrig.organization_id,
+    opponentOrgId: homeOrig.organization_id,
+    adjustment: eloResult.awayDelta - creditedSoFar(awayOrig.organization_id),
+  };
+  const sides = [home, away];
+
+  // Same lock order as the first rating to avoid deadlocks.
+  const ratingsRes = await tx.query<{
+    id: string;
+    organization_id: string;
+    rating_m: number;
+    peak_rating_m: number;
+  }>(
+    `SELECT id, organization_id, rating_m, peak_rating_m
+     FROM organization_discipline_ratings
+     WHERE season_id = $1
+       AND discipline_id = $2
+       AND organization_id = ANY($3::uuid[])
+     ORDER BY organization_id ASC
+     FOR UPDATE`,
+    [
+      m.seasonId,
+      m.disciplineId,
+      sides.map((s) => s.orgId).toSorted((a, b) => a.localeCompare(b)),
+    ]
+  );
+
+  for (const s of sides) {
+    const row = ratingsRes.rows.find((r) => r.organization_id === s.orgId);
+    if (!row) {
+      throw new HttpError("Rating row for a rated match is missing", 500);
+    }
+    const before = Number(row.rating_m);
+    // Never below the floor; record what was actually applied.
+    const after = Math.max(MIN_RATING, before + s.adjustment);
+    s.adjustment = after - before;
+    const prev = outcomeRecord(currentOutcome, s.side);
+    const next = outcomeRecord(newOutcome, s.side);
+    await tx.query(
+      `UPDATE organization_discipline_ratings
+       SET rating_m = $2,
+           peak_rating_m = GREATEST(peak_rating_m, $2),
+           wins = wins + $3,
+           draws = draws + $4,
+           losses = losses + $5,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [
+        row.id,
+        after,
+        next.wins - prev.wins,
+        next.draws - prev.draws,
+        next.losses - prev.losses,
+      ]
+    );
+    await tx.query(
+      `INSERT INTO rating_ledger (
+         season_id, organization_id, discipline_id, source_type, source_id,
+         rating_before, delta, rating_after, meta_json, created_at
+       )
+       VALUES ($1, $2, $3, 'MANUAL_ADJUSTMENT', $4, $5, $6, $7, $8::jsonb, clock_timestamp())`,
+      [
+        m.seasonId,
+        s.orgId,
+        m.disciplineId,
+        m.matchId,
+        before,
+        s.adjustment,
+        after,
+        JSON.stringify({
+          reason: MATCH_CORRECTION_REASON,
+          matchId: m.matchId,
+          side: s.side,
+          outcome: newOutcome,
+          previousOutcome: currentOutcome,
+          opponentOrganizationId: s.opponentOrgId,
+          homeScore: m.homeScore,
+          awayScore: m.awayScore,
+          kFactor: eloResult.kFactor,
+        }),
+      ]
+    );
+  }
+
+  return {
+    eloResult,
+    deltas: { home: home.adjustment, away: away.adjustment },
+  };
+}
+
 /**
  * Transactionally confirms a match result, recomputes group standings OR advances knockout bracket,
  * updates champion if Final is confirmed, and writes an immutable audit log entry.
@@ -981,6 +1165,7 @@ export async function confirmMatchResultTx(params: {
     let ratingStatus: MatchRatingStatus = "UNRATED";
     let antiFarmBlocked = false;
     let eloResult: EloMatchResult | null = null;
+    let correctionDeltas: { home: number; away: number } | null = null;
 
     const isQualificationMatch =
       match.match_type === "QUALIFICATION" || match.stage === "QUALIFICATION";
@@ -1003,7 +1188,26 @@ export async function confirmMatchResultTx(params: {
       );
 
       if (existingLedger.rows.length > 0) {
-        ratingStatus = "ALREADY_RATED";
+        // The match was rated before. If the corrected score flips the outcome,
+        // re-rate it from the ratings both sides had when it was first rated.
+        const correction = await correctMatchEloTx(tx, {
+          matchId: match.id,
+          seasonId: match.season_id,
+          disciplineId: match.discipline_id,
+          matchType: match.match_type,
+          homeTeamId: match.home_team_id,
+          awayTeamId: match.away_team_id,
+          winnerTeamId,
+          homeScore: params.homeScore,
+          awayScore: params.awayScore,
+        });
+        if (correction) {
+          eloResult = correction.eloResult;
+          correctionDeltas = correction.deltas;
+          ratingStatus = "CORRECTED";
+        } else {
+          ratingStatus = "ALREADY_RATED";
+        }
       } else if (isAmendment) {
         // Never retroactively mint ELO on score amendments of a previously anti-farm-blocked match
         antiFarmBlocked = true;
@@ -1247,6 +1451,7 @@ export async function confirmMatchResultTx(params: {
           winnerTeamId,
           advancedTo: knockoutAdvance?.winnerAdvance ?? null,
           ratingStatus,
+          ...(correctionDeltas ? { eloCorrection: correctionDeltas } : {}),
           ...(antiFarmBlocked ? { antiFarmBlocked: true } : {}),
           ...(eloResult
             ? {
@@ -1269,8 +1474,9 @@ export async function confirmMatchResultTx(params: {
       winnerTeamId,
       advancedTo: knockoutAdvance?.winnerAdvance ?? null,
       ratingStatus,
-      homeDelta: eloResult?.homeDelta ?? null,
-      awayDelta: eloResult?.awayDelta ?? null,
+      // For a correction, report the change this amendment made, not the full match delta.
+      homeDelta: correctionDeltas?.home ?? eloResult?.homeDelta ?? null,
+      awayDelta: correctionDeltas?.away ?? eloResult?.awayDelta ?? null,
       homeRatingAfter: eloResult?.homeAfter ?? null,
       awayRatingAfter: eloResult?.awayAfter ?? null,
       eloResult,

@@ -608,6 +608,7 @@ export const uz: Dictionary = {
     registerStepsHeading: "Ariza yuborilgandan söng nima böladi",
     registerSteps: [
       "Ariza «Körib çiqilmoqda» holatini oladi va ID raqami bilan saqlanadi.",
+      "Körsatilgan elektron poçtaga havola bilan xat keladi — poçtani tasdiqlaş uçun havolani oçing. Busiz ariza tasdiqlanmaydi.",
       "MARRA administratori taşkilot ma'lumotlari, divizioni hamda vakil vakolatini tekşiradi.",
       "Tasdiqlangaç körsatilgan elektron poçta va parol orqali taşkilot kabinetiga kiriş oçiladi.",
     ],
@@ -650,15 +651,15 @@ export const uz: Dictionary = {
       licenseNumber: "305 123 456",
       website: "https://example.uz",
       description: "Futbol va voleybol, matematika va dasturlaş olimpiadalari",
-      firstName: "Mustafo",
-      lastName: "Habibullayev",
+      firstName: "Aziz",
+      lastName: "Karimov",
       title: "Sport klubi rahbari",
       email: "sport@example.uz",
       phone: "+998 90 123 45 67",
     },
     registerSubmit: "Tekşiruvga yuboriş",
     registerSuccess:
-      "Ariza qabul qilindi va MARRA superadministratoriga yuborildi. Tasdiqlangaç elektron poçta va parolingiz orqali kira olasiz.",
+      "Ariza qabul qilindi. Körsatilgan elektron poçtaga xat yubordik — poçtani tasdiqlaş uçun undagi havolani oçing: busiz ariza tasdiqlanmaydi. Tekşiruvdan söng şu poçta va parol bilan kira olasiz.",
     invalidCredentials: "Elektron poçta yoki parol notöğri.",
     accountUnavailable:
       "Hisob vaqtinça faol emas yoki tasdiqlanmagan. MARRA administratoriga murojaat qiling.",
@@ -692,6 +693,11 @@ export const uz: Dictionary = {
     openBankProfile: "Taşkilotning ommaviy profili",
     profileTab: "Taşkilot profili",
     teamsTab: "Jamoalar va futbolçilar",
+    teamLabel: "Jamoa",
+    tournamentLabel: "Turnir",
+    teamsWithoutPlayers: "Öyinçisiz jamoalar",
+    teamsWithoutPlayersHint:
+      "Yuqoridagi formada öyinçilar qöşing — tarkibsiz jamoani turnirga yozib bölmaydi.",
     applicationsTab: "Turnir arizalari",
     playersLabel: "Öyinçilar",
     suspendedBanner: "Taşkilot profili vaqtinça töxtatilgan. MARRA ma'muriyatiga murojaat qiling.",
@@ -1301,6 +1307,7 @@ export const uz: Dictionary = {
         noStandaloneMatches:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar hali yöq.",
         eloAppliedPrefix: "MARRA Elo hisoblandi:",
+        eloCorrectedPrefix: "Hisob tuzatildi, reyting qayta hisoblandi:",
         antiFarmBlockedBanner:
           "Hisob tasdiqlandi, ammo sun'iy ball yiğiştan himoya işga tuşdi: reyting özgarmadi (0 M), çunki jamoalar yaqinda özaro öynagan.",
         unratedConfirmBanner: "Hisob tasdiqlandi (reytingdan taşqari öyin — 0 M).",

@@ -196,7 +196,7 @@ export function ApplicationsPanel({
         ) : null}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label={t.nav.tournaments} htmlFor="app-tournament" required>
+          <Field label={t.dashboard.tournamentLabel} htmlFor="app-tournament" required>
             <Select
               id="app-tournament"
               value={tournamentId}
@@ -221,7 +221,7 @@ export function ApplicationsPanel({
             </Select>
           </Field>
 
-          <Field label={t.nav.teams} htmlFor="app-team" required>
+          <Field label={t.dashboard.teamLabel} htmlFor="app-team" required>
             <Select
               id="app-team"
               value={teamId}

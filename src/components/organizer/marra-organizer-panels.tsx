@@ -55,15 +55,23 @@ export function buildMatchConfirmFeedback(
   const homeDelta = data.homeDelta ?? data.eloResult?.homeDelta ?? null;
   const awayDelta = data.awayDelta ?? data.eloResult?.awayDelta ?? null;
 
-  if (status === "APPLIED" && homeDelta !== null && awayDelta !== null) {
+  if (
+    (status === "APPLIED" || status === "CORRECTED") &&
+    homeDelta !== null &&
+    awayDelta !== null
+  ) {
     const hSign = homeDelta >= 0 ? `+${homeDelta}` : `${homeDelta}`;
     const aSign = awayDelta >= 0 ? `+${awayDelta}` : `${awayDelta}`;
+    const prefix =
+      status === "CORRECTED"
+        ? t.marra.ops.organizer.eloCorrectedPrefix
+        : t.marra.ops.organizer.eloAppliedPrefix;
     return {
       ratingStatus: status,
       homeDelta,
       awayDelta,
       variant: "success",
-      message: `${t.marra.ops.organizer.eloAppliedPrefix} ${homeLabel} ${hSign} M / ${awayLabel} ${aSign} M`,
+      message: `${prefix} ${homeLabel} ${hSign} M / ${awayLabel} ${aSign} M`,
     };
   }
   if (status === "ANTI_FARM_BLOCKED") {

@@ -287,6 +287,9 @@ export function TeamsPanel({
   }
 
   const teamNameById = new Map(teams.map((tm) => [tm.id, tm.name]));
+  const emptyTeams = teams.filter(
+    (tm) => !players.some((p) => p.primary_team_id === tm.id)
+  );
 
   return (
     <div className="flex flex-col gap-10">
@@ -377,7 +380,7 @@ export function TeamsPanel({
           <h2 className="font-display text-xl font-bold text-foreground">
             {t.dashboard.addPlayerTitle}
           </h2>
-          <Field label={t.nav.teams} htmlFor="player-team" required>
+          <Field label={t.dashboard.teamLabel} htmlFor="player-team" required>
             <Select
               id="player-team"
               value={selectedTeamId || teams[0]?.id || ""}
@@ -540,8 +543,19 @@ export function TeamsPanel({
             </span>
           ) : null}
         </div>
+        {emptyTeams.length > 0 ? (
+          <div className="flex flex-col gap-1 rounded-[var(--radius-md)] border border-dashed border-border px-4 py-3 text-sm">
+            <span className="font-semibold text-foreground">
+              {t.dashboard.teamsWithoutPlayers}:{" "}
+              {emptyTeams.map((tm) => tm.name).join(", ")}
+            </span>
+            <span className="text-muted-foreground">
+              {t.dashboard.teamsWithoutPlayersHint}
+            </span>
+          </div>
+        ) : null}
         {players.length === 0 ? (
-          <EmptyState message={t.common.noData} />
+          emptyTeams.length > 0 ? null : <EmptyState message={t.common.noData} />
         ) : (
           <DataTableWrap>
             <DataTable>
