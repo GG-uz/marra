@@ -575,6 +575,15 @@ export const ru = {
     resetTokenExpired:
       "Срок действия ссылки для сброса пароля истёк. Запросите новую ссылку.",
     requestNewReset: "Запросить новую ссылку",
+    confirmEmailTitle: "Подтверждение почты",
+    confirmEmailDone:
+      "Почта подтверждена. Заявка ждёт проверки — после одобрения мы пришлём email и SMS, и вы сможете войти с паролем, указанным в заявке.",
+    confirmEmailAlready: "Эта почта уже подтверждена. Заявка ждёт проверки.",
+    confirmEmailExpired:
+      "Срок действия ссылки истёк. Напишите нам в Telegram — мы пришлём новую.",
+    confirmEmailInvalid:
+      "Ссылка недействительна или заявка уже рассмотрена.",
+    toHome: "На главную",
     inviteTitle: "Активация приглашения MARRA",
     inviteSubtitle:
       "Установите пароль для активации вашего официального аккаунта в MARRA.",
@@ -885,6 +894,11 @@ export const ru = {
     venueNameLabel: "Название площадки",
     venueAddressLabel: "Адрес",
     appApprovedNotice: "Организация верифицирована и представитель активирован.",
+    appEmailConfirmed: "Почта подтверждена",
+    appEmailNotConfirmed: "Почта не подтверждена",
+    appApproveNeedsEmail: "Одобрить можно после подтверждения почты заявителем.",
+    appResendConfirm: "Отправить ссылку ещё раз",
+    appResendConfirmNotice: "Ссылка для подтверждения почты отправлена заявителю.",
     appRejectedNotice: "Заявка отклонена.",
     bankCreatedNotice: "Организация создана и верифицирована.",
     bankSuspendedNotice: "Организация приостановлена, активные сессии представителей отозваны.",

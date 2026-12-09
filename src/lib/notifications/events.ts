@@ -189,6 +189,9 @@ export interface ApplicationSubmittedNotification {
   applicantEmail: string;
   applicantPhone: string;
   city: string;
+  /** One-time "confirm your email" link; approval waits for it. */
+  confirmUrl: string;
+  confirmExpiresAt: Date;
 }
 
 /**
@@ -208,6 +211,8 @@ export function notifyApplicationSubmitted(
           organizationType: params.organizationType,
           applicationId: params.applicationId,
           city: params.city,
+          confirmUrl: params.confirmUrl,
+          confirmExpiresAt: params.confirmExpiresAt,
         }),
       () =>
         sendSms({

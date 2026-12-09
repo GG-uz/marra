@@ -1137,14 +1137,16 @@ async function main() {
   await query(
     `INSERT INTO organization_applications (
        bank_name, short_name, bank_slug, license_number, city, website_url, description,
-       applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status
+       applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status,
+       email_confirmed_at
      )
      VALUES (
        'Samarkand State University (Демо-заявка)', 'SamSU', 'samsu-samarkand-demo',
        'EDU-UZ-009', 'Самарканд', 'https://samsu-demo.example',
        'Заявка Самаркандского государственного университета на подключение к сезону MARRA 2026 (футбол, шахматы, математика).',
        'Отабек Султанов (Демо)', 'rep.samsu@marra-demo.example', '+998 66 000 00 99',
-       'Руководитель спортивного и академического клуба', $1, 'PENDING'
+       'Руководитель спортивного и академического клуба', $1, 'PENDING',
+       NOW()
      )`,
     [demoPassHash]
   );

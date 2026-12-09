@@ -129,10 +129,10 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
       await query<{ id: string }>(
         `INSERT INTO organization_applications (
            bank_name, short_name, bank_slug, city, applicant_name,
-           applicant_email, applicant_phone, applicant_title, password_hash, status
+           applicant_email, applicant_phone, applicant_title, password_hash, status, email_confirmed_at
          ) VALUES (
            'Tashkent Alpha Bank', 'TAB', 'tashkent-alpha-bank', 'Tashkent', 'Rep Alpha',
-           'alpha@test.example', '+998711111111', 'Sports Lead', $1, 'PENDING'
+           'alpha@test.example', '+998711111111', 'Sports Lead', $1, 'PENDING', NOW()
          ) RETURNING id`,
         [passHash]
       )
@@ -142,10 +142,10 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
       await query<{ id: string }>(
         `INSERT INTO organization_applications (
            bank_name, short_name, bank_slug, city, applicant_name,
-           applicant_email, applicant_phone, applicant_title, password_hash, status
+           applicant_email, applicant_phone, applicant_title, password_hash, status, email_confirmed_at
          ) VALUES (
            'Samarkand Beta Bank', 'SBB', 'samarkand-beta-bank', 'Samarkand', 'Rep Beta',
-           'beta@test.example', '+998712222222', 'Sports Lead', $1, 'PENDING'
+           'beta@test.example', '+998712222222', 'Sports Lead', $1, 'PENDING', NOW()
          ) RETURNING id`,
         [passHash]
       )

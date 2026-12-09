@@ -417,6 +417,7 @@ export async function reviewBankApplicationTx(params: {
       applicant_title: string;
       password_hash: string;
       status: string;
+      email_confirmed_at: string | null;
     }>("SELECT * FROM organization_applications WHERE id = $1 FOR UPDATE", [
       params.applicationId,
     ]);
@@ -459,6 +460,12 @@ export async function reviewBankApplicationTx(params: {
         applicantPhone: app.applicant_phone,
         reviewNotes: params.reviewNotes,
       };
+    }
+
+    // The applicant must have opened the link sent to this email: otherwise
+    // anyone could get a manager account under someone else's address.
+    if (!app.email_confirmed_at) {
+      throw new HttpError("Applicant email is not confirmed yet", 409);
     }
 
     // Check email uniqueness before creating manager account

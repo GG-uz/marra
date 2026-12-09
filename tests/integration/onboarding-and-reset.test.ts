@@ -360,6 +360,12 @@ describe("Account Onboarding — Invitations, Password Reset & Mailer", () => {
     const corpApp = adminOverview.applications.find((a) => a.id === corpJson.id);
     expect(corpApp?.organization_type).toBe("CORPORATE");
 
+    // Applicant email confirmation is covered in notifications.test.ts.
+    await query(
+      "UPDATE organization_applications SET email_confirmed_at = NOW() WHERE id = $1",
+      [corpJson.id]
+    );
+
     // Approve and assert created organizations.type matches exactly
     const corpApproved = await reviewBankApplicationTx({
       applicationId: corpJson.id,

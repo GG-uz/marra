@@ -336,6 +336,11 @@ export async function sendApplicationSubmittedEmail(params: {
   organizationType: string;
   applicationId: string;
   city: string;
+  /** One-time link proving the applicant owns this address. */
+  confirmUrl: string;
+  confirmExpiresAt: Date;
+  /** True when the admin re-sends the link for an existing application. */
+  resend?: boolean;
 }): Promise<DeliveredEmailRecord> {
   const safeName = escapeHtml(params.applicantName);
   const safeOrg = escapeHtml(params.organizationName);
@@ -343,6 +348,8 @@ export async function sendApplicationSubmittedEmail(params: {
     ORGANIZATION_TYPE_LABELS[params.organizationType] ?? params.organizationType;
   const safeType = escapeHtml(typeLabel);
   const safeCity = escapeHtml(params.city);
+  const safeUrl = escapeHtml(params.confirmUrl);
+  const expiresLocal = formatMarraDateTime(params.confirmExpiresAt);
 
   const text = [
     `Здравствуйте, ${params.applicantName}!`,
@@ -352,15 +359,26 @@ export async function sendApplicationSubmittedEmail(params: {
     `Город: ${params.city}`,
     `Номер заявки: ${params.applicationId}`,
     "",
+    "Подтвердите, что это ваша почта — без этого заявку нельзя одобрить:",
+    params.confirmUrl,
+    `Ссылка действует до ${expiresLocal} (Ташкент).`,
+    "",
     "Статус заявки: на рассмотрении. Мы уведомим вас по email и SMS после проверки.",
-    "Если вы не отправляли заявку, просто проигнорируйте это сообщение.",
+    "Если вы не отправляли заявку, просто проигнорируйте это письмо: без подтверждения она не будет одобрена.",
   ].join("\n");
 
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111827; max-width: 560px; line-height: 1.55;">
-      <h2 style="margin-bottom: 12px;">Заявка на регистрацию в MARRA</h2>
+      <h2 style="margin-bottom: 12px;">Подтвердите почту — заявка в MARRA</h2>
       <p>Здравствуйте, <strong>${safeName}</strong>!</p>
       <p>Мы получили заявку организации <strong>${safeOrg}</strong> на платформе MARRA.</p>
+      <p>Подтвердите, что это ваша почта. Без этого заявку нельзя одобрить.</p>
+      <p style="margin: 20px 0;">
+        <a href="${safeUrl}" style="display: inline-block; background: #E10600; color: #ffffff; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+          Подтвердить почту
+        </a>
+      </p>
+      <p style="font-size: 13px; color: #4b5563;">Ссылка действует до ${escapeHtml(expiresLocal)} (Ташкент).</p>
       <table style="font-size: 14px; color: #374151; margin: 16px 0;">
         <tr><td style="padding: 2px 12px 2px 0;">Тип:</td><td>${safeType}</td></tr>
         <tr><td style="padding: 2px 12px 2px 0;">Город:</td><td>${safeCity}</td></tr>
@@ -368,18 +386,22 @@ export async function sendApplicationSubmittedEmail(params: {
         <tr><td style="padding: 2px 12px 2px 0;">Статус:</td><td><strong>На рассмотрении</strong></td></tr>
       </table>
       <p>Мы уведомим вас по email и SMS после проверки заявки.</p>
+      <p style="font-size: 13px; color: #4b5563;">Если вы не отправляли заявку, просто проигнорируйте это письмо: без подтверждения она не будет одобрена.</p>
     </div>
   `.trim();
 
   return sendMail({
     to: params.to,
-    subject: "Заявка в MARRA получена — на рассмотрении",
+    subject: params.resend
+      ? "Подтвердите почту — заявка в MARRA"
+      : "Заявка в MARRA получена — подтвердите почту",
     text,
     html,
     category: "application_submitted",
     meta: {
       applicationId: params.applicationId,
       organizationName: params.organizationName,
+      confirmUrl: params.confirmUrl,
     },
   });
 }

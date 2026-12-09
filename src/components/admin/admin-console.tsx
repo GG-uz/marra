@@ -83,6 +83,7 @@ export function AdminConsole({
     applicant_title: string;
     status: string;
     created_at: string;
+    email_confirmed_at?: string | null;
   }[];
   banks: {
     id: string;
@@ -665,6 +666,32 @@ export function AdminConsole({
                         <span className="text-subtle-foreground">
                           {app.applicant_email} / {app.applicant_phone}
                         </span>
+                        {app.status === "PENDING" ? (
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <Badge variant={app.email_confirmed_at ? "success" : "warning"}>
+                              {app.email_confirmed_at
+                                ? t.admin.appEmailConfirmed
+                                : t.admin.appEmailNotConfirmed}
+                            </Badge>
+                            {app.email_confirmed_at ? null : (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiCall(
+                                    `/api/admin/applications/${app.id}/resend-confirmation`,
+                                    "POST",
+                                    {},
+                                    t.admin.appResendConfirmNotice
+                                  )
+                                }
+                              >
+                                {t.admin.appResendConfirm}
+                              </Button>
+                            )}
+                          </div>
+                        ) : null}
                       </div>
                     </DataTd>
                     <DataTd>
@@ -704,7 +731,8 @@ export function AdminConsole({
                           <Button
                             size="sm"
                             variant="primary"
-                            disabled={busy}
+                            disabled={busy || !app.email_confirmed_at}
+                            title={app.email_confirmed_at ? undefined : t.admin.appApproveNeedsEmail}
                             onClick={() =>
                               apiCall(
                                 `/api/admin/applications/${app.id}`,

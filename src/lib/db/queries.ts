@@ -1692,10 +1692,11 @@ export async function getAdminOverviewData(actor: TenantActor) {
       status: string;
       review_notes: string | null;
       created_at: string;
+      email_confirmed_at: string | null;
     }>(
       `SELECT id, organization_type, corporate_kind, bank_name, short_name, city, license_number,
               applicant_name, applicant_email, applicant_phone, applicant_title,
-              status, review_notes, created_at
+              status, review_notes, created_at, email_confirmed_at
        FROM organization_applications
        ORDER BY CASE status WHEN 'PENDING' THEN 0 ELSE 1 END, created_at DESC
        LIMIT 200`

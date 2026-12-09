@@ -576,6 +576,15 @@ export const uz: Dictionary = {
     resetTokenExpired:
       "Parolni tiklaş havolasining muddati tugagan. Yangi havola sörang.",
     requestNewReset: "Yangi havola söraş",
+    confirmEmailTitle: "Elektron poçtani tasdiqlaş",
+    confirmEmailDone:
+      "Elektron poçta tasdiqlandi. Ariza tekşiruvni kutmoqda — ma'qullangandan söng email va SMS yuboramiz, arizada körsatilgan parol bilan kiriş mumkin böladi.",
+    confirmEmailAlready: "Bu elektron poçta allaqaçon tasdiqlangan. Ariza tekşiruvni kutmoqda.",
+    confirmEmailExpired:
+      "Havolaning muddati tugagan. Telegram orqali bizga yozing — yangisini yuboramiz.",
+    confirmEmailInvalid:
+      "Havola yaroqsiz yoki ariza allaqaçon köribçiqilgan.",
+    toHome: "Boş sahifaga",
     inviteTitle: "MARRA taklifnomasini faollaştiriş",
     inviteSubtitle:
       "MARRA tizimidagi rasmiy akkauntingizni faollaştiriş uçun parol örnating.",
@@ -886,6 +895,11 @@ export const uz: Dictionary = {
     venueNameLabel: "Maydon nomi",
     venueAddressLabel: "Manzil",
     appApprovedNotice: "Taşkilot tasdiqlandi va vakil faollaştirildi.",
+    appEmailConfirmed: "Elektron poçta tasdiqlangan",
+    appEmailNotConfirmed: "Elektron poçta tasdiqlanmagan",
+    appApproveNeedsEmail: "Arizaçi elektron poçtasini tasdiqlagandan söng ma'qullaş mumkin.",
+    appResendConfirm: "Havolani qayta yuboriş",
+    appResendConfirmNotice: "Elektron poçtani tasdiqlaş havolasi arizaçiga yuborildi.",
     appRejectedNotice: "Ariza rad etildi.",
     bankCreatedNotice: "Taşkilot yaratildi va tasdiqlandi.",
     bankSuspendedNotice: "Taşkilot töxtatildi, vakillarning faol sessiyalari yakunlandi.",

@@ -65,15 +65,28 @@ if (!isDev && !fs.existsSync(path.join(cwd, ".next", "BUILD_ID"))) {
 }
 
 console.info("");
+// Same rule as scripts/demo-password.ts: never print a password the seeder did not set.
+const hasCustomDemoPassword =
+  Boolean(process.env.DEMO_USER_PASSWORD?.trim()) ||
+  (() => {
+    try {
+      return /^\s*DEMO_USER_PASSWORD\s*=\s*\S/m.test(
+        fs.readFileSync(path.join(cwd, ".env.local"), "utf8")
+      );
+    } catch {
+      return false;
+    }
+  })();
+const demoPw = hasCustomDemoPassword ? "<DEMO_USER_PASSWORD>" : "BslDemo2026!";
 console.info("======================================================================");
 console.info(`  MARRA — Isolated Local Demo`);
 console.info(`  URL:           http://${host}:${port}`);
 console.info(`  Database:      ${demoPgRel} (isolated, non-production)`);
 console.info(`  Mail Sink:     .data/demo-mail-sink (local reset/invite emails; external SMTP disabled)`);
-console.info(`  SUPER_ADMIN:   admin@marra-demo.example           / BslDemo2026!`);
-console.info(`  ORGANIZER:     organizer@marra-demo.example       / BslDemo2026!`);
-console.info(`  ORG_MANAGER:   manager.team@marra-demo.example    / BslDemo2026! (university)`);
-console.info(`  ORG_MANAGER:   manager.vostok@marra-demo.example  / BslDemo2026! (demo bank)`);
+console.info(`  SUPER_ADMIN:   admin@marra-demo.example           / ${demoPw}`);
+console.info(`  ORGANIZER:     organizer@marra-demo.example       / ${demoPw}`);
+console.info(`  ORG_MANAGER:   manager.team@marra-demo.example    / ${demoPw} (university)`);
+console.info(`  ORG_MANAGER:   manager.vostok@marra-demo.example  / ${demoPw} (demo bank)`);
 console.info("======================================================================");
 console.info("");
 

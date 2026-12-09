@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { closeDb, ensureDbReady, query } from "@/lib/db/client";
-import { hashPassword } from "@/lib/auth/password";
+import { hashPassword, hashToken } from "@/lib/auth/password";
 import { reviewBankApplicationTx } from "@/lib/db/tournament-ops";
+import { confirmApplicationEmail } from "@/lib/auth/application-email";
 import { clearDevMailbox, getDevMailbox } from "@/lib/mail/mailer";
 import { clearDevSmsOutbox, getDevSmsOutbox } from "@/lib/notifications/sms";
 import {
@@ -208,6 +209,36 @@ describe("MARRA notifications — non-blocking Email + SMS lifecycle", () => {
       "Notify Approved Corp"
     );
     await flushNotificationDelivery();
+
+    // The applicant email carries a one-time confirmation link.
+    const confirmUrl = String(
+      getDevMailbox().find((m) => m.to === "approve.notify@marra.test")?.meta?.confirmUrl ?? ""
+    );
+    expect(confirmUrl).toMatch(/\/confirm-email\/[a-f0-9]{64}$/);
+    const token = confirmUrl.split("/").pop()!;
+
+    // Approval is refused until the applicant proves they own the email.
+    await expect(
+      reviewBankApplicationTx({
+        applicationId: approvedApp.id,
+        decision: "APPROVED",
+        reviewNotes: "Too early",
+        actor: adminActor,
+      })
+    ).rejects.toThrow("Applicant email is not confirmed yet");
+
+    expect(await confirmApplicationEmail("0".repeat(64))).toBe("invalid");
+    expect(await confirmApplicationEmail("not-a-token")).toBe("invalid");
+    expect(await confirmApplicationEmail(token)).toBe("confirmed");
+    expect(await confirmApplicationEmail(token)).toBe("already");
+
+    // The raw token is never stored, only its hash.
+    const stored = await query<{ email_confirm_token_hash: string }>(
+      "SELECT email_confirm_token_hash FROM organization_applications WHERE id = $1",
+      [approvedApp.id]
+    );
+    expect(stored.rows[0]!.email_confirm_token_hash).not.toBe(token);
+
     clearDevMailbox();
     clearDevSmsOutbox();
 
@@ -242,6 +273,16 @@ describe("MARRA notifications — non-blocking Email + SMS lifecycle", () => {
     clearDevMailbox();
     clearDevSmsOutbox();
 
+    // An expired link does not confirm; a link of a reviewed application is dead.
+    const staleToken = "a".repeat(64);
+    await query(
+      `UPDATE organization_applications
+       SET email_confirm_token_hash = $2, email_confirm_expires_at = NOW() - INTERVAL '1 day'
+       WHERE id = $1`,
+      [rejectedApp.id, hashToken(staleToken)]
+    );
+    expect(await confirmApplicationEmail(staleToken)).toBe("expired");
+
     const rejected = await reviewBankApplicationTx({
       applicationId: rejectedApp.id,
       decision: "REJECTED",
@@ -249,6 +290,11 @@ describe("MARRA notifications — non-blocking Email + SMS lifecycle", () => {
       actor: adminActor,
     });
     expect(rejected.status).toBe("REJECTED");
+    await query(
+      "UPDATE organization_applications SET email_confirm_expires_at = NOW() + INTERVAL '1 day' WHERE id = $1",
+      [rejectedApp.id]
+    );
+    expect(await confirmApplicationEmail(staleToken)).toBe("invalid");
 
     notifyApplicationReviewed({
       decision: "REJECTED",

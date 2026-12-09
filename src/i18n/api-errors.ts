@@ -25,6 +25,8 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["An account with this email already exists", "Аккаунт с этим email уже существует.", "Bu elektron poçta bilan hisob allaqaçon mavjud."],
   ["An active tournament cannot be reverted back to upcoming or open registration", "Идущий турнир нельзя вернуть в статус «Скоро» или «Регистрация».", "Davom etayotgan turnirni «Tez orada» yoki «Röyxatdan ötiş» holatiga qaytarib bölmaydi."],
   ["An organization application or account with this email already exists.", "Заявка или аккаунт с этим email уже существует.", "Bu elektron poçta bilan ariza yoki hisob allaqaçon mavjud."],
+  ["Applicant email is not confirmed yet", "Заявитель ещё не подтвердил почту. Одобрить заявку можно только после подтверждения.", "Arizaçi hali elektron poçtasini tasdiqlamagan. Arizani faqat tasdiqlangandan söng ma'qullaş mumkin."],
+  ["Application email is already confirmed", "Почта уже подтверждена.", "Elektron poçta allaqaçon tasdiqlangan."],
   ["Application has already been reviewed", "Заявка уже рассмотрена.", "Ariza allaqaçon köribçiqilgan."],
   ["Application is no longer in PENDING state", "Заявка больше не на рассмотрении.", "Ariza endi köribçiqiş bosqiçida emas."],
   ["Archived competition cannot be completed until restored", "Архивное соревнование нельзя завершить, пока его не восстановят.", "Arxivlangan musobaqani tiklanmaguça yakunlab bölmaydi."],

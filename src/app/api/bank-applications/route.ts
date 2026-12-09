@@ -14,6 +14,11 @@ import {
 } from "@/lib/http";
 import { slugify } from "@/lib/format";
 import { notifyApplicationSubmitted } from "@/lib/notifications/events";
+import { getAppBaseUrl } from "@/lib/mail/mailer";
+import {
+  applicationConfirmUrl,
+  createApplicationEmailToken,
+} from "@/lib/auth/application-email";
 
 const UNIFORM_EMAIL_CONFLICT_MESSAGE =
   "An organization application or account with this email already exists.";
@@ -54,6 +59,9 @@ export async function POST(request: Request) {
     const bankSlug = slugify(input.bankName) || `bank-${Date.now().toString(36)}`;
     const passwordHash = await hashPasswordAsync(input.password);
     const applicationId = crypto.randomUUID();
+    // Proof of email ownership: approval is refused until this link is opened.
+    const emailToken = createApplicationEmailToken();
+    const confirmUrl = applicationConfirmUrl(getAppBaseUrl(request), emailToken.token);
 
     await withTenantTransaction(null, async (tx) => {
       const recheckRes = await tx.query<{ unavailable: boolean }>(
@@ -69,9 +77,10 @@ export async function POST(request: Request) {
       await tx.query(
         `INSERT INTO organization_applications (
            id, organization_type, bank_name, short_name, bank_slug, license_number, city, website_url, description,
-           applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status, corporate_kind
+           applicant_name, applicant_email, applicant_phone, applicant_title, password_hash, status, corporate_kind,
+           email_confirm_token_hash, email_confirm_expires_at
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, LOWER($11), $12, $13, $14, 'PENDING', $15)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, LOWER($11), $12, $13, $14, 'PENDING', $15, $16, $17)`,
         [
           applicationId,
           input.organizationType,
@@ -88,6 +97,8 @@ export async function POST(request: Request) {
           input.applicantTitle,
           passwordHash,
           corporateKind,
+          emailToken.tokenHash,
+          emailToken.expiresAt.toISOString(),
         ]
       );
 
@@ -122,6 +133,8 @@ export async function POST(request: Request) {
       applicantEmail: normalizedEmail,
       applicantPhone: input.applicantPhone,
       city: input.city,
+      confirmUrl,
+      confirmExpiresAt: emailToken.expiresAt,
     });
 
     return NextResponse.json(
