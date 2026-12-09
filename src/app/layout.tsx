@@ -54,6 +54,11 @@ export async function generateMetadata(): Promise<Metadata> {
       template: "%s — MARRA",
     },
     description: copy.description,
+    // Bing Webmaster Tools ownership (public code). Bing's index feeds
+    // ChatGPT search and Copilot.
+    verification: {
+      other: { "msvalidate.01": "88586C81506ABF057A7A8A913B3383F4" },
+    },
     icons: {
       icon: [
         { url: "/brand/marra-favicon-32.png", sizes: "32x32", type: "image/png" },
