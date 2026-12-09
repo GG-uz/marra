@@ -27,26 +27,11 @@ import {
   computeNonEloTournamentAwards,
   getTierRankingPolicy,
 } from "../src/lib/domain/non-elo-engine";
+import { demoPasswordLabel, resolveDemoPassword } from "./demo-password";
 import type { SessionUser } from "../src/types/domain";
 
 const DEFAULT_DEMO_PG_DIR = ".data/bsl-demo-pg";
 
-/**
- * Demo password: DEMO_USER_PASSWORD from the environment, else from the
- * git-ignored `.env.local` (only that one key is read), else the public default.
- */
-function resolveDemoPassword(): string {
-  const fromEnv = process.env.DEMO_USER_PASSWORD?.trim();
-  if (fromEnv) return fromEnv;
-  try {
-    const local = fs.readFileSync(path.join(process.cwd(), ".env.local"), "utf8");
-    const match = local.match(/^\s*DEMO_USER_PASSWORD\s*=\s*["']?([^"'\r\n]+)["']?\s*$/m);
-    if (match?.[1]?.trim()) return match[1].trim();
-  } catch {
-    // no .env.local — fall through to the default
-  }
-  return "BslDemo2026!";
-}
 const DEFAULT_DEMO_UPLOADS_DIR = ".data/demo-uploads";
 const DEFAULT_DEMO_MAIL_DIR = ".data/demo-mail-sink";
 
@@ -1170,15 +1155,16 @@ async function main() {
     [roleMap.get("ORGANIZER"), hashToken(generateSecureToken(24)), adminId]
   );
 
+  const pw = demoPasswordLabel();
   console.info("======================================================================");
   console.info(`[MARRA demo:seed] Isolated university demo dataset ready at: ${demoPgDir}`);
   console.info("  Organizations: 8 Uzbekistan Universities (TEAM, WIUT, INHA, TUIT, MDIS, Webster, TDIU, NUUz)");
   console.info("                 + 4 fictional corporates (2 demo banks, 2 demo companies) in a corporate football league");
-  console.info("  CORP MANAGER:  manager.vostok@marra-demo.example / BslDemo2026! (Демо Банк «Восток»)");
+  console.info(`  CORP MANAGER:  manager.vostok@marra-demo.example / ${pw} (Демо Банк «Восток»)`);
   console.info("  Disciplines:   Football, Volleyball, Chess (SPORTS) + Mathematics, IT/Algorithms (ACADEMICS)");
-  console.info("  SUPER_ADMIN:   admin@marra-demo.example         / BslDemo2026!");
-  console.info("  ORGANIZER:     organizer@marra-demo.example     / BslDemo2026!");
-  console.info("  ORG_MANAGER:   manager.team@marra-demo.example  / BslDemo2026! (TEAM University)");
+  console.info(`  SUPER_ADMIN:   admin@marra-demo.example         / ${pw}`);
+  console.info(`  ORGANIZER:     organizer@marra-demo.example     / ${pw}`);
+  console.info(`  ORG_MANAGER:   manager.team@marra-demo.example  / ${pw} (TEAM University)`);
   console.info("======================================================================");
 
   await closeDb();

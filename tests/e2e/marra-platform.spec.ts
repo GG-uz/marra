@@ -1,10 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
+import { resolveDemoPassword } from "../../scripts/demo-password";
 
 /**
  * MARRA end-to-end suite against the isolated demo dataset (`npm run demo:reset`,
- * then `DEMO_PORT=3005 npm run demo:start`). Accounts come from scripts/seed-demo.ts.
+ * then `DEMO_PORT=3005 npm run demo:start`). Accounts come from scripts/seed-demo.ts;
+ * the password is resolved the same way the seeder sets it (DEMO_USER_PASSWORD).
+ * Against another server: E2E_BASE_URL=http://localhost:3000 npm run test:e2e.
  */
-const DEMO_PASSWORD = "BslDemo2026!";
+const DEMO_PASSWORD = resolveDemoPassword();
 const ACCOUNTS = {
   admin: "admin@marra-demo.example",
   organizer: "organizer@marra-demo.example",

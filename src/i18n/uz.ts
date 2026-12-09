@@ -211,8 +211,6 @@ export const uz: Dictionary = {
     aboutHeading: "MARRA tizimi qanday işlaydi",
     aboutLead:
       "MARRA sport turnirlari va akademik olimpiadalarni taşkilotlarning yagona şaffof reytingida birlaştiradi.",
-    aboutLaunchNote:
-      "Birinçi bölib Özbekiston universitetlar ligasi boşlanadi, keyin — korporativ çempionatlar. Maktablar divizioni — keyingi bosqiç.",
     audienceGroups: [
       {
         icon: "clipboard" as const,
@@ -287,8 +285,6 @@ export const uz: Dictionary = {
     joinHeading: "Taşkilotingiz hali MARRA platformasida emasmi?",
     joinBody:
       "Ariza tekşirilgaç jamoalar, tarkiblar va turnirlarda iştirok etiş uçun işçi kabinet oçiladi.",
-    joinFutureNote:
-      "Xususiy kompaniyalar, korxonalar va boşqa korporativ taşkilotlar uçun röyxatdan ötiş keyingi bosqiçlarda oçiladi.",
     joinLearnMore: "Taşkilotlar uçun batafsil",
     profileTeams: "Taşkilot jamoalari",
     profileHistory: "Turnir natijalari va mukofotlar",
