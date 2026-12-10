@@ -18,8 +18,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata(
     {
-      ru: { title: "Рейтинг вузов и компаний Узбекистана", description: "Официальный M-рейтинг MARRA: у университетов 50% спорт (Эло) и 50% олимпиады, у компаний и банков 100% спорт. Места, очки и изменения за сезон." },
-      uz: { title: "Özbekiston universitetlari va kompaniyalari reytingi", description: "MARRA rasmiy M-reytingi: universitetlarda 50% sport (Elo) va 50% olimpiadalar, kompaniya va banklarda 100% sport. Örinlar, oçkolar va mavsumdagi özgarişlar." },
+      ru: { title: "Рейтинг вузов и компаний Узбекистана", description: "Официальный M-рейтинг MARRA: у университетов 50% спорт и 50% олимпиады, у компаний и банков 100% спорт. Места, очки и изменения за сезон." },
+      uz: { title: "Özbekiston universitetlari va kompaniyalari reytingi", description: "MARRA rasmiy M-reytingi: universitetlarda 50% sport va 50% olimpiadalar, kompaniya va banklarda 100% sport. Örinlar, oçkolar va mavsumdagi özgarişlar." },
     },
     "/rankings"
   );

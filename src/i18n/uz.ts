@@ -96,7 +96,7 @@ export const uz: Dictionary = {
   },
   tooltips: {
     rankingPoints:
-      "MARRA mavsumiy M-reyting ballari tasdiqlangan Elo öyinlari hamda yakunlangan olimpiada va Elosiz turnirlar böyiça hisoblanadi.",
+      "MARRA mavsumiy M-reyting ballari tasdiqlangan öyinlar hamda yakunlangan olimpiada va turnirlardagi örinlar böyiça hisoblanadi.",
     goalDifference:
       "Guruh bosqiçidagi tasdiqlangan öyinlarda urilgan va ötkazib yuborilgan gollar farqi (U − Ötk).",
     qualificationCriteria:
@@ -182,7 +182,7 @@ export const uz: Dictionary = {
     heroLead:
       "Jadval, hisob va har bir jamoaning reytingi — bir joyda.",
     heroLaunchStage:
-      "Universitetlar · Kompaniyalar va banklar · Maktablar — 50% Sport (Elo) + 50% Akademiya (olimpiadalar).",
+      "Universitetlar · Kompaniyalar va banklar · Maktablar — 50% Sport + 50% Akademiya (olimpiadalar).",
     heroCapabilities: [
       "2026-yilgi universitetlar ligasi jonli",
       "Korporativ va bank çempionatlari",
@@ -220,7 +220,7 @@ export const uz: Dictionary = {
           "Reglament, taqvim, olimpiada protokollari va mavsum yakunlari ustidan töliq nazorat.",
         points: [
           "Formatlar: guruh va pley-off, doiraviy tizim, çiqib ketiş va olimpiada örinlari",
-          "Elo va Elosiz M-ballarni avtomatik hisoblaş",
+          "Öyinlar va örinlar uçun M-ballarni avtomatik hisoblaş",
           "Jonli hisob, gollar, kartoçkalar, penaltilar va tenglikni hal qiliş",
         ],
       },
@@ -270,7 +270,7 @@ export const uz: Dictionary = {
       {
         actor: "MARRA reyting tizimi",
         title: "Şaffof M-reyting",
-        body: "Tizim Elo va Elosiz özgarişlarni avtomatik hisoblaydi, darajalarni yangilaydi va özgarmas jurnalda e'lon qiladi.",
+        body: "Tizim öyinlar va örinlar uçun reyting özgarişlarini avtomatik hisoblaydi, darajalarni yangilaydi va özgarmas jurnalda e'lon qiladi.",
       },
     ],
   },
@@ -309,7 +309,7 @@ export const uz: Dictionary = {
     benefits: [
       {
         title: "Yagona şaffof M-reyting",
-        body: "Yumşoq mağlubiyat va sun'iy ball yiğiştan himoyaga ega adolatli MARRA Elo formulasi hamda olimpiadalar uçun alohida şkala. Har bir özgariş özgarmas jurnalda qayd etiladi.",
+        body: "Yumşoq mağlubiyat va sun'iy ball yiğiştan himoyaga ega adolatli MARRA reyting formulasi hamda olimpiadalar uçun alohida şkala. Har bir özgariş özgarmas jurnalda qayd etiladi.",
       },
       {
         title: "Tasdiqlangan taşkilot profili",
@@ -344,7 +344,7 @@ export const uz: Dictionary = {
         title: "Turnirlar, olimpiadalar va protokollar",
         points: [
           "Sport formatlari (guruhlar, pley-off, liga) va olimpiada örinlari",
-          "Elo va Elosiz M-ballarni avtomatik hisoblaş (mahalliy, şahar va respublika turnirlari)",
+          "Öyinlar va örinlar uçun M-ballarni avtomatik hisoblaş (mahalliy, şahar va respublika turnirlari)",
           "Jonli hisob, öyin voqealari va bahsli tengliklarni hal qiliş",
         ],
       },
@@ -1016,8 +1016,8 @@ export const uz: Dictionary = {
       ACADEMICS: "Akademiya",
     },
     scoringModes: {
-      ELO: "MARRA Elo",
-      NON_ELO: "Elosiz",
+      ELO: "Öyinlar uçun ballar",
+      NON_ELO: "Örinlar uçun ballar",
     },
     tiers: {
       LOCAL: "Mahalliy",
@@ -1025,7 +1025,7 @@ export const uz: Dictionary = {
       NATIONAL: "Respublika",
     },
     ledgerSources: {
-      ELO_MATCH: "Elo öyini",
+      ELO_MATCH: "Reytingli öyin",
       NON_ELO_TOURNAMENT: "Olimpiada / Kubok",
       SEASON_RESET: "Mavsum reseti (30%)",
       MANUAL_ADJUSTMENT: "Tuzatiş",
@@ -1050,7 +1050,7 @@ export const uz: Dictionary = {
           title: "Universitetlar",
           tagline: "Universitetlararo sport va akademik olimpiadalar ligasi",
           description:
-            "Futbol, voleybol va şaxmat böyiça reyting öyinlari (Elo) hamda matematika va informatika olimpiadalari — oliygohlarning yagona reytingida. Mavsumning birinçi sport turi — futbol.",
+            "Futbol, voleybol va şaxmat böyiça reyting öyinlari hamda matematika va informatika olimpiadalari — oliygohlarning yagona reytingida. Mavsumning birinçi sport turi — futbol.",
           points: [
             "Umumiy reyting: 50% Sport + 50% Akademiya",
             "Tasdiqlangan universitet profili va oçiq M-ballar jurnali",
@@ -1111,7 +1111,7 @@ export const uz: Dictionary = {
     rankings: {
       title: "MARRA reytingi",
       subtitle:
-        "Rasmiy mavsumiy M-reyting: universitetlar va maktablarda 50% Sport (Elo) + 50% Akademiya (olimpiadalar), kompaniyalar va banklarda — 100% Sport (Elo).",
+        "Rasmiy mavsumiy M-reyting: universitetlar va maktablarda 50% Sport + 50% Akademiya (olimpiadalar), kompaniyalar va banklarda — 100% Sport.",
       modes: {
         overall: "Umumiy",
         sports: "Sport",
@@ -1153,12 +1153,12 @@ export const uz: Dictionary = {
         {
           label: "1000 M start va 500 M çegara",
           detail:
-            "Har bir yangi sport turi yoki olimpiada aynan 1000 M dan boşlanadi (jumladan Elosiz olimpiadalar). Reyting heç qaçon 500 M dan pastga tuşmaydi.",
+            "Har bir yangi sport turi yoki olimpiada aynan 1000 M dan boşlanadi (jumladan olimpiadalar). Reyting heç qaçon 500 M dan pastga tuşmaydi.",
         },
         {
           label: "Yumşoq mağlubiyat (0.5x) va anti-farm",
           detail:
-            "Elo öyinlarida (koeffitsiyent 32 — örtoqlik, 48 — çempionat) manfiy özgariş ikki barobar yumşatiladi. Ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi.",
+            "Reytingli öyinlarda (koeffitsiyent 32 — örtoqlik, 48 — çempionat) manfiy özgariş ikki barobar yumşatiladi. Ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi.",
         },
         {
           label: "Saralaş = 0 M va faollik çegaralari",
@@ -1251,17 +1251,17 @@ export const uz: Dictionary = {
         tabLabel: "Çaqiruvlar",
         title: "Universitetlararo öyin çaqiruvlari",
         subtitle:
-          "Elo reytingli sport turlarida boşqa tasdiqlangan universitetlarga öyin çaqiruvi yuboring. Çaqiruv qabul qilingaç avtomatik öyin yaratiladi va yakuniy hisobni faqat MARRA hakamlari tasdiqlaydi.",
+          "Reytingli öyinlar ötkaziladigan sport turlarida boşqa tasdiqlangan universitetlarga öyin çaqiruvi yuboring. Çaqiruv qabul qilingaç avtomatik öyin yaratiladi va yakuniy hisobni faqat MARRA hakamlari tasdiqlaydi.",
         refereeRuleNotice:
-          "Adolatli reyting qoidasi: universitet vakili yakuniy hisobni tasdiqlay olmaydi. Çaqiruv qabul qilingaç öyin MARRA taşkilotçisi konsolida paydo böladi va natija hamda Elo ni hakam tasdiqlaydi.",
+          "Adolatli reyting qoidasi: universitet vakili yakuniy hisobni tasdiqlay olmaydi. Çaqiruv qabul qilingaç öyin MARRA taşkilotçisi konsolida paydo böladi va natija va reytingni hakam tasdiqlaydi.",
         createTitle: "Universitetga çaqiruv yuboriş",
-        disciplineLabel: "Sport turi (Elo)",
+        disciplineLabel: "Sport turi",
         yourTeamLabel: "Sizning jamoangiz",
         opponentOrgLabel: "Raqib universitet",
         proposedAtLabel: "Taklif etilgan sana va vaqt",
         venueLabel: "Maydon (ixtiyoriy)",
         noteLabel: "Izoh",
-        isRatedLabel: "Reytingli öyin (MARRA Elo)",
+        isRatedLabel: "Reytingli öyin",
         sendButton: "Çaqiruv yuboriş",
         noTeamForDiscipline:
           "Avval «Jamoalar va öyinçilar» bölimida uşbu sport turi yoki olimpiada böyiça jamoa yarating.",
@@ -1271,7 +1271,7 @@ export const uz: Dictionary = {
         acceptButton: "Qabul qiliş",
         declineButton: "Rad etiş",
         cancelButton: "Bekor qiliş",
-        ratedBadge: "Reytingli (Elo)",
+        ratedBadge: "Reytingli",
         unratedBadge: "Örtoqlik (0 M)",
         matchCreatedBadge: "Öyin yaratilgan",
         awaitingReferee: "MARRA hakami tasdiğini kutmoqda",
@@ -1301,7 +1301,7 @@ export const uz: Dictionary = {
         standaloneSectionTitle:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar",
         standaloneSectionSubtitle:
-          "Turnirdan taşqari rasmiy öyinlar yarating yoki universitetlarning qabul qilingan çaqiruvlari hisobini MARRA Elo hisobi bilan tasdiqlang.",
+          "Turnirdan taşqari rasmiy öyinlar yarating yoki universitetlarning qabul qilingan çaqiruvlari hisobini tasdiqlang — MARRA reytingi darhol hisoblanadi.",
         createStandaloneTitle: "Turnirdan taşqari öyin yaratiş",
         matchTypeLabel: "Öyin turi",
         matchTypes: {
@@ -1313,14 +1313,14 @@ export const uz: Dictionary = {
         challengeSourceBadge: "Universitet çaqiruvidan",
         noStandaloneMatches:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar hali yöq.",
-        eloAppliedPrefix: "MARRA Elo hisoblandi:",
+        eloAppliedPrefix: "MARRA reytingi hisoblandi:",
         eloCorrectedPrefix: "Hisob tuzatildi, reyting qayta hisoblandi:",
         antiFarmBlockedBanner:
           "Hisob tasdiqlandi, ammo sun'iy ball yiğiştan himoya işga tuşdi: reyting özgarmadi (0 M), çunki jamoalar yaqinda özaro öynagan.",
         unratedConfirmBanner: "Hisob tasdiqlandi (reytingdan taşqari öyin — 0 M).",
         alreadyRatedBanner:
           "Hisob yangilandi (reyting avval hisoblangan edi).",
-        academicsTitle: "Olimpiada (Elosiz) yakuniy örinlari",
+        academicsTitle: "Olimpiada yakuniy örinlari",
         academicsSubtitle:
           "Tasdiqlangan taşkilotlarga yakuniy örinlarni belgilang va musobaqani yakunlang — M-ballar tanlangan daraja böyiça hisoblanib reyting jurnaliga yoziladi.",
         placementCol: "Örin",

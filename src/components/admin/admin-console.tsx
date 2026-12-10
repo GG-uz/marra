@@ -134,6 +134,7 @@ export function AdminConsole({
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<AdminTab>(initialTab);
   const tabListRef = useRef<HTMLDivElement>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
   // On a narrow screen the strip scrolls sideways: keep the chosen tab in view
   // without scrolling the page itself.
   useEffect(() => {
@@ -323,6 +324,17 @@ export function AdminConsole({
     return t.common.pending;
   }
 
+  // Results show at the top of the panel; bring them into view, since the
+  // action that produced them is usually far down the page or in a dialog.
+  useEffect(() => {
+    if (!error && !notice) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bannerRef.current?.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [error, notice]);
+
   async function apiCall(
     url: string,
     method: "POST" | "PATCH" | "DELETE",
@@ -370,6 +382,7 @@ export function AdminConsole({
 
   return (
     <div className="flex flex-col gap-10">
+      <div ref={bannerRef} className="flex scroll-mt-28 flex-col gap-3 empty:hidden">
       {error ? (
         <ToastBanner
           kind="error"
@@ -384,6 +397,7 @@ export function AdminConsole({
           onDismiss={() => setNotice(null)}
         />
       ) : null}
+      </div>
 
       {/* Division switch: one division at a time, or all of them */}
       <div className="flex flex-col gap-2.5">
@@ -1975,14 +1989,15 @@ export function AdminConsole({
         busy={busy}
         onConfirm={async () => {
           if (!deleteBankTarget) return;
-          const ok = await apiCall(
+          // Close either way: the result (done or why not) shows at the top.
+          await apiCall(
             `/api/admin/banks/${deleteBankTarget.id}`,
             "DELETE",
             undefined,
             t.admin.bankDeletedNotice,
             { conflictMessage: t.admin.bankDeleteConflict }
           );
-          if (ok) setDeleteBankTarget(null);
+          setDeleteBankTarget(null);
         }}
         onCancel={() => setDeleteBankTarget(null)}
       />
