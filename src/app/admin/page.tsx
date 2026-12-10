@@ -7,7 +7,6 @@ import { getAdminOverviewData, listTournaments } from "@/lib/db/queries";
 import { Badge } from "@/components/ui/badge";
 import { AdminConsole } from "@/components/admin/admin-console";
 import { isAdminDivision, isAdminTab } from "@/lib/admin/tabs";
-import { TelegramSupportLink } from "@/components/support/telegram-support-link";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +49,6 @@ export default async function AdminPage({
             {user.fullName}
           </p>
         </div>
-        <TelegramSupportLink t={t} variant="compact" />
       </div>
 
       <AdminConsole
