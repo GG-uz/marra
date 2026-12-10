@@ -57,9 +57,12 @@ export function MatchRow({
       ? "border-border-strong bg-surface-raised text-foreground group-hover:border-primary/50"
       : "border-border bg-surface text-subtle-foreground group-hover:border-border-strong";
 
+  // "To be announced" only makes sense before kick-off.
+  const isUpcoming =
+    match.status === "SCHEDULED" || match.status === "POSTPONED";
   const contextMeta = showTournament
     ? match.tournamentName
-    : match.venueName ?? t.common.tba;
+    : (match.venueName ?? (isUpcoming ? t.common.tba : null));
 
   return (
     <Link
@@ -117,7 +120,9 @@ export function MatchRow({
           <span className="tabular-nums-mono whitespace-nowrap text-muted-foreground">
             {formatTashkentDateTime(match.scheduledAt, locale)}
           </span>
-          <span className="max-w-full truncate">{contextMeta}</span>
+          {contextMeta ? (
+            <span className="max-w-full truncate">{contextMeta}</span>
+          ) : null}
         </div>
 
         <span className="inline-flex justify-end text-subtle-foreground transition-[transform,color] duration-[230ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary">
@@ -198,7 +203,7 @@ export function MatchRow({
           <span className="tabular-nums-mono shrink-0">
             {formatTashkentDateTime(match.scheduledAt, locale)}
           </span>
-          <span className="truncate">{contextMeta}</span>
+          {contextMeta ? <span className="truncate">{contextMeta}</span> : null}
         </div>
       </div>
     </Link>

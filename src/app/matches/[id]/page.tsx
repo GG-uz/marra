@@ -193,10 +193,14 @@ export default async function MatchDetailPage({
               <Calendar className="size-4 text-subtle-foreground" aria-hidden="true" />
               {formatTashkentDateTime(match.scheduledAt, locale)}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-4 text-subtle-foreground" aria-hidden="true" />
-              {match.venueName ?? t.common.tba}
-            </span>
+            {match.venueName ||
+            match.status === "SCHEDULED" ||
+            match.status === "POSTPONED" ? (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="size-4 text-subtle-foreground" aria-hidden="true" />
+                {match.venueName ?? t.common.tba}
+              </span>
+            ) : null}
           </div>
         </div>
 

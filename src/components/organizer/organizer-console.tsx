@@ -588,7 +588,7 @@ export function OrganizerConsole({
               >
                 {seasons.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name}
+                    {displaySeasonName(s.name, locale)}
                   </option>
                 ))}
               </Select>

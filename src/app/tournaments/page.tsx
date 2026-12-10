@@ -207,7 +207,7 @@ export default async function TournamentsPage({
               </option>
               {seasons.map((sea) => (
                 <option key={sea.id} value={sea.slug}>
-                  {sea.name}
+                  {displaySeasonName(sea.name, locale)}
                 </option>
               ))}
             </Select>

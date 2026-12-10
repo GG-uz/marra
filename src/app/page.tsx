@@ -212,7 +212,13 @@ export default async function HomePage() {
                     <span className="tabular-nums-mono shrink-0 whitespace-nowrap">
                       {formatTashkentDateTime(featuredMatch.scheduledAt, locale)}
                     </span>
-                    <span className="min-w-0 truncate">{featuredMatch.venueName ?? t.common.tba}</span>
+                    {featuredMatch.venueName ||
+                    featuredMatch.status === "SCHEDULED" ||
+                    featuredMatch.status === "POSTPONED" ? (
+                      <span className="min-w-0 truncate">
+                        {featuredMatch.venueName ?? t.common.tba}
+                      </span>
+                    ) : null}
                   </div>
                 </Link>
               ) : (
