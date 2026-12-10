@@ -3,7 +3,11 @@ import { z } from "zod";
 import { withTenantTransaction } from "@/lib/db/client";
 import { requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
-import { getClientIp } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync, getClientIp } from "@/lib/security/rate-limit";
+import {
+  extractManagedLogoFilename,
+  getLogoStorage,
+} from "@/lib/storage/logo-storage";
 import {
   assertSameOrigin,
   handleApiError,
@@ -17,7 +21,7 @@ const schema = z.object({
 
 export async function PATCH(
   request: Request,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   try {
     assertSameOrigin(request);
@@ -28,7 +32,7 @@ export async function PATCH(
     await withTenantTransaction(actor, async (tx) => {
       const beforeRes = await tx.query<{ id: string; status: string }>(
         "SELECT id, status FROM organizations WHERE id = $1 FOR UPDATE",
-        [id]
+        [id],
       );
       const before = beforeRes.rows[0];
       if (!before) throw new HttpError("Organization not found", 404);
@@ -40,7 +44,7 @@ export async function PATCH(
              verified_by = CASE WHEN $2 = 'VERIFIED' THEN COALESCE(verified_by, $3) ELSE verified_by END,
              updated_at = NOW()
          WHERE id = $1`,
-        [id, input.status, actor.id]
+        [id, input.status, actor.id],
       );
 
       if (input.status !== "VERIFIED") {
@@ -49,7 +53,7 @@ export async function PATCH(
            SET revoked_at = NOW()
            WHERE revoked_at IS NULL
              AND user_id IN (SELECT id FROM users WHERE organization_id = $1)`,
-          [id]
+          [id],
         );
         // Expire any pending unaccepted invitations targeting this suspended/rejected organization
         await tx.query(
@@ -58,7 +62,7 @@ export async function PATCH(
            WHERE organization_id = $1
              AND accepted_at IS NULL
              AND expires_at > NOW()`,
-          [id]
+          [id],
         );
       }
 
@@ -73,11 +77,170 @@ export async function PATCH(
           after: { status: input.status },
           ipAddress: getClientIp(request),
         },
-        tx
+        tx,
       );
     });
 
     return NextResponse.json({ ok: true, status: input.status });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+/**
+ * Deletes an organization and everything that belongs only to it: its users
+ * (and their sessions), teams, players, tournament entries, ratings and rating
+ * history, invitations, challenges, its approved application and the matches
+ * its teams have not played yet, plus the stored logo, certificates and match
+ * photos. The append-only audit log keeps a record of the deletion.
+ *
+ * Refused (409) once its teams have played or are playing a match: those
+ * results already moved other organizations' ratings, so the organization is
+ * suspended instead of erased.
+ */
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  try {
+    assertSameOrigin(request);
+    const actor = await requireRole(["SUPER_ADMIN"]);
+    const ip = getClientIp(request);
+    const rl = await checkRateLimitAsync(
+      `admin-orgs-delete:${actor.id}:${ip}`,
+      10,
+      60_000,
+    );
+    if (!rl.allowed) {
+      throw new HttpError(
+        `Too many requests. Retry in ${rl.retryAfterSeconds}s`,
+        429,
+      );
+    }
+    const { id } = await context.params;
+    if (!z.string().uuid().safeParse(id).success) {
+      throw new HttpError("Organization not found", 404);
+    }
+
+    const fileUrls = await withTenantTransaction(actor, async (tx) => {
+      const orgRes = await tx.query<{
+        id: string;
+        name: string;
+        short_name: string;
+        slug: string;
+        type: string;
+        status: string;
+        logo_url: string | null;
+      }>(
+        `SELECT id, name, short_name, slug, type, status, logo_url
+         FROM organizations WHERE id = $1 FOR UPDATE`,
+        [id],
+      );
+      const org = orgRes.rows[0];
+      if (!org) throw new HttpError("Organization not found", 404);
+
+      const ownTeams = `SELECT id FROM teams WHERE organization_id = $1`;
+      const played = await tx.query<{ n: string }>(
+        `SELECT COUNT(*)::text AS n FROM matches
+         WHERE status IN ('LIVE', 'FINISHED')
+           AND (home_team_id IN (${ownTeams}) OR away_team_id IN (${ownTeams}))`,
+        [id],
+      );
+      if (Number(played.rows[0]?.n ?? 0) > 0) {
+        throw new HttpError(
+          "Organization has played matches and cannot be deleted. Suspend it instead.",
+          409,
+        );
+      }
+
+      const superAdmins = await tx.query<{ n: string }>(
+        `SELECT COUNT(*)::text AS n FROM users u JOIN roles r ON r.id = u.role_id
+         WHERE u.organization_id = $1 AND r.code = 'SUPER_ADMIN'`,
+        [id],
+      );
+      if (Number(superAdmins.rows[0]?.n ?? 0) > 0) {
+        throw new HttpError(
+          "A super administrator is attached to this organization",
+          409,
+        );
+      }
+
+      const photoRes = await tx.query<{ url: string }>(
+        `SELECT p.image_url AS url FROM match_photos p JOIN matches m ON m.id = p.match_id
+         WHERE m.home_team_id IN (${ownTeams}) OR m.away_team_id IN (${ownTeams})`,
+        [id],
+      );
+      const certRes = await tx.query<{ url: string }>(
+        `SELECT hemis_certificate_url AS url FROM players
+         WHERE organization_id = $1 AND hemis_certificate_url IS NOT NULL`,
+        [id],
+      );
+
+      const challenges = await tx.query(
+        `DELETE FROM match_challenges
+         WHERE challenger_org_id = $1 OR opponent_org_id = $1`,
+        [id],
+      );
+      const matches = await tx.query(
+        `DELETE FROM matches
+         WHERE home_team_id IN (${ownTeams}) OR away_team_id IN (${ownTeams})`,
+        [id],
+      );
+      const users = await tx.query(
+        `DELETE FROM users WHERE organization_id = $1`,
+        [id],
+      );
+      const applications = await tx.query(
+        `DELETE FROM organization_applications WHERE approved_organization_id = $1`,
+        [id],
+      );
+      // Teams, players, rosters, entries, ratings, rating ledger, placements,
+      // awards and invitations go with the organization (ON DELETE CASCADE).
+      await tx.query("DELETE FROM organizations WHERE id = $1", [id]);
+
+      await writeAuditLog(
+        {
+          actorUserId: actor.id,
+          actorRole: actor.role,
+          action: "ORGANIZATION_DELETED",
+          entityType: "bank",
+          entityId: id,
+          before: {
+            name: org.name,
+            shortName: org.short_name,
+            slug: org.slug,
+            type: org.type,
+            status: org.status,
+          },
+          after: {
+            deletedUsers: users.rowCount ?? 0,
+            deletedMatches: matches.rowCount ?? 0,
+            deletedChallenges: challenges.rowCount ?? 0,
+            deletedApplications: applications.rowCount ?? 0,
+          },
+          ipAddress: ip,
+        },
+        tx,
+      );
+
+      return [
+        org.logo_url,
+        ...photoRes.rows.map((r) => r.url),
+        ...certRes.rows.map((r) => r.url),
+      ];
+    });
+
+    // Stored files go after the rows are gone; a failed file delete leaves an
+    // unreferenced blob, never a broken page.
+    const storage = getLogoStorage();
+    await Promise.all(
+      fileUrls.map((url) => {
+        const file = extractManagedLogoFilename(url);
+        return file ? storage.delete(file).catch(() => {}) : null;
+      }),
+    );
+
+    return NextResponse.json({ ok: true });
   } catch (error) {
     return handleApiError(error);
   }

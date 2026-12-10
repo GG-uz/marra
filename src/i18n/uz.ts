@@ -939,6 +939,13 @@ export const uz: Dictionary = {
     userDeletedNotice: "Foydalanuvçi öçirildi.",
     userDeleteConflict:
       "Foydalanuvçida aloqador yozuvlar yoki tarix mavjud. Öçiriş örniga akkauntni deaktiv qiling.",
+    deleteBank: "Öçiriş",
+    deleteBankConfirmTitle: "Taşkilotni butunlay öçirasizmi?",
+    deleteBankConfirmDesc:
+      "Qaytarib böliş imkoniyatisiz öçiriladi: xodimlarining akkauntlari, jamoalar, öyinçilar, turnir arizalari, reyting va uning tarixi, taklifnomalar, çaqiruvlar va hali öynalmagan matçlar, şuningdek logotip va fotosuratlar. Agar jamoalar allaqaçon matç öynagan bölsa, öçiriş rad etiladi — unda taşkilotni töxtating.",
+    bankDeletedNotice: "Taşkilot va uning barça ma'lumotlari öçirildi.",
+    bankDeleteConflict:
+      "Taşkilot jamoalari allaqaçon matç öynagan: bu natijalar boşqalarning reytingiga ta'sir qiladi. Öçiriş örniga taşkilotni töxtating.",
     seasonDefaultPrefix: "Mavsum",
   },
   footer: {

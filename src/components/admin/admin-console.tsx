@@ -242,6 +242,10 @@ export function AdminConsole({
     id: string;
     name: string;
   } | null>(null);
+  const [deleteBankTarget, setDeleteBankTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [deactivateUserTarget, setDeactivateUserTarget] = useState<{
     id: string;
     fullName: string;
@@ -975,6 +979,17 @@ export function AdminConsole({
                             {t.common.approve}
                           </Button>
                         )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="ml-2 text-[var(--color-danger)] hover:text-[var(--color-danger)]"
+                          disabled={busy}
+                          onClick={() =>
+                            setDeleteBankTarget({ id: b.id, name: b.name })
+                          }
+                        >
+                          {t.admin.deleteBank}
+                        </Button>
                       </DataTd>
                     </tr>
                   ))}
@@ -1944,6 +1959,32 @@ export function AdminConsole({
           if (ok) setSuspendBankTarget(null);
         }}
         onCancel={() => setSuspendBankTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={deleteBankTarget !== null}
+        title={t.admin.deleteBankConfirmTitle}
+        description={
+          deleteBankTarget
+            ? `${deleteBankTarget.name} — ${t.admin.deleteBankConfirmDesc}`
+            : t.admin.deleteBankConfirmDesc
+        }
+        confirmLabel={t.admin.deleteBank}
+        cancelLabel={t.common.cancel}
+        variant="danger"
+        busy={busy}
+        onConfirm={async () => {
+          if (!deleteBankTarget) return;
+          const ok = await apiCall(
+            `/api/admin/banks/${deleteBankTarget.id}`,
+            "DELETE",
+            undefined,
+            t.admin.bankDeletedNotice,
+            { conflictMessage: t.admin.bankDeleteConflict }
+          );
+          if (ok) setDeleteBankTarget(null);
+        }}
+        onCancel={() => setDeleteBankTarget(null)}
       />
 
       <ConfirmDialog

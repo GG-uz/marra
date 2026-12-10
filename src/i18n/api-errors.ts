@@ -12,6 +12,7 @@ type Triple = readonly [en: string, ru: string, uz: string];
 
 export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["A confirmed FINAL match is required to complete this tournament", "Чтобы завершить турнир, нужен подтверждённый финальный матч.", "Turnirni yakunlaş uçun tasdiqlangan final öyini kerak."],
+  ["A super administrator is attached to this organization", "К этой организации привязан суперадминистратор — сначала отвяжите его.", "Bu taşkilotga superadministrator biriktirilgan — avval uni ajrating."],
   ["A user account with this applicant email already exists", "Аккаунт с email заявителя уже существует.", "Arizaçi elektron poçtasi bilan hisob allaqaçon mavjud."],
   ["A user account with this email already exists", "Аккаунт с этим email уже существует.", "Bu elektron poçta bilan hisob allaqaçon mavjud."],
   ["A verified organization must be assigned to an ORG_MANAGER user", "Менеджеру организации нужно назначить подтверждённую организацию.", "Taşkilot menejeriga tasdiqlangan taşkilot biriktirilişi kerak."],
@@ -161,6 +162,7 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["Opponent organization not found", "Организация-соперник не найдена.", "Raqib taşkilot topilmadi."],
   ["Opponent team ID is required to accept a challenge", "Чтобы принять вызов, выберите команду.", "Çaqiruvni qabul qiliş uçun jamoani tanlang."],
   ["Organization application not found", "Заявка организации не найдена.", "Taşkilot arizasi topilmadi."],
+  ["Organization has played matches and cannot be deleted. Suspend it instead.", "Команды организации уже играли матчи: удалить её нельзя, только приостановить.", "Taşkilot jamoalari allaqaçon matç öynagan: uni öçirib bölmaydi, faqat töxtatiş mumkin."],
   ["Organization not found", "Организация не найдена.", "Taşkilot topilmadi."],
   ["Organization profile must be verified before accepting invitation", "Организация должна быть подтверждена до принятия приглашения.", "Taklifni qabul qilişdan oldin taşkilot tasdiqlangan bölişi kerak."],
   ["Organization profile must be verified first", "Сначала организация должна быть подтверждена.", "Avval taşkilot tasdiqlangan bölişi kerak."],
