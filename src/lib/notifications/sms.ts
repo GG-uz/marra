@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 
 export type SmsTransport = "eskiz" | "log";
 
@@ -32,6 +33,8 @@ export interface DeliveredSmsRecord extends Omit<OutgoingSms, "to"> {
  * functions must never stall on an unresponsive SMS gateway.
  */
 export const SMS_TIMEOUT_MS = 3500;
+
+export const SMS_PER_PHONE_PER_DAY = 10;
 
 const ESKIZ_LOGIN_URL = "https://notify.eskiz.uz/api/auth/login";
 const ESKIZ_SEND_URL = "https://notify.eskiz.uz/api/message/sms/send";
@@ -224,6 +227,22 @@ export async function sendSms(
 ): Promise<DeliveredSmsRecord | null> {
   const normalized = normalizeUzPhone(message.to);
   if (!normalized) return null;
+
+  // SMS cost money: cap how many texts one number can get per day.
+  // shortcut: per-instance unless BSL_RATE_LIMIT_BACKEND=redis; switch it on before heavy traffic.
+  const limit = await checkRateLimitAsync(
+    `sms:${normalized}`,
+    SMS_PER_PHONE_PER_DAY,
+    24 * 60 * 60 * 1000
+  );
+  if (!limit.allowed) {
+    if (!isTestMode(env)) {
+      console.warn(
+        `[MARRA SMS] daily limit reached for ${maskPhone(normalized)}, category=${message.category}`
+      );
+    }
+    return null;
+  }
 
   const transport = resolveSmsTransport(env);
   const id = crypto.randomUUID();

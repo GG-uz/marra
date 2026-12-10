@@ -192,12 +192,9 @@ describe("MARRA notifications — non-blocking Email + SMS lifecycle", () => {
     expect(applicantMail.subject).toContain("MARRA");
     expect(applicantMail.meta?.applicationId).toBe(created.id);
 
+    // Only the operator's own phone: no SMS to the applicant's unverified number.
     const sms = getDevSmsOutbox();
-    expect(sms).toHaveLength(2);
-    expect(sms.map((s) => s.to).sort()).toEqual([
-      "+998901234567",
-      "+998909998877",
-    ]);
+    expect(sms.map((s) => s.to)).toEqual(["+998909998877"]);
 
     delete process.env.NOTIFY_ADMIN_EMAIL;
     delete process.env.NOTIFY_ADMIN_PHONE;

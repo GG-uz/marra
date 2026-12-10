@@ -214,13 +214,9 @@ export function notifyApplicationSubmitted(
           confirmUrl: params.confirmUrl,
           confirmExpiresAt: params.confirmExpiresAt,
         }),
-      () =>
-        sendSms({
-          to: params.applicantPhone,
-          category: "application_submitted",
-          text: `MARRA: заявка организации «${params.organizationName}» получена и находится на рассмотрении.`,
-          meta: { applicationId: params.applicationId },
-        }),
+      // No SMS to the applicant here: the number is unverified and anyone can
+      // submit the form, so an SMS would let strangers send texts at our cost.
+      // The applicant gets an SMS only after an admin reviews the application.
     ];
 
     const adminEmail = process.env.NOTIFY_ADMIN_EMAIL?.trim();

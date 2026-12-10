@@ -6,10 +6,13 @@ import {
   maskPhone,
   normalizeUzPhone,
   sendSms,
+  SMS_PER_PHONE_PER_DAY,
 } from "@/lib/notifications/sms";
+import { resetRateLimiter } from "@/lib/security/rate-limit";
 
 describe("MARRA SMS provider — normalization, PII masking & Eskiz API", () => {
   beforeEach(() => {
+    resetRateLimiter();
     clearDevSmsOutbox();
     clearEskizTokenCache();
     vi.restoreAllMocks();
@@ -62,6 +65,18 @@ describe("MARRA SMS provider — normalization, PII masking & Eskiz API", () => 
     );
     expect(skipped).toBeNull();
     expect(getDevSmsOutbox()).toHaveLength(1);
+  });
+
+  it("caps texts per phone per day so the gateway cannot be abused", async () => {
+    const env = { SMS_TRANSPORT: "log", NODE_ENV: "test" } as NodeJS.ProcessEnv;
+    const send = (to: string) =>
+      sendSms({ to, text: "cap", category: "admin_alert" }, env);
+    for (let i = 0; i < SMS_PER_PHONE_PER_DAY; i++) {
+      expect(await send("+998 93 111 22 33")).not.toBeNull();
+    }
+    expect(await send("+998931112233")).toBeNull();
+    // Another number is not affected.
+    expect(await send("+998 93 111 22 44")).not.toBeNull();
   });
 
   it("authenticates with Eskiz, caches the Bearer token and sends via the API", async () => {
