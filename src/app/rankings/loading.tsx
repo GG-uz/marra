@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RankingsLoading() {
   return (
-    <div className="bsl-container flex flex-col gap-8 py-10 sm:py-12" aria-busy="true">
+    <div className="bsl-container flex min-h-[100svh] flex-col gap-8 py-10 sm:py-12" aria-busy="true">
       <div className="flex flex-col gap-4 border-b border-border pb-7">
         <Skeleton className="h-10 w-64 max-w-full" />
         <Skeleton className="h-5 w-[34rem] max-w-full" />
