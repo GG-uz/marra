@@ -267,6 +267,9 @@ export default async function MatchDetailPage({
                 {match.confirmedByName
                   ? ` — ${t.matchPage.confirmedBy}: ${match.confirmedByName}`
                   : ""}
+                {match.refereeName
+                  ? ` · ${t.matchPage.referee}: ${match.refereeName}`
+                  : ""}
               </span>
             </span>
           ) : (

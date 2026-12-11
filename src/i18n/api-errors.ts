@@ -163,6 +163,9 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["Opponent team ID is required to accept a challenge", "Чтобы принять вызов, выберите команду.", "Çaqiruvni qabul qiliş uçun jamoani tanlang."],
   ["Organization application not found", "Заявка организации не найдена.", "Taşkilot arizasi topilmadi."],
   ["Organization has played matches and cannot be deleted. Suspend it instead.", "Команды организации уже играли матчи: удалить её нельзя, только приостановить.", "Taşkilot jamoalari allaqaçon matç öynagan: uni öçirib bölmaydi, faqat töxtatiş mumkin."],
+  ["The bracket draw is only for knockout tournaments", "Жеребьёвка сетки есть только у турниров на выбывание.", "Setka qur'asi faqat çiqib ketiş turnirlari uçun."],
+  ["The bracket has already been drawn", "Жеребьёвка уже проведена: сетка создана.", "Qur'a allaqaçon ötkazilgan: setka yaratilgan."],
+  ["Cannot complete tournament: no played match is in the standings table", "Нельзя завершить турнир: в таблице нет ни одного сыгранного матча.", "Turnirni yakunlab bölmaydi: jadvalda birorta öynalgan öyin yöq."],
   ["Organization not found", "Организация не найдена.", "Taşkilot topilmadi."],
   ["Organization profile must be verified before accepting invitation", "Организация должна быть подтверждена до принятия приглашения.", "Taklifni qabul qilişdan oldin taşkilot tasdiqlangan bölişi kerak."],
   ["Organization profile must be verified first", "Сначала организация должна быть подтверждена.", "Avval taşkilot tasdiqlangan bölişi kerak."],
@@ -236,6 +239,8 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
 export const API_ERROR_PATTERNS: readonly { id: string; re: RegExp; ru: string; uz: string }[] = [
   { id: "photosMax", re: /^A match can have at most (\d+) photos$/, ru: "У матча может быть не больше {1} фото.", uz: "Öyinda {1} tadan köp surat bölişi mumkin emas." },
   { id: "activeTeamNotFound", re: /^Active team not found: /, ru: "Активная команда не найдена.", uz: "Faol jamoa topilmadi." },
+  { id: "minTeamsToStart", re: /^At least (\d+) approved teams are required to start the tournament$/, ru: "Чтобы начать турнир, нужно не меньше {1} одобренных команд.", uz: "Turnirni boşlaş uçun kamida {1} ta tasdiqlangan jamoa kerak." },
+  { id: "matchesOutsideTable", re: /^Cannot complete tournament: (\d+) played match\(es\) are not in any group table$/, ru: "Нельзя завершить турнир: {1} сыгранных матча(ей) не попали ни в одну таблицу группы. Откройте матч и выберите группу.", uz: "Turnirni yakunlab bölmaydi: {1} ta öynalgan öyin heç bir guruh jadvaliga kirmagan. Öyinni oçib, guruhni tanlang." },
   { id: "unconfirmedMatches", re: /^Cannot complete tournament: (\d+) match\(es\) are not confirmed finished$/, ru: "Нельзя завершить турнир: {1} матч(а) ещё не подтверждены.", uz: "Turnirni yakunlab bölmaydi: {1} ta öyin hali tasdiqlanmagan." },
   { id: "rosterByStatus", re: /^Cannot modify roster of a \w+ tournament entry\.$/, ru: "В этом статусе заявки состав менять нельзя.", uz: "Arizaning bu holatida tarkibni özgartirib bölmaydi." },
   { id: "rosterBelowMin", re: /^Cannot remove participant: remaining roster \((\d+)\) would fall below tournament minimum \((\d+)\)/, ru: "Нельзя убрать игрока: останется {1}, а минимум турнира — {2}. Можно снять заявку команды целиком.", uz: "Öyinçini olib taşlab bölmaydi: {1} kişi qoladi, turnir minimumi esa {2}. Jamoa arizasini butunlay qaytarib oliş mumkin." },

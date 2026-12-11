@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { MIN_TEAMS_TO_START } from "@/lib/domain/tournament-rules";
 import { withTenantTransaction } from "@/lib/db/client";
 import { getTournamentDetail } from "@/lib/db/queries";
 import { deleteDraftTournamentTx } from "@/lib/db/tournament-ops";
@@ -93,6 +94,20 @@ export async function PATCH(
           "An active tournament cannot be reverted back to upcoming or open registration",
           409
         );
+      }
+
+      // A tournament starts only with a full enough field (owner's rule, Dec 2026).
+      if (input.status === "ACTIVE" && trn.status !== "ACTIVE") {
+        const approvedRes = await tx.query<{ cnt: string }>(
+          "SELECT COUNT(*)::text AS cnt FROM tournament_entries WHERE tournament_id = $1 AND status = 'APPROVED'",
+          [id]
+        );
+        if (Number(approvedRes.rows[0]?.cnt ?? 0) < MIN_TEAMS_TO_START) {
+          throw new HttpError(
+            `At least ${MIN_TEAMS_TO_START} approved teams are required to start the tournament`,
+            409
+          );
+        }
       }
 
       const nextMinRoster = input.minRosterSize ?? trn.min_roster_size;

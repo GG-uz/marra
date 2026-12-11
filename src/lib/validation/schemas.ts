@@ -291,6 +291,10 @@ export const createMatchSchema = z.object({
   stage: z.enum([
     "QUALIFICATION",
     "GROUP",
+    "PLAY_IN",
+    "ROUND_OF_64",
+    "ROUND_OF_32",
+    "ROUND_OF_16",
     "QUARTERFINAL",
     "SEMIFINAL",
     "THIRD_PLACE",
@@ -327,6 +331,8 @@ export const confirmMatchResultSchema = z.object({
   homePenalties: z.coerce.number().int().min(0).max(30).nullable().optional(),
   awayPenalties: z.coerce.number().int().min(0).max(30).nullable().optional(),
   notes: z.string().trim().max(500).optional().or(z.literal("")),
+  // Who refereed: first and last name only, shown on the public match page.
+  refereeName: z.string().trim().min(2).max(120).optional().or(z.literal("")),
 });
 
 export const createMatchEventSchema = z.object({

@@ -26,6 +26,7 @@ export async function POST(
       homePenalties: input.homePenalties ?? null,
       awayPenalties: input.awayPenalties ?? null,
       notes: input.notes,
+      refereeName: input.refereeName,
       actor,
       ipAddress: getClientIp(request),
     });

@@ -50,6 +50,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { formatTashkentDateTimeInput, displayRoundName, displaySeasonName } from "@/lib/format";
 import { formatCityName } from "@/lib/constants/cities";
+import { MIN_TEAMS_TO_START } from "@/lib/domain/tournament-rules";
 import {
   EntryStatusBadge,
   MatchStatusBadge,
@@ -232,7 +233,10 @@ export function OrganizerConsole({
 
   // Per-match inline score & event inputs
   const [scores, setScores] = useState<
-    Record<string, { home: string; away: string; penH: string; penA: string }>
+    Record<
+      string,
+      { home: string; away: string; penH: string; penA: string; ref: string }
+    >
   >({});
   const [eventDrafts, setEventDrafts] = useState<
     Record<
@@ -1372,9 +1376,11 @@ export function OrganizerConsole({
             />
           ) : null}
 
-          {/* 2. Groups & Team Assignment */}
+          {/* 2. Groups & Team Assignment (only the group + playoff format has groups;
+              a league gets its single table automatically, a knockout is drawn) */}
           <section id="org-groups" className="flex scroll-mt-24 flex-col gap-6">
-            {!isTournamentClosed ? (
+            {!isTournamentClosed &&
+            selectedDetail.tournament.format === "GROUP_AND_KNOCKOUT" ? (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <form
                   onSubmit={(e) => {
@@ -1590,6 +1596,9 @@ export function OrganizerConsole({
                     {(
                       [
                         "GROUP",
+                        "PLAY_IN",
+                        "ROUND_OF_32",
+                        "ROUND_OF_16",
                         "QUARTERFINAL",
                         "SEMIFINAL",
                         "THIRD_PLACE",
@@ -1826,6 +1835,45 @@ export function OrganizerConsole({
               {t.organizer.matchesSection} ({selectedDetail.matches.length})
             </h3>
 
+            {selectedDetail.tournament.format === "KNOCKOUT" &&
+            !isTournamentClosed &&
+            selectedDetail.matches.length === 0 ? (
+              (() => {
+                const approved = selectedDetail.entries.filter(
+                  (e) => e.status === "APPROVED"
+                ).length;
+                const enough = approved >= MIN_TEAMS_TO_START;
+                return (
+                  <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border bg-surface p-5">
+                    <p className="text-sm text-muted-foreground">
+                      {t.organizer.drawHint}
+                    </p>
+                    <p className="text-sm text-foreground">
+                      {t.organizer.drawApproved
+                        .replace("{n}", String(approved))
+                        .replace("{min}", String(MIN_TEAMS_TO_START))}
+                    </p>
+                    <div>
+                      <Button
+                        variant="primary"
+                        disabled={busy || !enough}
+                        onClick={() =>
+                          apiCall(
+                            `/api/tournaments/${selectedDetail.tournament.id}/draw`,
+                            "POST",
+                            {},
+                            t.organizer.drawDone
+                          )
+                        }
+                      >
+                        {t.organizer.drawButton}
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })()
+            ) : null}
+
             {selectedDetail.matches.length === 0 ? (
               <EmptyState message={t.common.noData} />
             ) : (
@@ -1836,6 +1884,7 @@ export function OrganizerConsole({
                     away: m.awayScore !== null ? String(m.awayScore) : "0",
                     penH: m.homePenalties !== null ? String(m.homePenalties) : "",
                     penA: m.awayPenalties !== null ? String(m.awayPenalties) : "",
+                    ref: m.refereeName ?? "",
                   };
                   const isKnockout = m.stage !== "GROUP";
                   const draftTeamId =
@@ -2018,6 +2067,21 @@ export function OrganizerConsole({
                                   </>
                                 ) : null}
 
+                                <Input
+                                  type="text"
+                                  maxLength={120}
+                                  placeholder={t.matchPage.referee}
+                                  aria-label={t.matchPage.referee}
+                                  value={sc.ref}
+                                  onChange={(e) =>
+                                    setScores((prev) => ({
+                                      ...prev,
+                                      [m.id]: { ...sc, ref: e.target.value },
+                                    }))
+                                  }
+                                  className="w-40"
+                                />
+
                                 <Button
                                   size="sm"
                                   variant="primary"
@@ -2037,6 +2101,7 @@ export function OrganizerConsole({
                                           isKnockout && sc.penA !== ""
                                             ? Number(sc.penA)
                                             : null,
+                                        refereeName: sc.ref.trim() || undefined,
                                       }
                                     );
                                     if (data) {

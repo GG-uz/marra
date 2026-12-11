@@ -30,6 +30,10 @@ export type EntryStatus = "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN";
 export type MatchStage =
   | "QUALIFICATION"
   | "GROUP"
+  | "PLAY_IN"
+  | "ROUND_OF_64"
+  | "ROUND_OF_32"
+  | "ROUND_OF_16"
   | "QUARTERFINAL"
   | "SEMIFINAL"
   | "THIRD_PLACE"
@@ -209,6 +213,8 @@ export interface MatchSummary {
   venueId: string | null;
   venueName: string | null;
   venueCity: string | null;
+  /** Referee's first and last name, when the organizer stated it (match page only). */
+  refereeName?: string | null;
   scheduledAt: string | null;
   status: MatchStatus;
   homeScore: number | null;

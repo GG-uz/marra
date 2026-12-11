@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ensureLeagueTableTx } from "@/lib/db/tournament-ops";
 import { withTenantTransaction } from "@/lib/db/client";
 import { removeTeamFromTournamentTx } from "@/lib/db/tournament-ops";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
@@ -108,6 +109,9 @@ export async function PATCH(
          WHERE id = $1`,
         [entryId, input.decision, input.reviewNotes || null, actor.id]
       );
+      if (input.decision === "APPROVED") {
+        await ensureLeagueTableTx(tx, tournamentId);
+      }
 
       await writeAuditLog(
         {

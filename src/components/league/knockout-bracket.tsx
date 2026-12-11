@@ -6,6 +6,10 @@ import type { MatchStage, MatchSummary } from "@/types/domain";
 import { MatchStatusBadge } from "@/components/league/status-badges";
 
 const STAGE_ORDER: MatchStage[] = [
+  "PLAY_IN",
+  "ROUND_OF_64",
+  "ROUND_OF_32",
+  "ROUND_OF_16",
   "QUARTERFINAL",
   "SEMIFINAL",
   "FINAL",

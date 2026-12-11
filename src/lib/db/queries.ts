@@ -770,6 +770,7 @@ export async function getTournamentDetail(
       venue_id: string | null;
       venue_name: string | null;
       venue_city: string | null;
+      referee_name: string | null;
       scheduled_at: string | null;
       status: MatchStatus;
       home_score: number | null;
@@ -793,7 +794,7 @@ export async function getTournamentDetail(
          m.scheduled_at, m.status, m.home_score, m.away_score,
          m.home_penalties, m.away_penalties, m.winner_team_id,
          m.next_match_id, m.next_match_slot, m.loser_next_match_id, m.loser_next_match_slot,
-         m.result_confirmed_at
+         m.result_confirmed_at, m.referee_name
        FROM matches m
        LEFT JOIN tournament_groups tg ON tg.id = m.group_id
        LEFT JOIN teams ht ON ht.id = m.home_team_id
@@ -806,10 +807,14 @@ export async function getTournamentDetail(
          CASE m.stage
            WHEN 'QUALIFICATION' THEN 0
            WHEN 'GROUP' THEN 1
-           WHEN 'QUARTERFINAL' THEN 2
-           WHEN 'SEMIFINAL' THEN 3
-           WHEN 'THIRD_PLACE' THEN 4
-           WHEN 'FINAL' THEN 5
+           WHEN 'PLAY_IN' THEN 2
+           WHEN 'ROUND_OF_64' THEN 3
+           WHEN 'ROUND_OF_32' THEN 4
+           WHEN 'ROUND_OF_16' THEN 5
+           WHEN 'QUARTERFINAL' THEN 6
+           WHEN 'SEMIFINAL' THEN 7
+           WHEN 'THIRD_PLACE' THEN 8
+           WHEN 'FINAL' THEN 9
          END,
          m.match_number ASC,
          m.scheduled_at ASC NULLS LAST`,
@@ -948,6 +953,7 @@ export async function getTournamentDetail(
       venueId: m.venue_id,
       venueName: m.venue_name,
       venueCity: m.venue_city,
+      refereeName: m.referee_name,
       scheduledAt: m.scheduled_at ? new Date(m.scheduled_at).toISOString() : null,
       status: m.status,
       homeScore: m.home_score,
@@ -1159,6 +1165,7 @@ export async function getMatchDetail(matchId: string) {
       result_confirmed_at: string | null;
       confirmed_by_name: string | null;
       notes: string | null;
+      referee_name: string | null;
     }>(
       `SELECT
          m.id, m.tournament_id, trn.name AS tournament_name, trn.slug AS tournament_slug,
@@ -1173,7 +1180,8 @@ export async function getMatchDetail(matchId: string) {
          m.venue_id, v.name AS venue_name, v.city AS venue_city, v.address AS venue_address,
          m.scheduled_at, m.status, m.home_score, m.away_score,
          m.home_penalties, m.away_penalties, m.winner_team_id,
-         m.result_confirmed_at, public.bsl_get_public_staff_name(m.result_confirmed_by) AS confirmed_by_name, m.notes
+         m.result_confirmed_at, public.bsl_get_public_staff_name(m.result_confirmed_by) AS confirmed_by_name, m.notes,
+         m.referee_name
        FROM matches m
        LEFT JOIN tournaments trn ON trn.id = m.tournament_id
        JOIN disciplines sp ON sp.id = m.discipline_id
@@ -1281,6 +1289,7 @@ export async function getMatchDetail(matchId: string) {
         venueName: m.venue_name,
         venueCity: m.venue_city,
         venueAddress: m.venue_address,
+        refereeName: m.referee_name,
         scheduledAt: m.scheduled_at ? new Date(m.scheduled_at).toISOString() : null,
         status: m.status,
         homeScore: m.home_score,

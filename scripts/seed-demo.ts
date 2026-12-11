@@ -13,7 +13,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { closeDb, ensureDbReady, query } from "../src/lib/db/client";
+import { closeDb, ensureDbReady, query, withTenantTransaction } from "../src/lib/db/client";
 import {
   generateSecureToken,
   hashPassword,
@@ -22,6 +22,7 @@ import {
 import {
   completeTournamentTx,
   confirmMatchResultTx,
+  ensureLeagueTableTx,
 } from "../src/lib/db/tournament-ops";
 import {
   computeNonEloTournamentAwards,
@@ -605,8 +606,8 @@ async function main() {
          'MARRA University Football Cup 2026', 'marra-university-football-cup-2026',
          'Завершённый весенний межуниверситетский кубок по футболу среди ведущих вузов Ташкента: групповой этап, плей-офф с серией пенальти и финал.',
          'Toshkentning yetakchi universitetlari o''rtasidagi yakunlangan bahorgi futbol kubogi: guruh bosqichi, penaltilar seriyali pley-off va final.',
-         'Групповой этап (3 очка победа, 1 ничья, 0 поражение), полуфиналы, матч за 3-е место и финал. Рейтинговые матчи MARRA Elo (K=48, мягкий минус 0.5x).',
-         'Guruh bosqichi (g''alaba 3, durang 1, mag''lubiyat 0), yarim final, 3-o''rin va final. MARRA Elo reyting o''yinlari (K=48).',
+         'Групповой этап (3 очка победа, 1 ничья, 0 поражение), полуфиналы, матч за 3-е место и финал. Все матчи рейтинговые.',
+         'Guruh bosqiçi (ğalaba 3, durang 1, mağlubiyat 0), yarim final, 3-örin va final. Barça öyinlar reytingli.',
          'GROUP_AND_KNOCKOUT', 'ACTIVE', 'ELO', 'CITY', TRUE,
          8, 5, 18,
          $4::jsonb, '2026-04-10T13:00:00Z', '2026-05-15T17:00:00Z'
@@ -781,8 +782,8 @@ async function main() {
        VALUES (
          $1, $2, $3,
          'MARRA National Algorithms Olympiad 2026', 'marra-algorithms-olympiad-2026',
-         'Республиканская университетская олимпиада по алгоритмам и спортивному программированию (Non-Elo M-баллы NATIONAL).',
-         'Algoritmlar va sport dasturlash bo''yicha respublika universitet olimpiadasi (Non-Elo NATIONAL).',
+         'Республиканская университетская олимпиада по алгоритмам и спортивному программированию: очки за итоговые места.',
+         'Algoritmlar va sport dasturlaş böyiça respublika universitet olimpiadasi: yakuniy örinlar uçun oçkolar.',
          '5 часов, 10 задач в формате ICPC. Распределение M-баллов по тиру NATIONAL: 250 / 150 / 100 / 50 / 25.',
          '5 soat, ICPC formatidagi 10 ta masala. NATIONAL daraja bo''yicha M-ballar: 250 / 150 / 100 / 50 / 25.',
          'LEAGUE', 'COMPLETED', 'NON_ELO', 'NATIONAL', TRUE,
@@ -1075,8 +1076,8 @@ async function main() {
          'MARRA Corporate Football League 2026 (Демо)', 'marra-corporate-football-league-2026',
          'Демонстрационная корпоративная лига: команды банков и компаний играют по круговой системе, рейтинг считается отдельно от университетов.',
          'Namoyiş korporativ ligasi: banklar va kompaniyalar jamoalari aylanma tizimda öynaydi, reyting universitetlardan alohida hisoblanadi.',
-         'Круговая система, 3 очка за победу. Рейтинговые матчи MARRA Elo только внутри корпоративного дивизиона.',
-         'Aylanma tizim, ğalaba uçun 3 oçko. MARRA Elo reytingi faqat korporativ divizion içida.',
+         'Круговая система, 3 очка за победу. Рейтинг считается только внутри корпоративного дивизиона.',
+         'Aylanma tizim, ğalaba uçun 3 oçko. Reyting faqat korporativ divizion içida hisoblanadi.',
          'LEAGUE', 'ACTIVE', 'ELO', 'CITY', TRUE, 'CORPORATE',
          8, 5, 18,
          $4::jsonb, '2026-10-01T13:00:00Z', '2026-12-20T17:00:00Z'
@@ -1113,6 +1114,10 @@ async function main() {
     [c1!.teamId, c0!.teamId, null, null, "2026-12-07T13:00:00Z"],
     [c3!.teamId, c2!.teamId, null, null, "2026-12-07T15:00:00Z"],
   ];
+  // A round-robin gets its single table automatically, as on the real site.
+  const corpTableId = await withTenantTransaction(organizerActor, (tx) =>
+    ensureLeagueTableTx(tx, corpLeagueId)
+  );
   let corpMatchNumber = 1;
   for (const [home, away, hs, as, dt] of corpFixtures) {
     const mid = (
@@ -1120,11 +1125,11 @@ async function main() {
         `INSERT INTO matches (
            tournament_id, discipline_id, season_id,
            stage, match_type, is_rated, round_name, match_number,
-           home_team_id, away_team_id, venue_id, scheduled_at, status
+           home_team_id, away_team_id, venue_id, scheduled_at, status, group_id
          )
-         VALUES ($1, $2, $3, 'GROUP', 'CHAMPIONSHIP', TRUE, $4, $5, $6, $7, $8, $9, 'SCHEDULED')
+         VALUES ($1, $2, $3, 'GROUP', 'CHAMPIONSHIP', TRUE, $4, $5, $6, $7, $8, $9, 'SCHEDULED', $10)
          RETURNING id`,
-        [corpLeagueId, footballId, seasonId, `Тур ${Math.ceil(corpMatchNumber / 2)}`, corpMatchNumber, home, away, venueA, dt]
+        [corpLeagueId, footballId, seasonId, `Тур ${Math.ceil(corpMatchNumber / 2)}`, corpMatchNumber, home, away, venueA, dt, corpTableId]
       )
     ).rows[0]!.id;
     if (hs !== null && as !== null) {

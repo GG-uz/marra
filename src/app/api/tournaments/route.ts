@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ensureLeagueTableTx } from "@/lib/db/tournament-ops";
 import { withTenantTransaction } from "@/lib/db/client";
 import { listTournaments } from "@/lib/db/queries";
 import { getCurrentUser, requireRole } from "@/lib/auth/session";
@@ -155,6 +156,7 @@ export async function POST(request: Request) {
       );
 
       const created = inserted.rows[0]!;
+      await ensureLeagueTableTx(tx, created.id);
       await writeAuditLog(
         {
           actorUserId: actor.id,

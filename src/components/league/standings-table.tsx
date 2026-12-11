@@ -32,6 +32,7 @@ export function StandingsTable({
         <h3 className="font-display text-xl font-bold text-foreground">
           {groupName}
         </h3>
+        {advancingCount > 0 ? (
         <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground sm:text-sm">
           <span
             className="h-3 w-[3px] shrink-0 rounded-[1px] bg-primary"
@@ -49,6 +50,7 @@ export function StandingsTable({
             align="right"
           />
         </span>
+        ) : null}
       </div>
 
       {hasUnresolvedTie ? (

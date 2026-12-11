@@ -596,6 +596,58 @@ export async function reviewBankApplicationTx(params: {
 /**
  * Recomputes and persists group_memberships standings inside a transaction.
  */
+/** Code of the single standings table a round-robin (LEAGUE) tournament gets automatically. */
+export const LEAGUE_TABLE_CODE = "L";
+
+/**
+ * A round-robin tournament has one table, and the organizer never has to make
+ * it: this creates it on first use, puts every approved team in it and attaches
+ * every group-stage match that has no table yet. Idempotent; returns the table id,
+ * or null when the tournament is not a league.
+ */
+export async function ensureLeagueTableTx(
+  tx: DbClient,
+  tournamentId: string
+): Promise<string | null> {
+  const trn = await tx.query<{ format: string }>(
+    "SELECT format FROM tournaments WHERE id = $1",
+    [tournamentId]
+  );
+  if (trn.rows[0]?.format !== "LEAGUE") return null;
+
+  const existing = await tx.query<{ id: string }>(
+    `SELECT id FROM tournament_groups WHERE tournament_id = $1
+     ORDER BY display_order ASC LIMIT 1`,
+    [tournamentId]
+  );
+  let groupId = existing.rows[0]?.id;
+  if (!groupId) {
+    const created = await tx.query<{ id: string }>(
+      `INSERT INTO tournament_groups (tournament_id, code, name, advancing_count, display_order)
+       VALUES ($1, $2, 'League table', 1, 1)
+       ON CONFLICT (tournament_id, code) DO UPDATE SET name = tournament_groups.name
+       RETURNING id`,
+      [tournamentId, LEAGUE_TABLE_CODE]
+    );
+    groupId = created.rows[0]!.id;
+  }
+
+  await tx.query(
+    `INSERT INTO group_memberships (tournament_id, group_id, team_id)
+     SELECT e.tournament_id, $2, e.team_id
+     FROM tournament_entries e
+     WHERE e.tournament_id = $1 AND e.status = 'APPROVED'
+     ON CONFLICT (tournament_id, team_id) DO NOTHING`,
+    [tournamentId, groupId]
+  );
+  await tx.query(
+    `UPDATE matches SET group_id = $2, updated_at = NOW()
+     WHERE tournament_id = $1 AND stage = 'GROUP' AND group_id IS NULL`,
+    [tournamentId, groupId]
+  );
+  return groupId;
+}
+
 async function syncGroupStandingsTx(tx: DbClient, groupId: string) {
   const [teamsRes, matchesRes] = await Promise.all([
     tx.query<{
@@ -880,6 +932,7 @@ export async function confirmMatchResultTx(params: {
   homePenalties?: number | null;
   awayPenalties?: number | null;
   notes?: string;
+  refereeName?: string;
   actor: SessionUser;
   ipAddress?: string | null;
 }) {
@@ -1106,6 +1159,7 @@ export async function confirmMatchResultTx(params: {
            result_confirmed_by = $7,
            result_confirmed_at = NOW(),
            notes = COALESCE($8, notes),
+           referee_name = COALESCE($9, referee_name),
            updated_at = NOW()
        WHERE id = $1`,
       [
@@ -1117,6 +1171,7 @@ export async function confirmMatchResultTx(params: {
         winnerTeamId,
         params.actor.id,
         params.notes || null,
+        params.refereeName?.trim() || null,
       ]
     );
 
@@ -1593,6 +1648,23 @@ export async function completeTournamentTx(params: {
       );
     }
 
+    if (tournament.format === "LEAGUE") {
+      await ensureLeagueTableTx(tx, tournament.id);
+    }
+    const orphanRes = await tx.query<{ n: string }>(
+      `SELECT COUNT(*)::text AS n FROM matches
+       WHERE tournament_id = $1 AND stage = 'GROUP' AND group_id IS NULL
+         AND status = 'FINISHED'`,
+      [tournament.id]
+    );
+    const orphanCount = Number(orphanRes.rows[0]?.n ?? 0);
+    if (orphanCount > 0) {
+      throw new HttpError(
+        `Cannot complete tournament: ${orphanCount} played match(es) are not in any group table`,
+        409
+      );
+    }
+
     const entriesRes = await tx.query<{
       team_id: string;
       bank_id: string;
@@ -1693,16 +1765,18 @@ export async function completeTournamentTx(params: {
         }
       }
     } else if (tournament.format === "LEAGUE") {
-      // Derive final placements directly from league group standings
-      const groupRes = await tx.query<{ id: string }>(
-        `SELECT id FROM tournament_groups WHERE tournament_id = $1 ORDER BY display_order ASC LIMIT 1`,
-        [tournament.id]
-      );
-      const primaryGroupId = groupRes.rows[0]?.id;
+      // Derive final placements from the league table (created automatically).
+      const primaryGroupId = await ensureLeagueTableTx(tx, tournament.id);
       if (!primaryGroupId) {
         throw new HttpError("League tournament has no standings group", 400);
       }
       const standings = await syncGroupStandingsTx(tx, primaryGroupId);
+      if (standings.length === 0 || standings.every((row) => row.played === 0)) {
+        throw new HttpError(
+          "Cannot complete tournament: no played match is in the standings table",
+          409
+        );
+      }
       if (standings.some((s) => s.needsOrganizerTiebreak)) {
         throw new HttpError(
           "Resolve group tie-breakers before completing the tournament",

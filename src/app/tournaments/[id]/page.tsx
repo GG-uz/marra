@@ -443,7 +443,12 @@ export default async function TournamentDetailPage({
                   className="size-3.5 shrink-0 text-primary"
                   aria-hidden="true"
                 />
-                <span>{firstGroup.name}:</span>
+                <span>
+                  {tournament.format === "LEAGUE"
+                    ? t.tournamentsPage.leagueTable
+                    : firstGroup.name}
+                  :
+                </span>
                 <strong className="font-semibold text-foreground">
                   {firstGroupLeader.teamName}
                 </strong>
@@ -750,8 +755,14 @@ export default async function TournamentDetailPage({
             {groups.map((group) => (
               <ScrollReveal key={group.id} variant="panel" delayMs={120}>
                 <StandingsTable
-                  groupName={group.name}
-                  advancingCount={group.advancingCount}
+                  groupName={
+                    tournament.format === "LEAGUE"
+                      ? t.tournamentsPage.leagueTable
+                      : group.name
+                  }
+                  advancingCount={
+                    tournament.format === "LEAGUE" ? 0 : group.advancingCount
+                  }
                   rows={group.standings}
                   hasUnresolvedTie={group.hasUnresolvedTie}
                   t={t}

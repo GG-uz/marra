@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ensureLeagueTableTx } from "@/lib/db/tournament-ops";
 import { withTenantTransaction } from "@/lib/db/client";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
@@ -98,6 +99,11 @@ export async function POST(
         }
       }
 
+      // Round-robin: every group-stage match belongs to the single league table.
+      const leagueTableId =
+        !input.groupId && input.stage === "GROUP"
+          ? await ensureLeagueTableTx(tx, tournamentId)
+          : null;
       const isQualification =
         input.stage === "QUALIFICATION" || input.matchType === "QUALIFICATION";
       const resolvedMatchType = isQualification
@@ -122,7 +128,7 @@ export async function POST(
           tournamentId,
           trn.discipline_id,
           trn.season_id,
-          input.groupId ?? null,
+          input.groupId ?? leagueTableId,
           input.stage,
           resolvedMatchType,
           resolvedIsRated,
