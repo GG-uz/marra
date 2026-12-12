@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Music2, Send } from "lucide-react";
 import {
@@ -136,8 +137,7 @@ function ProfileScreen({
       </span>
       <span className="marra-screen-head">
         <span className="marra-screen-avatar">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/marra-app-icon-512.png" alt="" width={64} height={64} />
+          <Image src="/brand/marra-app-icon-512.png" alt="" width={64} height={64} />
         </span>
         <span className="marra-screen-name">{copy.name}</span>
         <span className="marra-screen-bio">{copy.bio}</span>
@@ -181,8 +181,7 @@ function TelegramScreen({
       <span className="marra-tg-bar">
         <span className="marra-screen-back" />
         <span className="marra-tg-avatar">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/marra-app-icon-512.png" alt="" width={40} height={40} />
+          <Image src="/brand/marra-app-icon-512.png" alt="" width={40} height={40} />
         </span>
         <span className="marra-tg-title">
           <span className="marra-tg-name">{copy.name}</span>
@@ -234,8 +233,7 @@ function YouTubeScreen({
       <span className="marra-yt-banner" />
       <span className="marra-yt-head">
         <span className="marra-yt-avatar">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/marra-app-icon-512.png" alt="" width={56} height={56} />
+          <Image src="/brand/marra-app-icon-512.png" alt="" width={56} height={56} />
         </span>
         <span className="marra-yt-title">
           <span className="marra-yt-name">{copy.name}</span>

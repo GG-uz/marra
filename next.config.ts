@@ -33,8 +33,11 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "*": ["./.data/**", "./docs/**", "./test-results/**"],
   },
+  // Only next/image (brand artwork) goes through the optimizer; uploaded
+  // logos and match photos stay plain <img> from our own upload route.
   images: {
-    unoptimized: true,
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2678400, // 31 days: the brand files never change in place
   },
   async headers() {
     const isProd = process.env.NODE_ENV === "production";

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 export type MarraLogoVariant = "full" | "symbol";
@@ -5,36 +6,28 @@ export type MarraLogoVariant = "full" | "symbol";
 export type MarraLogoTheme = "dark" | "light" | "auto";
 export type MarraLogoSize = "header" | "sm" | "md" | "lg";
 
-const ASSET_MAP = {
+// One full-size artwork per theme; next/image serves a resized, compressed
+// copy (WebP/AVIF) at the displayed size. The files themselves stay untouched.
+const ASSET_SRC = {
+  full: { dark: "/brand/marra-logo-dark.png", light: "/brand/marra-logo-light.png" },
+  symbol: { dark: "/brand/marra-symbol-dark.png", light: "/brand/marra-symbol-light.png" },
+} as const;
+
+/** Displayed size in CSS px (largest breakpoint); keeps the artwork's ratio. */
+const DISPLAY_SIZE: Record<MarraLogoVariant, Record<MarraLogoSize, { width: number; height: number }>> = {
   full: {
-    dark: {
-      header: { src: "/brand/marra-logo-dark-sm.png", width: 290, height: 194 },
-      sm: { src: "/brand/marra-logo-dark-sm.png", width: 290, height: 194 },
-      md: { src: "/brand/marra-logo-dark.png", width: 580, height: 388 },
-      lg: { src: "/brand/marra-logo-dark.png", width: 580, height: 388 },
-    },
-    light: {
-      header: { src: "/brand/marra-logo-light.png", width: 580, height: 388 },
-      sm: { src: "/brand/marra-logo-light.png", width: 580, height: 388 },
-      md: { src: "/brand/marra-logo-light.png", width: 580, height: 388 },
-      lg: { src: "/brand/marra-logo-light.png", width: 580, height: 388 },
-    },
+    header: { width: 72, height: 48 },
+    sm: { width: 60, height: 40 },
+    md: { width: 84, height: 56 },
+    lg: { width: 120, height: 80 },
   },
   symbol: {
-    dark: {
-      header: { src: "/brand/marra-symbol-dark.png", width: 256, height: 146 },
-      sm: { src: "/brand/marra-symbol-dark.png", width: 256, height: 146 },
-      md: { src: "/brand/marra-symbol-dark.png", width: 256, height: 146 },
-      lg: { src: "/brand/marra-symbol-dark.png", width: 256, height: 146 },
-    },
-    light: {
-      header: { src: "/brand/marra-symbol-light.png", width: 256, height: 146 },
-      sm: { src: "/brand/marra-symbol-light.png", width: 256, height: 146 },
-      md: { src: "/brand/marra-symbol-light.png", width: 256, height: 146 },
-      lg: { src: "/brand/marra-symbol-light.png", width: 256, height: 146 },
-    },
+    header: { width: 63, height: 36 },
+    sm: { width: 49, height: 28 },
+    md: { width: 70, height: 40 },
+    lg: { width: 98, height: 56 },
   },
-} as const;
+};
 
 const SIZE_CLASSES: Record<MarraLogoVariant, Record<MarraLogoSize, string>> = {
   full: {
@@ -96,18 +89,17 @@ function LogoImage({
   priority?: boolean;
   className?: string;
 }) {
-  const asset = ASSET_MAP[variant][theme][size];
+  const { width, height } = DISPLAY_SIZE[variant][size];
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={asset.src}
+    // Lazy, so the artwork for the inactive theme (display: none) is never
+    // downloaded; fetchPriority still puts the visible header logo first.
+    <Image
+      src={ASSET_SRC[variant][theme]}
       alt={alt}
-      width={asset.width}
-      height={asset.height}
-      loading="eager"
+      width={width}
+      height={height}
       fetchPriority={priority ? "high" : undefined}
-      decoding="async"
       className={cn(
         "block shrink-0 self-start select-none object-contain object-left",
         SIZE_CLASSES[variant][size],

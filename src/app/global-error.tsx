@@ -1,6 +1,5 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
 import { useEffect, useSyncExternalStore } from "react";
 import { JetBrains_Mono, Manrope } from "next/font/google";
 import { ErrorScreen, useClientLocale } from "@/components/layout/error-screen";
@@ -42,7 +41,8 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    // Loaded on demand so Sentry stays out of the first bundle.
+    void import("@sentry/nextjs").then((Sentry) => Sentry.captureException(error));
   }, [error]);
 
   const locale = useClientLocale();
