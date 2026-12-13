@@ -1280,7 +1280,7 @@ export const uz: Dictionary = {
         subtitle:
           "Reytingli öyinlar ötkaziladigan sport turlarida boşqa tasdiqlangan universitetlarga öyin çaqiruvi yuboring. Çaqiruv qabul qilingaç avtomatik öyin yaratiladi va yakuniy hisobni faqat MARRA hakamlari tasdiqlaydi.",
         refereeRuleNotice:
-          "Adolatli reyting qoidasi: universitet vakili yakuniy hisobni tasdiqlay olmaydi. Çaqiruv qabul qilingaç öyin MARRA taşkilotçisi konsolida paydo böladi va natija va reytingni hakam tasdiqlaydi.",
+          "Adolatli reyting qoidasi: öyindan söng ikkala oliygoh hisob va fotoni kiritadi. Hisob mos kelsa — öyin hisoblanadi va reytingga kiradi. Mos kelmasa — nizo: MARRA fotolarni tekşirib yakuniy hisobni qöyadi yoki öyinni olib taşlaydi.",
         createTitle: "Universitetga çaqiruv yuboriş",
         disciplineLabel: "Sport turi",
         yourTeamLabel: "Sizning jamoangiz",
