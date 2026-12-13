@@ -317,6 +317,12 @@ export interface MatchChallengeRecord {
   resultingMatchStatus: MatchStatus | null;
   resultingHomeScore: number | null;
   resultingAwayScore: number | null;
+  /** Friendly score dispute open (both teams sent different scores). */
+  resultingMatchDisputed: boolean;
+  /** The viewer's own score report for the resulting match, if sent. */
+  myScoreReport: { homeScore: number; awayScore: number } | null;
+  /** A school in the match has not allowed photos: report without a photo. */
+  photosBlocked: boolean;
   createdBy: string;
   respondedBy: string | null;
   createdAt: string;

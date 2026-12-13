@@ -20,6 +20,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { ToastBanner } from "@/components/ui/toast";
 import { localizeApiError } from "@/lib/api-error";
 import { announceSaved } from "@/lib/ui/confirm";
+import { ScoreReportForm } from "@/components/dashboard/score-report-form";
 
 interface OwnTeamItem {
   id: string;
@@ -468,7 +469,7 @@ export function ChallengesPanel({
                             {ch.resultingHomeScore} : {ch.resultingAwayScore}
                           </span>
                         ) : (
-                          <span>{cText.awaitingReferee}</span>
+                          <ScoreReportForm challenge={ch} t={t} />
                         )}
                       </div>
                     ) : null}
@@ -561,7 +562,7 @@ export function ChallengesPanel({
                             {ch.resultingHomeScore} : {ch.resultingAwayScore}
                           </span>
                         ) : (
-                          <span>{cText.awaitingReferee}</span>
+                          <ScoreReportForm challenge={ch} t={t} />
                         )}
                       </div>
                     ) : null}

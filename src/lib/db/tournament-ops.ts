@@ -941,8 +941,17 @@ export async function confirmMatchResultTx(params: {
   refereeName?: string;
   actor: SessionUser;
   ipAddress?: string | null;
+  /**
+   * Server-only: both teams of a friendly sent the same score
+   * (score-reports.ts). Runs with MARRA's rights; the audit log keeps the
+   * real reporting user and role. Never set this from request input.
+   */
+  viaTeamAgreement?: boolean;
 }) {
-  return withTenantTransaction(params.actor, async (tx) => {
+  const dbActor: SessionUser = params.viaTeamAgreement
+    ? { ...params.actor, role: "SUPER_ADMIN" }
+    : params.actor;
+  return withTenantTransaction(dbActor, async (tx) => {
     const scopeRes = await tx.query<{
       id: string;
       tournament_id: string | null;
@@ -958,9 +967,13 @@ export async function confirmMatchResultTx(params: {
     if (!scope) {
       throw new HttpError("Match not found", 404);
     }
+    if (params.viaTeamAgreement && scope.tournament_id !== null) {
+      throw new HttpError("Only friendly matches are scored by the teams", 409);
+    }
     if (scope.tournament_id !== null) {
       assertTournamentManager(params.actor, scope.tournament_organizer_id);
     } else if (
+      !params.viaTeamAgreement &&
       params.actor.role !== "SUPER_ADMIN" &&
       params.actor.role !== "ORGANIZER"
     ) {
@@ -1049,6 +1062,9 @@ export async function confirmMatchResultTx(params: {
         "Cannot confirm result for a cancelled match; reschedule it first",
         409
       );
+    }
+    if (params.viaTeamAgreement && match.result_confirmed_at !== null) {
+      throw new HttpError("Match result already confirmed", 409);
     }
     if (!match.home_team_id || !match.away_team_id) {
       throw new HttpError(
@@ -1520,6 +1536,7 @@ export async function confirmMatchResultTx(params: {
           ratingStatus,
           ...(correctionDeltas ? { eloCorrection: correctionDeltas } : {}),
           ...(antiFarmBlocked ? { antiFarmBlocked: true } : {}),
+          ...(params.viaTeamAgreement ? { confirmedVia: "TEAM_AGREEMENT" } : {}),
           ...(eloResult
             ? {
                 elo: {

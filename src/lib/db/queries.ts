@@ -1166,6 +1166,7 @@ export async function getMatchDetail(matchId: string) {
       winner_team_id: string | null;
       result_confirmed_at: string | null;
       confirmed_by_name: string | null;
+      disputed_at: string | null;
       notes: string | null;
       referee_name: string | null;
     }>(
@@ -1182,7 +1183,7 @@ export async function getMatchDetail(matchId: string) {
          m.venue_id, v.name AS venue_name, v.city AS venue_city, v.address AS venue_address,
          m.scheduled_at, m.status, m.home_score, m.away_score,
          m.home_penalties, m.away_penalties, m.winner_team_id,
-         m.result_confirmed_at, public.bsl_get_public_staff_name(m.result_confirmed_by) AS confirmed_by_name, m.notes,
+         m.result_confirmed_at, public.bsl_get_public_staff_name(m.result_confirmed_by) AS confirmed_by_name, m.disputed_at, m.notes,
          m.referee_name
        FROM matches m
        LEFT JOIN tournaments trn ON trn.id = m.tournament_id
@@ -1303,6 +1304,7 @@ export async function getMatchDetail(matchId: string) {
           ? new Date(m.result_confirmed_at).toISOString()
           : null,
         confirmedByName: m.confirmed_by_name,
+        disputed: m.disputed_at !== null && m.result_confirmed_at === null,
         notes: m.notes,
       },
       events: eventsRes.rows.map((e) => ({
@@ -3536,6 +3538,10 @@ export async function listMatchChallenges(actor: TenantActor): Promise<{
       resulting_match_status: MatchStatus | null;
       resulting_home_score: number | null;
       resulting_away_score: number | null;
+      resulting_disputed: boolean;
+      my_report_home: number | null;
+      my_report_away: number | null;
+      photos_blocked: boolean;
       created_by: string;
       responded_by: string | null;
       created_at: string;
@@ -3553,6 +3559,15 @@ export async function listMatchChallenges(actor: TenantActor): Promise<{
          rm.status AS resulting_match_status,
          rm.home_score AS resulting_home_score,
          rm.away_score AS resulting_away_score,
+         (rm.disputed_at IS NOT NULL) AS resulting_disputed,
+         msr.home_score AS my_report_home,
+         msr.away_score AS my_report_away,
+         EXISTS (
+           SELECT 1 FROM organizations po
+           WHERE po.id IN (mc.challenger_org_id, mc.opponent_org_id)
+             AND po.type = 'SCHOOL'
+             AND po.match_photos_consent_at IS NULL
+         ) AS photos_blocked,
          mc.created_by, mc.responded_by, mc.created_at, mc.updated_at
        FROM match_challenges mc
        JOIN seasons sea ON sea.id = mc.season_id
@@ -3562,6 +3577,8 @@ export async function listMatchChallenges(actor: TenantActor): Promise<{
        JOIN organizations oo ON oo.id = mc.opponent_org_id
        LEFT JOIN teams ot ON ot.id = mc.opponent_team_id
        LEFT JOIN matches rm ON rm.id = mc.resulting_match_id
+       LEFT JOIN match_score_reports msr
+         ON msr.match_id = rm.id AND msr.organization_id::text = $2
        WHERE (
          $1 IN ('SUPER_ADMIN', 'ORGANIZER')
          OR (
@@ -3609,6 +3626,12 @@ export async function listMatchChallenges(actor: TenantActor): Promise<{
         resultingMatchStatus: r.resulting_match_status,
         resultingHomeScore: r.resulting_home_score,
         resultingAwayScore: r.resulting_away_score,
+        resultingMatchDisputed: r.resulting_disputed,
+        myScoreReport:
+          r.my_report_home !== null && r.my_report_away !== null
+            ? { homeScore: r.my_report_home, awayScore: r.my_report_away }
+            : null,
+        photosBlocked: r.photos_blocked,
         createdBy: r.created_by,
         respondedBy: r.responded_by,
         createdAt: new Date(r.created_at).toISOString(),

@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getAdminOverviewData, listTournaments } from "@/lib/db/queries";
 import { Badge } from "@/components/ui/badge";
 import { AdminConsole } from "@/components/admin/admin-console";
+import { ScoreDisputesPanel } from "@/components/admin/score-disputes-panel";
+import { listDisputedMatches } from "@/lib/db/score-reports";
 import { isAdminDivision, isAdminTab } from "@/lib/admin/tabs";
 
 export const dynamic = "force-dynamic";
@@ -30,9 +32,10 @@ export default async function AdminPage({
   if (!user) redirect("/login");
   if (user.role !== "SUPER_ADMIN") redirect("/dashboard");
 
-  const [data, tournaments] = await Promise.all([
+  const [data, tournaments, disputes] = await Promise.all([
     getAdminOverviewData(user),
     listTournaments({ includeArchived: true }),
+    listDisputedMatches(user),
   ]);
 
   return (
@@ -50,6 +53,10 @@ export default async function AdminPage({
           </p>
         </div>
       </div>
+
+      {disputes.length > 0 ? (
+        <ScoreDisputesPanel disputes={disputes} locale={locale} t={t} />
+      ) : null}
 
       <AdminConsole
         initialTab={isAdminTab(tab) ? tab : "applications"}

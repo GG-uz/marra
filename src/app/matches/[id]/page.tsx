@@ -262,8 +262,10 @@ export default async function MatchDetailPage({
             <span className="inline-flex flex-wrap items-center gap-2 text-[var(--color-success)]">
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
               <span>
-                {t.matchPage.officialResult} (
-                {formatTashkentDateTime(match.resultConfirmedAt, locale)})
+                {match.tournamentId === null && !match.confirmedByName
+                  ? t.matchPage.teamsAgreedResult
+                  : t.matchPage.officialResult}{" "}
+                ({formatTashkentDateTime(match.resultConfirmedAt, locale)})
                 {match.confirmedByName
                   ? ` — ${t.matchPage.confirmedBy}: ${match.confirmedByName}`
                   : ""}
@@ -273,8 +275,18 @@ export default async function MatchDetailPage({
               </span>
             </span>
           ) : (
-            <span className="text-subtle-foreground">
-              {t.matchPage.pendingResult}
+            <span
+              className={
+                match.disputed
+                  ? "text-[var(--color-warning)]"
+                  : "text-subtle-foreground"
+              }
+            >
+              {match.disputed
+                ? t.matchPage.disputedResult
+                : match.tournamentId === null
+                  ? t.matchPage.pendingTeamsResult
+                  : t.matchPage.pendingResult}
             </span>
           )}
           {match.venueAddress ? (

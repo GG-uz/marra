@@ -27,6 +27,7 @@ export async function GET() {
     "- A sport counts toward the overall score after 3 rated matches.",
     "- Every new discipline starts at 1000 M; a discipline rating never falls below 500 M. There is no ceiling.",
     "- Rated matches: a win is worth about +150 M (up to +188 against a stronger side, down to +63 against a weaker one), a draw about +40 M, a loss about -75 M (more against a weaker side). Gains are halved above 3000 M and cut tenfold above 6000 M; losses never do. No goal bonuses. In friendly matches (challenges) a repeat match between the same two opponents counts only after both have played 2 rated matches against other organizations; MARRA tournament matches always count.",
+    "- Friendly matches (challenges): both teams send the score and a photo. The same score confirms the match; different scores open a dispute that MARRA settles (final score or the match is removed). No points while a dispute is open. Tournament matches are recorded by MARRA.",
     "- A tournament played for match points adds a placement bonus at the end: champion +300 M, runner-up +200, third +125, every other participant +50.",
     "- Between academic years everyone loses the same 15% of their points above 1000 M.",
     "- Qualification matches never change the rating. A sport counts toward the overall rating after its first rated match; for schools, an olympiad discipline after its first completed olympiad.",
