@@ -15,9 +15,19 @@ import {
   readBoundedJson,
 } from "@/lib/http";
 
-const schema = z.object({
+const statusSchema = z.object({
   status: z.enum(["VERIFIED", "SUSPENDED", "REJECTED"]),
 });
+
+/** Rename: the slug (public link) stays, only the shown names change. */
+const renameSchema = z.object({
+  name: z.string().trim().min(2).max(200),
+  shortName: z.string().trim().min(2).max(40),
+  nameUz: z.string().trim().max(200).optional().or(z.literal("")),
+  shortNameUz: z.string().trim().max(40).optional().or(z.literal("")),
+});
+
+const schema = z.union([statusSchema, renameSchema]);
 
 export async function PATCH(
   request: Request,
@@ -27,8 +37,53 @@ export async function PATCH(
     assertSameOrigin(request);
     const actor = await requireRole(["SUPER_ADMIN"]);
     const { id } = await context.params;
-    const input = schema.parse(await readBoundedJson(request));
+    const parsed = schema.parse(await readBoundedJson(request));
 
+    if (!("status" in parsed)) {
+      const input = parsed;
+      await withTenantTransaction(actor, async (tx) => {
+        const before = (
+          await tx.query<{
+            name: string;
+            short_name: string;
+            name_uz: string | null;
+            short_name_uz: string | null;
+          }>(
+            "SELECT name, short_name, name_uz, short_name_uz FROM organizations WHERE id = $1 FOR UPDATE",
+            [id],
+          )
+        ).rows[0];
+        if (!before) throw new HttpError("Organization not found", 404);
+        const after = {
+          name: input.name,
+          short_name: input.shortName,
+          name_uz: input.nameUz || null,
+          short_name_uz: input.shortNameUz || null,
+        };
+        await tx.query(
+          `UPDATE organizations
+           SET name = $2, short_name = $3, name_uz = $4, short_name_uz = $5, updated_at = NOW()
+           WHERE id = $1`,
+          [id, after.name, after.short_name, after.name_uz, after.short_name_uz],
+        );
+        await writeAuditLog(
+          {
+            actorUserId: actor.id,
+            actorRole: actor.role,
+            action: "BANK_RENAMED",
+            entityType: "bank",
+            entityId: id,
+            before,
+            after,
+            ipAddress: getClientIp(request),
+          },
+          tx,
+        );
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    const input = parsed;
     await withTenantTransaction(actor, async (tx) => {
       const beforeRes = await tx.query<{ id: string; status: string }>(
         "SELECT id, status FROM organizations WHERE id = $1 FOR UPDATE",

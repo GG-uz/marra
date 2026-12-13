@@ -878,6 +878,10 @@ export const uz: Dictionary = {
     noRosterPlayers: "Turnir tarkibida öyinçilar yöq.",
   },
   admin: {
+    renameOrg: "Nomini özgartiriş",
+    renameOrgTitle: "Taşkilotning yangi nomi",
+    renameOrgHint: "Faqat saytdagi nom özgaradi. Taşkilot sahifasi havolasi, reyting, öyinlar va akkauntlar avvalgidek qoladi.",
+    renameOrgSaved: "Nom saqlandi",
     scoreDisputes: {
       title: "Nizoli örtoqlik öyinlari",
       hint: "Jamoalar turli hisob yuborgan. Fotolarni köring, kerak bölsa jamoalar bilan boğlaning va yakuniy hisobni qöying yoki öyinni olib taşlang.",

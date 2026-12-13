@@ -93,6 +93,8 @@ export function AdminConsole({
     type: OrganizationType;
     status: BankStatus;
     city: string;
+    name_uz: string | null;
+    short_name_uz: string | null;
   }[];
   tournaments: TournamentListItem[];
   users: {
@@ -238,6 +240,13 @@ export function AdminConsole({
   const [rejectAppTarget, setRejectAppTarget] = useState<{
     id: string;
     bankName: string;
+  } | null>(null);
+  const [renameTarget, setRenameTarget] = useState<{
+    id: string;
+    name: string;
+    shortName: string;
+    nameUz: string;
+    shortNameUz: string;
   } | null>(null);
   const [suspendBankTarget, setSuspendBankTarget] = useState<{
     id: string;
@@ -922,6 +931,76 @@ export function AdminConsole({
           {banks.length === 0 ? (
             <p className="text-muted-foreground">{t.common.noData}</p>
           ) : (
+            <>
+            {renameTarget ? (
+              <form
+                className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border bg-[var(--color-paper-2)] p-4"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const ok = await apiCall(
+                    `/api/admin/banks/${renameTarget.id}`,
+                    "PATCH",
+                    {
+                      name: renameTarget.name,
+                      shortName: renameTarget.shortName,
+                      nameUz: renameTarget.nameUz,
+                      shortNameUz: renameTarget.shortNameUz,
+                    },
+                    t.admin.renameOrgSaved
+                  );
+                  if (ok) setRenameTarget(null);
+                }}
+              >
+                <h3 className="font-semibold text-foreground">{t.admin.renameOrgTitle}</h3>
+                <p className="text-xs text-muted-foreground">{t.admin.renameOrgHint}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={t.auth.bankName} htmlFor="adm-rename-name" required>
+                    <Input
+                      id="adm-rename-name"
+                      required
+                      minLength={2}
+                      maxLength={200}
+                      value={renameTarget.name}
+                      onChange={(e) => setRenameTarget({ ...renameTarget, name: e.target.value })}
+                    />
+                  </Field>
+                  <Field label={t.auth.shortName} htmlFor="adm-rename-short" required>
+                    <Input
+                      id="adm-rename-short"
+                      required
+                      minLength={2}
+                      maxLength={40}
+                      value={renameTarget.shortName}
+                      onChange={(e) => setRenameTarget({ ...renameTarget, shortName: e.target.value })}
+                    />
+                  </Field>
+                  <Field label={t.admin.nameUzOptional} htmlFor="adm-rename-name-uz">
+                    <Input
+                      id="adm-rename-name-uz"
+                      maxLength={200}
+                      value={renameTarget.nameUz}
+                      onChange={(e) => setRenameTarget({ ...renameTarget, nameUz: e.target.value })}
+                    />
+                  </Field>
+                  <Field label={t.admin.shortNameUzOptional} htmlFor="adm-rename-short-uz">
+                    <Input
+                      id="adm-rename-short-uz"
+                      maxLength={40}
+                      value={renameTarget.shortNameUz}
+                      onChange={(e) => setRenameTarget({ ...renameTarget, shortNameUz: e.target.value })}
+                    />
+                  </Field>
+                </div>
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm" disabled={busy}>
+                    {t.common.save}
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setRenameTarget(null)}>
+                    {t.common.cancel}
+                  </Button>
+                </div>
+              </form>
+            ) : null}
             <DataTableWrap>
               <DataTable>
                 <thead>
@@ -996,6 +1075,28 @@ export function AdminConsole({
                         <Button
                           size="sm"
                           variant="ghost"
+                          className="ml-2"
+                          disabled={busy}
+                          onClick={() => {
+                            setRenameTarget({
+                              id: b.id,
+                              name: b.name,
+                              shortName: b.short_name,
+                              nameUz: b.name_uz ?? "",
+                              shortNameUz: b.short_name_uz ?? "",
+                            });
+                            requestAnimationFrame(() => {
+                              const field = document.getElementById("adm-rename-name");
+                              field?.scrollIntoView({ block: "center" });
+                              field?.focus({ preventScroll: true });
+                            });
+                          }}
+                        >
+                          {t.admin.renameOrg}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
                           className="ml-2 text-[var(--color-danger)] hover:text-[var(--color-danger)]"
                           disabled={busy}
                           onClick={() =>
@@ -1010,6 +1111,7 @@ export function AdminConsole({
                 </tbody>
               </DataTable>
             </DataTableWrap>
+            </>
           )}
         </div>
       </section>

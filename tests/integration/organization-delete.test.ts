@@ -34,7 +34,7 @@ vi.mock("@/lib/storage/logo-storage", async (importOriginal) => {
   };
 });
 
-const { DELETE } = await import("@/app/api/admin/banks/[id]/route");
+const { DELETE, PATCH } = await import("@/app/api/admin/banks/[id]/route");
 
 const TEST_DIR = path.join(process.cwd(), ".data", "test-org-delete-pg");
 const LOGO = "/api/uploads/banks/0b5a3c1e-2f4d-4c6b-9a8e-7d1f2e3c4b5a.png";
@@ -226,6 +226,42 @@ describe("Admin deletes an organization everywhere", () => {
     expect(res.status).toBe(409);
     expect(await count("organizations WHERE id = $1", [orgId])).toBe(1);
     expect(await count("users WHERE id = $1", [managerId])).toBe(1);
+  });
+
+  it("renames an organization: names change, slug and audit trail kept", async () => {
+    const { orgId } = await makeOrg("rename-me");
+    const patch = (body: unknown) =>
+      PATCH(
+        new Request(`http://localhost/api/admin/banks/${orgId}`, {
+          method: "PATCH",
+          headers: { origin: "http://localhost", host: "localhost", "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+        { params: Promise.resolve({ id: orgId }) }
+      );
+    const res = await patch({
+      name: "American University of Technology",
+      shortName: "AUT",
+      nameUz: "",
+      shortNameUz: "",
+    });
+    expect(res.status).toBe(200);
+    const row = (
+      await query<{ name: string; short_name: string; slug: string; name_uz: string | null }>(
+        "SELECT name, short_name, slug, name_uz FROM organizations WHERE id = $1",
+        [orgId]
+      )
+    ).rows[0]!;
+    expect(row).toEqual({
+      name: "American University of Technology",
+      short_name: "AUT",
+      slug: "rename-me",
+      name_uz: null,
+    });
+    expect(
+      await count("audit_logs WHERE action = 'BANK_RENAMED' AND entity_id = $1", [orgId])
+    ).toBe(1);
+    expect((await patch({ name: "A", shortName: "AUT" })).status).toBe(400);
   });
 
   it("returns 404 for an unknown or malformed id", async () => {

@@ -1739,8 +1739,10 @@ export async function getAdminOverviewData(actor: TenantActor) {
       type: OrganizationType;
       status: BankStatus;
       city: string;
+      name_uz: string | null;
+      short_name_uz: string | null;
     }>(
-      `SELECT id, name, short_name, slug, type, status, city FROM organizations ORDER BY name ASC LIMIT 200`
+      `SELECT id, name, short_name, slug, type, status, city, name_uz, short_name_uz FROM organizations ORDER BY name ASC LIMIT 200`
     );
     const seasonsRes = await tx.query<{
       id: string;
