@@ -189,7 +189,7 @@ export const uz: Dictionary = {
     heroLead:
       "Jadval, hisob va har bir jamoaning reytingi — bir joyda.",
     heroLaunchStage:
-      "Universitetlar · Kompaniyalar va banklar · Maktablar — 50% Sport + 50% Akademiya (olimpiadalar).",
+      "Universitetlar · Kompaniyalar va banklar · Maktablar. Oliygohlar va kompaniyalarda reyting sport böyiça, maktablarda — 50% Sport + 50% Olimpiadalar.",
     heroCapabilities: [
       "2026-yilgi universitetlar ligasi jonli",
       "Korporativ va bank çempionatlari",
@@ -202,9 +202,9 @@ export const uz: Dictionary = {
       "Mavsum oçiq. Yaqinlaşayotgan öyinlar va natijalar taqvim tasdiqlangaç paydo böladi.",
     topUniversitiesHeading: "Mavsumning top universitetlari",
     topUniversitiesSubtitle:
-      "Joriy mavsum yakunlari böyiça oliygohlarning jonli umumiy reytingi (50% Sport + 50% Akademiya).",
+      "Joriy mavsum yakunlari böyiça oliygohlarning sport böyiça jonli umumiy reytingi.",
     topUniversitiesEmpty:
-      "Universitetlar reytingi mavsumning ilk tasdiqlangan öyinlari va olimpiadalaridan söng şakllanadi.",
+      "Universitetlar reytingi mavsumning ilk tasdiqlangan öyinlaridan söng şakllanadi.",
     tournamentsHeading: "Musobaqalar va turnirlar",
     tournamentsEmpty: "Faol musobaqalar taşkilotçi e'lon qilgaç paydo böladi.",
     resultsHeading: "Sönggi natijalar",
@@ -391,7 +391,7 @@ export const uz: Dictionary = {
         open: true,
         status: "Faol",
         title: "Universitetlar",
-        note: "Universitetlararo sport va akademik olimpiadalar ligasi: oçiq tasdiqlaş, faol mavsum va oliygohlarning umumiy reytingi.",
+        note: "Universitetlararo sport ligasi: oçiq tasdiqlaş, faol mavsum va oliygohlarning umumiy reytingi.",
       },
       {
         open: true,
@@ -1062,11 +1062,11 @@ export const uz: Dictionary = {
         UNIVERSITY: {
           status: "Faol",
           title: "Universitetlar",
-          tagline: "Universitetlararo sport va akademik olimpiadalar ligasi",
+          tagline: "Universitetlararo sport ligasi",
           description:
-            "Futbol, voleybol va şaxmat böyiça reyting öyinlari hamda matematika va informatika olimpiadalari — oliygohlarning yagona reytingida. Mavsumning birinçi sport turi — futbol.",
+            "Oliygohlarning reyting öyinlari va turnirlari yagona reytingda. Mavsumning birinçi sport turi — futbol, boşqa sport turlari keyinroq qöşiladi.",
           points: [
-            "Umumiy reyting: 50% Sport + 50% Akademiya",
+            "Umumiy reyting: 100% Sport",
             "Tasdiqlangan universitet profili va oçiq M-ballar jurnali",
             "Mavsumiy kuboklar, jadvallar, pley-off va Bronzadan Afsonagaça darajalar",
           ],
@@ -1113,7 +1113,7 @@ export const uz: Dictionary = {
       },
       UNIVERSITY: {
         title: "Tanlangan kesimda reyting ma'lumotlari hali yöq",
-        body: "M-ballar va universitetlar örinlari joriy mavsumning ilk tasdiqlangan öyinlari yoki olimpiadalaridan söng paydo böladi.",
+        body: "M-ballar va universitetlar örinlari joriy mavsumning ilk tasdiqlangan öyinlaridan söng paydo böladi.",
         cta: "Universitetni ulaş",
       },
       ALL: {
@@ -1125,7 +1125,7 @@ export const uz: Dictionary = {
     rankings: {
       title: "MARRA reytingi",
       subtitle:
-        "Rasmiy mavsumiy M-reyting: universitetlar va maktablarda 50% Sport + 50% Akademiya (olimpiadalar), kompaniyalar va banklarda — 100% Sport.",
+        "Rasmiy mavsumiy M-reyting: universitetlar, kompaniyalar va banklarda — 100% Sport, maktablarda — 50% Sport + 50% Olimpiadalar.",
       modes: {
         overall: "Umumiy",
         sports: "Sport",
@@ -1160,9 +1160,9 @@ export const uz: Dictionary = {
       legendToggleHide: "Qoidalarni yaşiriş",
       legendPoints: [
         {
-          label: "50% Sport + 50% Akademiya",
+          label: "Umumiy ball: sport, maktablarda olimpiadalar ham",
           detail:
-            "Umumiy ball sport va akademik qismlardan teng uluşda tuziladi. Har bir qismda 60% sifat (taşkilot qatnaşayotgan sport turlari va olimpiadalardagi örtaça M-reyting) va 40% qamrov (ulardan qançasini qamrab olgani) hisobga olinadi.",
+            "Oliygohlar, kompaniyalar va banklarda umumiy ball — bu sport. Maktablarda u sport va olimpiadalardan teng uluşda tuziladi. 60% sifat (taşkilot öynayotgan turlardagi örtaça M-reyting) va 40% qamrov (mavsumda öynalgan turlarning qançasida qatnaşgani) hisobga olinadi.",
         },
         {
           label: "2000 M start, 1000 M dan pastga tuşmaydi",
@@ -1172,12 +1172,12 @@ export const uz: Dictionary = {
         {
           label: "Öyin uçun ballar va sun'iy ball yiğiştan himoya",
           detail:
-            "Ğalaba ≈ +300 M (kuçliroq raqib ustidan +375 gaça, kuçsizroq ustidan +125 dan), durang ≈ +80 M, mağlubiyat ≈ −150 M (kuçsizroq raqibga yutqazsa köproq). 4000 M dan yuqorida qöşiladigan ballar kamroq, 7000 va 9000 dan yuqorida yana-da kamroq; mağlubiyat esa töliq ayiriladi. Ballar faqat natija uçun, gollar uçun bonus yöq. Ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi.",
+            "Ğalaba ≈ +300 M (kuçliroq raqib ustidan +375 gaça, kuçsizroq ustidan +125 dan), durang ≈ +80 M, mağlubiyat ≈ −150 M (kuçsizroq raqibga yutqazsa köproq). 4000 M dan yuqorida qöşiladigan ballar kamroq, 7000 va 9000 dan yuqorida yana-da kamroq; mağlubiyat esa töliq ayiriladi. Ballar faqat natija uçun, gollar uçun bonus yöq. Örtoqlik öyinlarida (çaqiruvlarda) ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi. MARRA turnirlari öyinlari doim hisoblanadi.",
         },
         {
           label: "Saralaş = 0 M va faollik çegaralari",
           detail:
-            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Tur umumiy reytingga sportda birinçi reyting öyinidan, akademiyada esa birinçi yakunlangan olimpiadadan söng kiritiladi.",
+            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Tur umumiy reytingga birinçi reyting öyinidan söng kiritiladi (maktablarda — birinçi yakunlangan olimpiadadan söng ham).",
         },
       ],
       tierScaleTitle: "MARRA darajalar şkalasi",
@@ -1189,7 +1189,7 @@ export const uz: Dictionary = {
       unranked: "Reytingdan taşqari",
       overallCardLabel: "Umumiy reyting",
       sportsCardLabel: "Sport (50% uluş)",
-      sportsCardLabelCorporate: "Sport (100% uluş)",
+      sportsCardLabelSportsOnly: "Sport (100% uluş)",
       academicsCardLabel: "Akademiya (50% uluş)",
       activeCountPrefix: "Faol turlar:",
       sportsDisciplinesHeading: "Sport turlari",

@@ -185,8 +185,8 @@ export function MarraRankingsClient({
   function handleOrgTypeChange(nextOrgType: MarraOrgTypeFilter) {
     if (nextOrgType === orgType) return;
     setOrgType(nextOrgType);
-    // Corporates have no academics ranking: fall back to overall.
-    const nextMode = nextOrgType === "CORPORATE" && mode === "academics" ? "overall" : mode;
+    // Only schools have an academics ranking: elsewhere fall back to overall.
+    const nextMode = nextOrgType !== "SCHOOL" && mode === "academics" ? "overall" : mode;
     if (nextMode !== mode) setMode(nextMode);
     void fetchRankings({
       mode: nextMode,
@@ -217,9 +217,9 @@ export function MarraRankingsClient({
   }
 
   const isDisciplineMode = data.mode === "discipline";
-  // Corporate organizations (banks, companies) are ranked on sports only: no academics half.
-  const isCorporateView = data.orgType === "CORPORATE";
-  const showAcademicsColumn = data.mode === "overall" && !isCorporateView;
+  // Only schools add olympiads (50/50); universities and corporates are ranked on sports only.
+  const isSportsOnlyView = data.orgType !== "SCHOOL";
+  const showAcademicsColumn = data.mode === "overall" && !isSportsOnlyView;
   const overallRows = isDisciplineMode
     ? []
     : (data.rankings as MarraOverallRankingEntry[]);
@@ -235,7 +235,7 @@ export function MarraRankingsClient({
           academicsDisciplines.length)
         : (data.context?.totalSportsDisciplinesInSeason ??
             sportsDisciplines.length) +
-          (isCorporateView
+          (isSportsOnlyView
             ? 0
             : (data.context?.totalAcademicsDisciplinesInSeason ??
               academicsDisciplines.length));
@@ -273,7 +273,7 @@ export function MarraRankingsClient({
             aria-label={t.marra.rankings.title}
             className="grid grid-cols-2 gap-1.5 rounded-[var(--radius-md)] border border-border bg-background p-1 sm:inline-flex sm:flex-wrap"
           >
-            {MODE_ORDER.filter((m) => !(isCorporateView && m === "academics")).map((m) => {
+            {MODE_ORDER.filter((m) => !(isSportsOnlyView && m === "academics")).map((m) => {
               const active = mode === m;
               return (
                 <button
@@ -401,7 +401,7 @@ export function MarraRankingsClient({
                     ))}
                   </optgroup>
                 ) : null}
-                {academicsDisciplines.length > 0 ? (
+                {academicsDisciplines.length > 0 && !isSportsOnlyView ? (
                   <optgroup label={t.marra.categories.ACADEMICS}>
                     {academicsDisciplines.map((d) => (
                       <option key={d.id} value={d.slug}>
@@ -788,7 +788,7 @@ export function MarraRankingsClient({
                         ? row.activeSportsCount
                         : data.mode === "academics"
                           ? row.activeAcademicsCount
-                          : isCorporateView
+                          : isSportsOnlyView
                             ? row.activeSportsCount
                             : row.activeDisciplinesCount;
                     const isLeader = row.rank === 1 && primaryScore > 0;
@@ -876,7 +876,7 @@ export function MarraRankingsClient({
                                   ? t.marra.inactiveHints.sportsZero
                                   : data.mode === "academics"
                                     ? t.marra.inactiveHints.academicsZero
-                                    : isCorporateView
+                                    : isSportsOnlyView
                                       ? t.marra.inactiveHints.sportsNeedShort
                                       : `${t.marra.inactiveHints.sportsNeedShort} / ${t.marra.inactiveHints.academicsNeedShort}`}
                               </span>
@@ -1009,7 +1009,7 @@ export function MarraRankingsClient({
                         </span>
                       )}
                     </div>
-                    {isCorporateView ? null : (
+                    {isSportsOnlyView ? null : (
                       <div className="flex flex-col">
                         <span className="text-subtle-foreground">
                           {t.marra.rankings.cols.academicsScore}

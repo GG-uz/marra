@@ -1334,7 +1334,13 @@ export async function confirmMatchResultTx(params: {
           const recentHome = recentHomeRes.rows.map((r) => r.opponent_id);
           const recentAway = recentAwayRes.rows.map((r) => r.opponent_id);
 
-          if (!canMatchBeRated(recentHome, recentAway, homeOrgId, awayOrgId)) {
+          // Anti-farm applies to friendly matches (challenges) only: official
+          // MARRA tournament matches always count, even a repeat pairing.
+          const isFriendly = match.tournament_id === null;
+          if (
+            isFriendly &&
+            !canMatchBeRated(recentHome, recentAway, homeOrgId, awayOrgId)
+          ) {
             antiFarmBlocked = true;
             ratingStatus = "ANTI_FARM_BLOCKED";
           } else {
@@ -3174,14 +3180,18 @@ export async function createMatchChallengeTx(params: {
       "SELECT type FROM organizations WHERE id = $1 LIMIT 1",
       [challengerOrgId]
     );
-    // Cross-division challenges (university vs company) are friendlies: never Elo-rated.
-    const isCrossDivision =
-      !!oppOrg &&
-      isCrossDivisionMatch(challengerOrgRes.rows[0]?.type ?? "", oppOrg.type);
-    const challengeIsRated = isCrossDivision ? false : params.isRated;
     if (!oppOrg) {
       throw new HttpError("Opponent organization not found", 404);
     }
+    // Challenges stay inside the division (university vs university, company
+    // vs company, school vs school).
+    if (isCrossDivisionMatch(challengerOrgRes.rows[0]?.type ?? "", oppOrg.type)) {
+      throw new HttpError(
+        "Challenges are only allowed within your own division",
+        400
+      );
+    }
+    const challengeIsRated = params.isRated;
     if (oppOrg.status !== "VERIFIED") {
       throw new HttpError("Opponent organization must be verified", 400);
     }

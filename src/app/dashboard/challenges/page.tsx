@@ -49,8 +49,12 @@ export default async function DashboardChallengesPage() {
   const sportsEloDisciplines = disciplinesData.disciplines.filter(
     (d) => d.category === "SPORTS" && d.defaultScoringMode === "ELO"
   );
+  // Challenges stay inside the division: university vs university,
+  // company vs company, school vs school.
+  const ownType = verifiedOrgs.find((o) => o.id === data.bank!.id)
+    ?.organizationType;
   const opponentOrgs = verifiedOrgs
-    .filter((o) => o.id !== data.bank!.id)
+    .filter((o) => o.id !== data.bank!.id && o.organizationType === ownType)
     .map((o) => ({
       id: o.id,
       name: o.name,

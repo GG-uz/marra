@@ -517,8 +517,45 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect(allowedRematch.ratingStatus).toBe("APPLIED");
     expect(allowedRematch.eloResult?.homeDelta).toBeGreaterThan(0);
 
+    // A friendly A vs B right now would be blocked again, but an official
+    // MARRA tournament match between the same pair always counts.
+    const cupId = (
+      await query<{ id: string }>(
+        `INSERT INTO tournaments (
+           season_id, discipline_id, organizer_id, name, slug,
+           format, status, scoring_mode, tier, is_rated, max_teams
+         )
+         VALUES ($1, $2, $3, 'Repeat Pairing Cup', 'repeat-pairing-cup', 'LEAGUE', 'ACTIVE', 'ELO', 'LOCAL', TRUE, 8)
+         RETURNING id`,
+        [season2026Id, footballId, organizerActor.id]
+      )
+    ).rows[0]!.id;
+    await query(
+      `INSERT INTO tournament_entries (tournament_id, team_id, organization_id, status)
+       VALUES ($1, $2, $3, 'APPROVED'), ($1, $4, $5, 'APPROVED')`,
+      [cupId, fbTeamA, orgAId, fbTeamB, orgBId]
+    );
+    const cupMatchId = (
+      await query<{ id: string }>(
+        `INSERT INTO matches (
+           tournament_id, discipline_id, season_id, stage, match_type, is_rated,
+           round_name, match_number, home_team_id, away_team_id, status
+         )
+         VALUES ($1, $2, $3, 'GROUP', 'CHAMPIONSHIP', TRUE, 'Round 1', 1, $4, $5, 'SCHEDULED')
+         RETURNING id`,
+        [cupId, footballId, season2026Id, fbTeamA, fbTeamB]
+      )
+    ).rows[0]!.id;
+    const cupResult = await confirmMatchResultTx({
+      matchId: cupMatchId,
+      homeScore: 1,
+      awayScore: 1,
+      actor: organizerActor,
+    });
+    expect(cupResult.ratingStatus).toBe("APPLIED");
+
     // Play 1 more rated match for A (A vs C — since A played D and B since C, and C played B and let's give C a match vs D first)
-    // so A reaches 5 rated football matches (SPORTS activity threshold >= 5)
+    // so A reaches 6 rated football matches (the cup match above included)
     expect((await playMatch(fbTeamC, fbTeamD, 1, 0)).ratingStatus).toBe("APPLIED");
     expect((await playMatch(fbTeamA, fbTeamC, 3, 1)).ratingStatus).toBe("APPLIED");
   });
@@ -757,7 +794,10 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     const overallJson = (await overallResp.json()) as {
       mode: string;
       orgType: string;
-      context: { olympiadCountsByDiscipline: Record<string, number> };
+      context: {
+        olympiadCountsByDiscipline: Record<string, number>;
+        totalSportsDisciplinesInSeason: number;
+      };
       rankings: {
         rank: number;
         organizationId: string;
@@ -781,24 +821,29 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect(leader.organizationId).toBe(orgAId);
     // No activity minimums during launch: football and the single volleyball match both count
     expect(leader.activeSportsCount).toBe(2);
+    // Breadth counts only sports actually played in the division this season
+    // (universities: football, volleyball, chess).
+    expect(overallJson.context.totalSportsDisciplinesInSeason).toBe(3);
     expect(leader.activeAcademicsCount).toBe(1);
     expect(leader.sportsScore).toBeGreaterThan(0);
     expect(leader.academicsScore).toBeGreaterThan(0);
-    expect(leader.overallScore).toBe(
-      Math.round(
-        0.5 * leader.sports.categoryScore + 0.5 * leader.academics.categoryScore
-      )
-    );
+    // Universities are ranked on sport alone for now (olympiads are still
+    // scored, but only schools add them to the overall score).
+    expect(leader.overallScore).toBe(Math.round(leader.sports.categoryScore));
 
     // 2. Corporate filter & ALL filter
     const corpResp = await getRankingsRoute(
       new Request("http://localhost/api/rankings?mode=overall&orgType=CORPORATE")
     );
     const corpJson = (await corpResp.json()) as {
+      context: { totalSportsDisciplinesInSeason: number };
       rankings: { organizationId: string }[];
     };
     expect(corpJson.rankings).toHaveLength(1);
     expect(corpJson.rankings[0]?.organizationId).toBe(corpOrgId);
+    // No sport played in the corporate division yet: breadth is not divided
+    // by the 3 sports the site lists.
+    expect(corpJson.context.totalSportsDisciplinesInSeason).toBe(1);
 
     // 3. Discipline leaderboard (by slug and validation when missing)
     const missingDiscResp = await getRankingsRoute(
@@ -824,7 +869,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     };
     expect(fbDiscJson.discipline.slug).toBe("football");
     expect(fbDiscJson.rankings[0]?.organizationId).toBe(orgAId);
-    expect(fbDiscJson.rankings[0]?.ratedEventsCount).toBe(5);
+    expect(fbDiscJson.rankings[0]?.ratedEventsCount).toBe(6);
     expect(fbDiscJson.rankings[0]?.recentDelta).toBeGreaterThan(0);
 
     // 4. Organization profile & /api/banks/[id] compatibility endpoint

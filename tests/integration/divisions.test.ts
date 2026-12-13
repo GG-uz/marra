@@ -230,16 +230,17 @@ describe("MARRA divisions — university vs corporate separation", () => {
       expect(crossDivision.isRated).toBe(false);
     });
 
-    it("a cross-division challenge is stored as unrated", async () => {
-      const challenge = await createMatchChallengeTx({
-        disciplineId: footballId,
-        challengerTeamId: uniTeamId,
-        opponentOrgId: corpOrgId,
-        isRated: true,
-        proposedAt: "2026-06-01T12:00:00Z",
-        actor: uniManager,
-      });
-      expect(challenge.isRated).toBe(false);
+    it("a cross-division challenge is refused", async () => {
+      await expect(
+        createMatchChallengeTx({
+          disciplineId: footballId,
+          challengerTeamId: uniTeamId,
+          opponentOrgId: corpOrgId,
+          isRated: true,
+          proposedAt: "2026-06-01T12:00:00Z",
+          actor: uniManager,
+        })
+      ).rejects.toThrow(/own division/);
     });
 
     it("org managers can submit entries under RLS, and only into their own division or OPEN", async () => {

@@ -107,8 +107,9 @@ export default async function OrganizationProfilePage({
     trophiesAndPlacements,
     pastSeasons,
   } = profile;
-  // Banks and companies are ranked on sports only (no academics half).
-  const isCorporate = organization.type === "CORPORATE";
+  // Only schools add olympiads (50/50): universities (for now) and
+  // corporates are ranked on sports only.
+  const isSportsOnly = organization.type !== "SCHOOL";
 
   const description =
     locale === "uz"
@@ -279,7 +280,7 @@ export default async function OrganizationProfilePage({
         <div
           className={cn(
             "grid grid-cols-1 gap-4",
-            isCorporate ? "md:grid-cols-2" : "md:grid-cols-3"
+            isSportsOnly ? "md:grid-cols-2" : "md:grid-cols-3"
           )}
         >
           {/* Overall Card */}
@@ -310,7 +311,7 @@ export default async function OrganizationProfilePage({
               ) : (
                 <span>
                   {t.marra.inactiveHints.sportsNeedShort}
-                  {isCorporate ? null : ` / ${t.marra.inactiveHints.academicsNeedShort}`}
+                  {isSportsOnly ? null : ` / ${t.marra.inactiveHints.academicsNeedShort}`}
                 </span>
               )}
             </div>
@@ -320,7 +321,7 @@ export default async function OrganizationProfilePage({
           <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted-foreground">
-                {isCorporate ? p.sportsCardLabelCorporate : p.sportsCardLabel}
+                {isSportsOnly ? p.sportsCardLabelSportsOnly : p.sportsCardLabel}
               </span>
               <Award className="size-4 shrink-0 text-subtle-foreground" aria-hidden="true" />
             </div>
@@ -357,7 +358,7 @@ export default async function OrganizationProfilePage({
           </div>
 
           {/* Academics Half Card */}
-          {isCorporate ? null : (
+          {isSportsOnly ? null : (
           <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted-foreground">
@@ -407,7 +408,7 @@ export default async function OrganizationProfilePage({
       <section
         className={cn(
           "mt-10 grid grid-cols-1 gap-8",
-          isCorporate ? null : "lg:grid-cols-2"
+          isSportsOnly ? null : "lg:grid-cols-2"
         )}
       >
         {/* Sports Disciplines */}
@@ -523,7 +524,7 @@ export default async function OrganizationProfilePage({
         </div>
 
         {/* Academics Disciplines */}
-        {isCorporate ? null : (
+        {isSportsOnly ? null : (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="font-display text-xl font-bold text-foreground sm:text-2xl">

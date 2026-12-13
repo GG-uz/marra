@@ -77,6 +77,7 @@ export interface PublicBankListItem extends BankRecord {
   tournamentsCount: number;
   totalRankingPoints: number;
   sports: string[];
+  organizationType: OrganizationType;
 }
 
 export interface TournamentListItem {
@@ -267,9 +268,10 @@ export async function listPublicBanks(search?: string): Promise<PublicBankListIt
     tournaments_count: string;
     total_points: string;
     sport_slugs: string | null;
+    type: OrganizationType;
   }>(
     `SELECT
-       b.id, ${L("b.name")} AS name, ${L("b.short_name")} AS short_name, b.slug, b.license_number, b.city,
+       b.id, ${L("b.name")} AS name, ${L("b.short_name")} AS short_name, b.slug, b.type, b.license_number, b.city,
        b.website_url, b.logo_url, b.description_ru, b.description_uz,
        b.status, b.verified_at, b.created_at,
        (SELECT COUNT(*)::text FROM teams t WHERE t.organization_id = b.id AND t.is_active = TRUE) AS teams_count,
@@ -302,6 +304,7 @@ export async function listPublicBanks(search?: string): Promise<PublicBankListIt
     tournamentsCount: Number(r.tournaments_count),
     totalRankingPoints: Number(r.total_points),
     sports: r.sport_slugs ? r.sport_slugs.split(",").filter(Boolean) : [],
+    organizationType: r.type,
   }));
 }
 
@@ -2375,8 +2378,20 @@ export async function getMarraRankings(params?: {
     }
   }
 
+  // Breadth counts only the sports actually played (a rated result) in this
+  // division this season: listing a sport nobody plays yet must not shrink
+  // everyone's score. With football alone, one sport is the full 100%.
+  const playedSports = new Set(
+    ratingsRes.rows
+      .filter(
+        (row) =>
+          row.category === "SPORTS" && Number(row.rated_events_count) > 0
+      )
+      .map((row) => row.discipline_id)
+  );
+
   const seasonContext: OverallSeasonContext = {
-    totalSportsDisciplinesInSeason: disciplinesRes.grouped.SPORTS.length,
+    totalSportsDisciplinesInSeason: Math.max(1, playedSports.size),
     totalAcademicsDisciplinesInSeason: disciplinesRes.grouped.ACADEMICS.length,
     maxSportsRatingInSeason,
     maxAcademicsRatingInSeason,
@@ -2389,7 +2404,9 @@ export async function getMarraRankings(params?: {
         organizationName: org.name,
         organizationSlug: org.slug,
         disciplines: inputsByOrg.get(org.id) ?? [],
-        sportsOnly: org.type === "CORPORATE",
+        // Only schools combine sport with olympiads (50/50). Universities are
+        // ranked on sport alone for now (owner, Dec 2026); corporates always.
+        sportsOnly: org.type !== "SCHOOL",
       },
       seasonContext
     );
