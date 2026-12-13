@@ -1,143 +1,103 @@
 import { describe, expect, it } from "vitest";
 import {
-  K_CHAMPIONSHIP,
-  K_FRIENDLY,
-  LOSS_DAMPING,
   MIN_RATING,
   START_RATING,
   calculateEloMatch,
   canMatchBeRated,
-  expectedScore,
+  gainSlowdownFactor,
+  matchPoints,
 } from "@/lib/domain/elo-engine";
 
-describe("MARRA Elo Engine", () => {
-  it("exposes exact MARRA specification constants", () => {
-    expect(START_RATING).toBe(1000);
-    expect(MIN_RATING).toBe(500);
-    expect(K_FRIENDLY).toBe(32);
-    expect(K_CHAMPIONSHIP).toBe(48);
-    expect(LOSS_DAMPING).toBe(0.5);
+function play(home: number, away: number, outcome: "HOME_WIN" | "DRAW" | "AWAY_WIN") {
+  return calculateEloMatch({
+    homeRating: home,
+    awayRating: away,
+    outcome,
+    matchType: "FRIENDLY",
+    isRated: true,
+  });
+}
+
+describe("MARRA match points", () => {
+  it("starts at 2000 with a 1000 floor", () => {
+    expect(START_RATING).toBe(2000);
+    expect(MIN_RATING).toBe(1000);
   });
 
-  it("computes symmetric expected score and soft loss damping (0.5x) for FRIENDLY and CHAMPIONSHIP", () => {
-    expect(expectedScore(1000, 1000)).toBeCloseTo(0.5, 10);
-
-    // Equal ratings in FRIENDLY (K=32): winner +16, loser -8 (damped from -16)
-    const friendly = calculateEloMatch({
-      homeRating: 1000,
-      awayRating: 1000,
-      outcome: "HOME_WIN",
-      matchType: "FRIENDLY",
-      isRated: true,
-    });
-    expect(friendly.applied).toBe(true);
-    expect(friendly.kFactor).toBe(32);
-    expect(friendly.homeDelta).toBe(16);
-    expect(friendly.awayDelta).toBe(-8);
-    expect(friendly.homeAfter).toBe(1016);
-    expect(friendly.awayAfter).toBe(992);
-
-    // Equal ratings in CHAMPIONSHIP (K=48): winner +24, loser -12 (damped from -24)
-    const champ = calculateEloMatch({
-      homeRating: 1000,
-      awayRating: 1000,
-      outcome: "AWAY_WIN",
-      matchType: "CHAMPIONSHIP",
-      isRated: true,
-    });
-    expect(champ.applied).toBe(true);
-    expect(champ.kFactor).toBe(48);
-    expect(champ.homeDelta).toBe(-12);
-    expect(champ.awayDelta).toBe(24);
-    expect(champ.homeAfter).toBe(988);
-    expect(champ.awayAfter).toBe(1024);
+  it("gives +300 / +80 / -150 between equal teams", () => {
+    const win = play(2000, 2000, "HOME_WIN");
+    expect(win.homeDelta).toBe(300);
+    expect(win.awayDelta).toBe(-150);
+    const draw = play(2000, 2000, "DRAW");
+    expect(draw.homeDelta).toBe(80);
+    expect(draw.awayDelta).toBe(80);
   });
 
-  it("handles draws accurately (0 for equal ratings; damped loss for favorite, gain for underdog)", () => {
-    const evenDraw = calculateEloMatch({
-      homeRating: 1100,
-      awayRating: 1100,
-      outcome: "DRAW",
-      matchType: "CHAMPIONSHIP",
-      isRated: true,
-    });
-    expect(evenDraw.homeDelta).toBe(0);
-    expect(evenDraw.awayDelta).toBe(0);
-    expect(Object.is(evenDraw.homeDelta, -0)).toBe(false);
-    expect(Object.is(evenDraw.awayDelta, -0)).toBe(false);
-
-    // Favorite (1400) draws Underdog (1000) in CHAMPIONSHIP (K=48)
-    // E_home = 1 / (1 + 10^(-400/400)) = 1 / 1.1 = 0.90909...
-    // homeRaw = 48 * (0.5 - 0.90909) = -19.636 -> damped = round(-9.818) = -10
-    // awayRaw = 48 * (0.5 - 0.09091) = +19.636 -> round = +20
-    const upsetDraw = calculateEloMatch({
-      homeRating: 1400,
-      awayRating: 1000,
-      outcome: "DRAW",
-      matchType: "CHAMPIONSHIP",
-      isRated: true,
-    });
-    expect(upsetDraw.homeDelta).toBe(-10);
-    expect(upsetDraw.awayDelta).toBe(20);
-    expect(upsetDraw.homeAfter).toBe(1390);
-    expect(upsetDraw.awayAfter).toBe(1020);
+  it("pays more for beating a stronger side and costs more to lose to a weaker one", () => {
+    expect(matchPoints(2000, 3000, "WIN")).toBeGreaterThan(300);
+    expect(matchPoints(3000, 2000, "WIN")).toBeLessThan(300);
+    expect(matchPoints(3000, 2000, "LOSS")).toBeLessThan(-150);
+    expect(matchPoints(2000, 3000, "LOSS")).toBeGreaterThan(-150);
+    // Bounded: a win is worth 125..375, a loss costs 63..188.
+    expect(matchPoints(2000, 9000, "WIN")).toBe(375);
+    expect(matchPoints(3900, 1000, "WIN")).toBe(125);
+    expect(matchPoints(9000, 2000, "LOSS")).toBe(-188);
+    expect(matchPoints(1000, 9000, "LOSS")).toBe(-63);
   });
 
-  it("always returns delta = 0 for QUALIFICATION matches and unrated matches", () => {
+  it("slows gains above 4000, 7000 and 9000 but never softens losses", () => {
+    expect(gainSlowdownFactor(4000)).toBe(1);
+    expect(gainSlowdownFactor(4001)).toBe(0.6);
+    expect(gainSlowdownFactor(7001)).toBeCloseTo(1 / 3, 10);
+    expect(gainSlowdownFactor(9001)).toBe(0.1);
+    expect(matchPoints(5000, 5000, "WIN")).toBe(180);
+    expect(matchPoints(8000, 8000, "WIN")).toBe(100);
+    expect(matchPoints(9500, 9500, "WIN")).toBe(30);
+    expect(matchPoints(9500, 9500, "LOSS")).toBe(-150);
+  });
+
+  it("matches the owner's example: two wins and a loss lands near 2450", () => {
+    let team = START_RATING;
+    team = play(team, 2000, "HOME_WIN").homeAfter;
+    team = play(team, 2000, "HOME_WIN").homeAfter;
+    team = play(team, 2000, "AWAY_WIN").homeAfter;
+    expect(team).toBeGreaterThanOrEqual(2350);
+    expect(team).toBeLessThan(2500);
+  });
+
+  it("changes nothing for QUALIFICATION or unrated matches", () => {
     const qual = calculateEloMatch({
-      homeRating: 1200,
-      awayRating: 1000,
+      homeRating: 2200,
+      awayRating: 2000,
       outcome: "AWAY_WIN",
       matchType: "QUALIFICATION",
-      isRated: true, // even if caller erroneously passes true, QUALIFICATION is strictly 0
+      isRated: true,
     });
     expect(qual.applied).toBe(false);
     expect(qual.homeDelta).toBe(0);
-    expect(qual.awayDelta).toBe(0);
-    expect(qual.homeAfter).toBe(1200);
-    expect(qual.awayAfter).toBe(1000);
-
-    const unratedChamp = calculateEloMatch({
-      homeRating: 1200,
-      awayRating: 1000,
+    const unrated = calculateEloMatch({
+      homeRating: 2200,
+      awayRating: 2000,
       outcome: "HOME_WIN",
       matchType: "CHAMPIONSHIP",
       isRated: false,
     });
-    expect(unratedChamp.applied).toBe(false);
-    expect(unratedChamp.homeDelta).toBe(0);
-    expect(unratedChamp.awayDelta).toBe(0);
-    expect(unratedChamp.homeAfter).toBe(1200);
-    expect(unratedChamp.awayAfter).toBe(1000);
+    expect(unrated.applied).toBe(false);
+    expect(unrated.awayAfter).toBe(2000);
   });
 
-  it("enforces the 500 M rating floor and maintains before + delta === after", () => {
-    // Already at floor 500 -> loss cannot drop below 500
-    const atFloor = calculateEloMatch({
-      homeRating: 500,
-      awayRating: 500,
-      outcome: "AWAY_WIN",
-      matchType: "CHAMPIONSHIP",
-      isRated: true,
-    });
-    expect(atFloor.homeRawRoundedDelta).toBe(-12);
-    expect(atFloor.homeAfter).toBe(500);
-    expect(atFloor.homeDelta).toBe(0);
-    expect(atFloor.homeBefore + atFloor.homeDelta).toBe(atFloor.homeAfter);
-    expect(atFloor.awayAfter).toBe(524);
-
-    // Near floor 505 -> -12 loss clamps cleanly to 500 (effective delta -5)
-    const nearFloor = calculateEloMatch({
-      homeRating: 505,
-      awayRating: 505,
-      outcome: "AWAY_WIN",
-      matchType: "CHAMPIONSHIP",
-      isRated: true,
-    });
-    expect(nearFloor.homeRawRoundedDelta).toBe(-12);
-    expect(nearFloor.homeAfter).toBe(500);
-    expect(nearFloor.homeDelta).toBe(-5);
-    expect(nearFloor.homeBefore + nearFloor.homeDelta).toBe(nearFloor.homeAfter);
+  it("never drops below 1000 and keeps before + delta === after", () => {
+    const atFloor = play(1050, 1050, "AWAY_WIN");
+    expect(atFloor.homeAfter).toBe(1000);
+    expect(atFloor.homeDelta).toBe(-50);
+    for (const [h, a] of [[2000, 2600], [4100, 3900], [7500, 1200]] as const) {
+      for (const o of ["HOME_WIN", "DRAW", "AWAY_WIN"] as const) {
+        const r = play(h, a, o);
+        expect(r.homeBefore + r.homeDelta).toBe(r.homeAfter);
+        expect(r.awayBefore + r.awayDelta).toBe(r.awayAfter);
+        expect(Object.is(r.homeDelta, -0)).toBe(false);
+      }
+    }
   });
 
   it("enforces anti-farm cooldown of at least 2 intervening rated opponents for BOTH sides", () => {

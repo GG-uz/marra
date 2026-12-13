@@ -15,6 +15,7 @@ import {
 } from "@/lib/domain/elo-engine";
 import {
   computeNonEloTournamentAwards,
+  MATCH_TOURNAMENT_PLACEMENT_BONUS,
   computeTournamentRankingAwards,
   getTierRankingPolicy,
   normalizeRankingPolicy,
@@ -66,7 +67,8 @@ function resolveEffectiveTournamentPolicy(
     }
     return normalizeRankingPolicy(rawPolicy, tier);
   }
-  return normalizeRankingPolicy(rawPolicy);
+  // Tournaments played for match points end with the fixed placement bonus.
+  return { ...MATCH_TOURNAMENT_PLACEMENT_BONUS };
 }
 
 /**
@@ -83,8 +85,11 @@ async function applyNonEloAwardsToRatingsTx(
     tier: TournamentTier;
     awards: readonly ComputedNonEloAward[];
     scoresByOrg?: ReadonlyMap<string, number | null>;
+    /** False for the placement bonus: it is not another played event. */
+    countAsEvent?: boolean;
   }
 ) {
+  const eventIncrement = params.countAsEvent === false ? 0 : 1;
   const orderedAwards = params.awards.toSorted((a, b) =>
     a.organizationId.localeCompare(b.organizationId)
   );
@@ -123,10 +128,10 @@ async function applyNonEloAwardsToRatingsTx(
         `UPDATE organization_discipline_ratings
          SET rating_m = $2,
              peak_rating_m = $3,
-             rated_events_count = rated_events_count + 1,
+             rated_events_count = rated_events_count + $4,
              updated_at = NOW()
          WHERE id = $1`,
-        [existing.id, ratingAfter, peakAfter]
+        [existing.id, ratingAfter, peakAfter, eventIncrement]
       );
     } else {
       await tx.query(
@@ -134,13 +139,14 @@ async function applyNonEloAwardsToRatingsTx(
            season_id, organization_id, discipline_id,
            rating_m, peak_rating_m, rated_events_count, wins, draws, losses
          )
-         VALUES ($1, $2, $3, $4, $5, 1, 0, 0, 0)`,
+         VALUES ($1, $2, $3, $4, $5, $6, 0, 0, 0)`,
         [
           params.seasonId,
           award.organizationId,
           params.disciplineId,
           ratingAfter,
           peakAfter,
+          eventIncrement,
         ]
       );
     }
@@ -1853,12 +1859,13 @@ export async function completeTournamentTx(params: {
       ratingAfter: number;
     }[] = [];
 
-    if (tournament.scoring_mode === "NON_ELO" && tournament.is_rated) {
+    if (tournament.is_rated) {
       ratingLedgerApplied = await applyNonEloAwardsToRatingsTx(tx, {
         seasonId: tournament.season_id,
         disciplineId: tournament.discipline_id,
         tournamentId: tournament.id,
         tier: tournament.tier,
+        countAsEvent: tournament.scoring_mode === "NON_ELO",
         awards: awards.map((a) => ({
           organizationId: a.organizationId,
           teamId: a.teamId,
@@ -2879,7 +2886,7 @@ export async function completeAcademicCompetitionTx(params: {
  *   ratings, awards, competition placements, or past ledger rows.
  * - Creates and activates the new season (`is_active = TRUE`).
  * - Compresses every `organization_discipline_ratings` row from the closing season via
- *   `resetRating(oldRating) = Math.max(500, Math.round(1000 + (oldRating - 1000) * 0.3))`.
+ *   `resetRating` (15% of the points above 2000 burn; at or below 2000 unchanged).
  * - Resets `rated_events_count = 0`, `wins = 0`, `draws = 0`, `losses = 0` and sets
  *   `peak_rating_m = newResetRating` in the new season.
  * - Appends immutable `SEASON_RESET` rows to `rating_ledger` and writes `audit_logs`.

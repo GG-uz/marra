@@ -210,7 +210,7 @@ export function AdminConsole({
   );
   const [seasonYear, setSeasonYear] = useState(String(defaultNextYear));
 
-  // Season Close & Soft 30% Reset state
+  // Season close: carry points over (15% above 2000 burns)
   const [resetNextName, setResetNextName] = useState(
     `${t.admin.seasonDefaultPrefix} ${defaultNextYear}`
   );
@@ -1614,7 +1614,7 @@ export function AdminConsole({
         </div>
       </section>
 
-      {/* MARRA Season Close & Soft 30% Reset */}
+      {/* MARRA season close: carry points over */}
       <section
         id="admin-season-reset"
         role="tabpanel"

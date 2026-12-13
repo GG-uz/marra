@@ -31,9 +31,9 @@ export interface OverallSeasonContext {
   totalSportsDisciplinesInSeason: number;
   /** Total active ACADEMICS disciplines in the season (denominator for ACADEMICS diversity) */
   totalAcademicsDisciplinesInSeason: number;
-  /** Highest active SPORTS rating_m in the season (scaled via Math.max(1000, max)) */
+  /** Highest active SPORTS rating_m in the season (scaled via Math.max(START_RATING, max)) */
   maxSportsRatingInSeason: number;
-  /** Highest active ACADEMICS rating_m in the season (scaled via Math.max(1000, max)) */
+  /** Highest active ACADEMICS rating_m in the season (scaled via Math.max(START_RATING, max)) */
   maxAcademicsRatingInSeason: number;
 }
 
@@ -46,7 +46,7 @@ export interface CategoryScoreBreakdown {
   qualityScore: number;
   /**
    * Diversity score normalized onto the exact same M-point scale:
-   *   diversityScore = (activeDisciplinesCount / totalDisciplinesInCategory) * Math.max(1000, maxCategoryRatingInSeason)
+   *   diversityScore = (activeDisciplinesCount / totalDisciplinesInCategory) * Math.max(START_RATING, maxCategoryRatingInSeason)
    */
   diversityScore: number;
   diversityScaleM: number;
@@ -113,20 +113,21 @@ export function isDisciplineActiveForOverall(
 }
 
 /**
- * Maps an M-point rating/score to the official MARRA Rank Tier:
- * - Bronze:   < 1050
- * - Silver:   1050 – 1199
- * - Gold:     1200 – 1399
- * - Platinum: 1400 – 1599
- * - Diamond:  1600 – 1799
- * - Legend:   >= 1800
+ * Maps an M-point rating/score to the MARRA Rank Tier, on the 2000-start
+ * scale (gains slow down above 4000, 7000 and 9000):
+ * - Bronze:   < 2500
+ * - Silver:   2500 – 3499
+ * - Gold:     3500 – 4999
+ * - Platinum: 5000 – 6999
+ * - Diamond:  7000 – 8999
+ * - Legend:   >= 9000
  */
 export function getMarraRankTier(ratingM: number): MarraRankTier {
-  if (ratingM >= 1800) return "Legend";
-  if (ratingM >= 1600) return "Diamond";
-  if (ratingM >= 1400) return "Platinum";
-  if (ratingM >= 1200) return "Gold";
-  if (ratingM >= 1050) return "Silver";
+  if (ratingM >= 9000) return "Legend";
+  if (ratingM >= 7000) return "Diamond";
+  if (ratingM >= 5000) return "Platinum";
+  if (ratingM >= 3500) return "Gold";
+  if (ratingM >= 2500) return "Silver";
   return "Bronze";
 }
 
@@ -137,7 +138,7 @@ export function getMarraRankTier(ratingM: number): MarraRankTier {
  * - If activeDisciplinesCount === 0 -> categoryScore = 0
  * - Else:
  *     qualityScore   = avg(ratingM of active disciplines in category)
- *     diversityScale = Math.max(1000, maxCategoryRatingInSeason)
+ *     diversityScale = Math.max(START_RATING, maxCategoryRatingInSeason)
  *     diversityScore = (activeDisciplinesCount / totalDisciplinesInCategory) * diversityScale
  *     categoryScore  = 0.6 * qualityScore + 0.4 * diversityScore
  */

@@ -29,6 +29,10 @@ import {
   getTierRankingPolicy,
 } from "../src/lib/domain/non-elo-engine";
 import { demoPasswordLabel, resolveDemoPassword } from "./demo-password";
+import { START_RATING } from "../src/lib/domain/elo-engine";
+
+/** Demo table below is on the old 1000-start scale; see the rating insert. */
+const DEMO_RATING_STRETCH = 8;
 import type { SessionUser } from "../src/types/domain";
 
 const DEFAULT_DEMO_PG_DIR = ".data/bsl-demo-pg";
@@ -548,30 +552,34 @@ async function main() {
     ];
 
     for (const dr of disciplineRatings) {
-      const peak = Math.max(1000, dr.ratingM);
+      // The table above is written on the old 1000-start scale; the site now
+      // starts everyone at 2000 and a win is worth ~300, so stretch it.
+      const ratingM = START_RATING + (dr.ratingM - 1000) * DEMO_RATING_STRETCH;
+      const peak = Math.max(START_RATING, ratingM);
       await query(
         `INSERT INTO organization_discipline_ratings (
            season_id, organization_id, discipline_id,
            rating_m, peak_rating_m, rated_events_count, wins, draws, losses
          )
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [seasonId, orgId, dr.discId, dr.ratingM, peak, dr.events, dr.w, dr.d, dr.l]
+        [seasonId, orgId, dr.discId, ratingM, peak, dr.events, dr.w, dr.d, dr.l]
       );
 
-      if (dr.ratingM !== 1000) {
+      if (ratingM !== START_RATING) {
         await query(
           `INSERT INTO rating_ledger (
              season_id, organization_id, discipline_id, source_type,
              rating_before, delta, rating_after, meta_json
            )
-           VALUES ($1, $2, $3, $4, 1000, $5, $6, $7::jsonb)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb)`,
           [
             seasonId,
             orgId,
             dr.discId,
             dr.sourceType,
-            dr.ratingM - 1000,
-            dr.ratingM,
+            START_RATING,
+            ratingM - START_RATING,
+            ratingM,
             JSON.stringify({ seededDemo: true, ratedEvents: dr.events }),
           ]
         );

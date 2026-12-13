@@ -277,7 +277,7 @@ export const uz: Dictionary = {
       {
         actor: "MARRA reyting tizimi",
         title: "Şaffof M-reyting",
-        body: "Tizim öyinlar va örinlar uçun reyting özgarişlarini avtomatik hisoblaydi, darajalarni yangilaydi va özgarmas jurnalda e'lon qiladi.",
+        body: "Tizim öyinlar va örinlar uçun reyting özgarişlarini avtomatik hisoblaydi, darajalarni yangilaydi va tarixni reyting jurnalida yuritadi.",
       },
     ],
   },
@@ -316,7 +316,7 @@ export const uz: Dictionary = {
     benefits: [
       {
         title: "Yagona şaffof M-reyting",
-        body: "Yumşoq mağlubiyat va sun'iy ball yiğiştan himoyaga ega adolatli MARRA reyting formulasi hamda olimpiadalar uçun alohida şkala. Har bir özgariş özgarmas jurnalda qayd etiladi.",
+        body: "Adolatli MARRA ballari: ğalaba, durang va turnirdagi örin uçun, sun'iy ball yiğiştan himoya bilan hamda olimpiadalar uçun alohida şkala. Har bir özgariş reyting jurnalida qayd etiladi.",
       },
       {
         title: "Tasdiqlangan taşkilot profili",
@@ -474,7 +474,7 @@ export const uz: Dictionary = {
     unratedRewardNotice:
       "Uşbu musobaqa MARRA reyting hisobidan taşqari ötkaziladi — uning yakunlari böyiça M-ballar berilmaydi (0 M).",
     rewardPolicyFootnote:
-      "Har bir yangi sport turi yoki olimpiada 1000 M dan boşlanadi. Reyting hisobiga har bir taşkilotning eng yaxşi natijasi olinadi.",
+      "Har bir yangi sport turi yoki olimpiada 2000 M dan boşlanadi. Reyting hisobiga har bir taşkilotning eng yaxşi natijasi olinadi.",
     olympiadCols: {
       place: "Örin",
       organization: "Taşkilot",
@@ -1041,7 +1041,7 @@ export const uz: Dictionary = {
     ledgerSources: {
       ELO_MATCH: "Reytingli öyin",
       NON_ELO_TOURNAMENT: "Olimpiada / Kubok",
-      SEASON_RESET: "Mavsum reseti (30%)",
+      SEASON_RESET: "Yangi mavsumga ötkaziş (2000 dan ortiğining −15%)",
       MANUAL_ADJUSTMENT: "Tuzatiş",
     },
     inactiveHints: {
@@ -1165,14 +1165,14 @@ export const uz: Dictionary = {
             "Umumiy ball sport va akademik qismlardan teng uluşda tuziladi. Har bir qismda 60% sifat (taşkilot qatnaşayotgan sport turlari va olimpiadalardagi örtaça M-reyting) va 40% qamrov (ulardan qançasini qamrab olgani) hisobga olinadi.",
         },
         {
-          label: "1000 M start va 500 M çegara",
+          label: "2000 M start, 1000 M dan pastga tuşmaydi",
           detail:
-            "Har bir yangi sport turi yoki olimpiada aynan 1000 M dan boşlanadi (jumladan olimpiadalar). Reyting heç qaçon 500 M dan pastga tuşmaydi.",
+            "Har bir yangi sport turi yoki olimpiada 2000 M dan boşlanadi. Reyting 1000 M dan pastga tuşmaydi.",
         },
         {
-          label: "Yumşoq mağlubiyat (0.5x) va anti-farm",
+          label: "Öyin uçun ballar va sun'iy ball yiğiştan himoya",
           detail:
-            "Reytingli öyinlarda (koeffitsiyent 32 — örtoqlik, 48 — çempionat) manfiy özgariş ikki barobar yumşatiladi. Ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi.",
+            "Ğalaba ≈ +300 M (kuçliroq raqib ustidan +375 gaça, kuçsizroq ustidan +125 dan), durang ≈ +80 M, mağlubiyat ≈ −150 M (kuçsizroq raqibga yutqazsa köproq). 4000 M dan yuqorida qöşiladigan ballar kamroq, 7000 va 9000 dan yuqorida yana-da kamroq; mağlubiyat esa töliq ayiriladi. Ballar faqat natija uçun, gollar uçun bonus yöq. Ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi.",
         },
         {
           label: "Saralaş = 0 M va faollik çegaralari",
@@ -1204,7 +1204,7 @@ export const uz: Dictionary = {
       olympiadsProgressUnit: "olimpiada",
       ledgerHeading: "Reyting özgarişlar jurnali",
       ledgerSubtitle:
-        "Sönggi M-ballar hisoblanişi va özgarişlarining şaffof özgarmas tarixi.",
+        "Sönggi M-ballar hisoblanişi va özgarişlarining şaffof tarixi.",
       ledgerEmpty: "Reyting özgarişi yozuvlari hali yöq.",
       ledgerCols: {
         date: "Sana",
@@ -1348,22 +1348,22 @@ export const uz: Dictionary = {
           "Olimpiada natijalari saqlandi, M-ballar MARRA reytingiga qöşildi.",
       },
       seasonReset: {
-        sectionTitle: "Mavsum yopilişi va yumşoq reset (30%)",
+        sectionTitle: "Mavsum yopilişi va ballarni ötkaziş (2000 dan ortiğining −15%)",
         sectionSubtitle:
-          "Joriy faol mavsumni yopadi, barça reytinglarni yumşoq reset formulasi böyiça yangi mavsumga ötkazadi va ötgan mavsumlar arxivini özgarmas holda saqlaydi.",
+          "Joriy faol mavsumni yopadi, barça reytinglarni yangi mavsumga ötkazadi (2000 dan ortiq ballarning 15% kuyadi) va ötgan mavsumlar arxivini özgarmas holda saqlaydi.",
         activeSeasonLabel: "Joriy faol mavsum",
         noActiveSeason: "Faol mavsum topilmadi.",
         nextNameLabel: "Yangi mavsum nomi",
         nextYearLabel: "Yangi mavsum yili",
         nextStartsLabel: "Boşlaniş sanasi",
         nextEndsLabel: "Tugaş sanasi",
-        formulaBadge: "Formula: 1000 + (M − 1000) × 0.3 · eng past 500 M",
-        triggerButton: "Mavsumni yopiş va keyingisini boşlaş (30% reset)",
-        confirmTitle: "Joriy mavsumni yopib 30% reset bajarasizmi?",
+        formulaBadge: "Formula: 2000 + (M − 2000) × 0.85 · 2000 M gaça özgarmaydi",
+        triggerButton: "Mavsumni yopiş va keyingisini boşlaş",
+        confirmTitle: "Joriy mavsumni yopib ballarni yangisiga ötkazasizmi?",
         confirmDesc:
-          "Barça taşkilotlarning barça sport turlari va olimpiadalardagi reytinglari 1000 + (M − 1000) × 0.3 (kamida 500 M) formulasi böyiça yangi mavsumga ötkaziladi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va reyting jurnali esa özgarmas saqlanadi.",
+          "Barça taşkilotlarning barça sport turlari va olimpiadalardagi reytinglari yangi mavsumga ötadi: hammada birdek 2000 M dan ortiq ballarning 15% kuyadi (7000 → 6250, 3000 → 2850), 2000 M va undan past özgarmaydi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va reyting jurnali esa özgarmas saqlanadi.",
         successNotice:
-          "Mavsum yopildi, yangi mavsum faollaştirildi, reytinglar 30% reset bilan ötkazildi.",
+          "Mavsum yopildi, yangi mavsum faollaştirildi, ballar ötkazildi (2000 dan ortiğining −15%).",
       },
     },
   },

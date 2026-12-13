@@ -185,7 +185,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     await closeDb();
   });
 
-  it("creates standalone rated matches resolving orgs via teams, applies Elo (soft loss + 500M floor), and prevents double-rating on amendments", async () => {
+  it("creates standalone rated matches resolving orgs via teams, applies MARRA match points (1000 M floor), and prevents double-rating on amendments", async () => {
     // RBAC: ORG_MANAGER cannot create standalone matches
     await expect(
       createStandaloneMatchTx({
@@ -220,7 +220,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect(m1.awayOrganizationId).toBe(orgBId);
     expect(m1.isRated).toBe(true);
 
-    // Confirm 2-1: equal 1000 vs 1000, K=32 -> A: +16 (1016), B: soft loss -8 (992)
+    // Confirm 2-1: equal 2000 vs 2000 -> A: +300 (2300), B: -150 (1850)
     const r1 = await confirmMatchResultTx({
       matchId: m1.id,
       homeScore: 2,
@@ -228,11 +228,11 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       actor: organizerActor,
     });
     expect(r1.ratingStatus).toBe("APPLIED");
-    expect(r1.eloResult?.kFactor).toBe(32);
-    expect(r1.eloResult?.homeDelta).toBe(16);
-    expect(r1.eloResult?.homeAfter).toBe(1016);
-    expect(r1.eloResult?.awayDelta).toBe(-8);
-    expect(r1.eloResult?.awayAfter).toBe(992);
+    expect(r1.eloResult?.kFactor).toBe(300);
+    expect(r1.eloResult?.homeDelta).toBe(300);
+    expect(r1.eloResult?.homeAfter).toBe(2300);
+    expect(r1.eloResult?.awayDelta).toBe(-150);
+    expect(r1.eloResult?.awayAfter).toBe(1850);
 
     const ratingsAB = await query<{
       organization_id: string;
@@ -251,16 +251,16 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     const rowA = ratingsAB.rows.find((r) => r.organization_id === orgAId)!;
     const rowB = ratingsAB.rows.find((r) => r.organization_id === orgBId)!;
     expect(rowA).toMatchObject({
-      rating_m: 1016,
-      peak_rating_m: 1016,
+      rating_m: 2300,
+      peak_rating_m: 2300,
       rated_events_count: 1,
       wins: 1,
       draws: 0,
       losses: 0,
     });
     expect(rowB).toMatchObject({
-      rating_m: 992,
-      peak_rating_m: 1000,
+      rating_m: 1850,
+      peak_rating_m: 2000,
       rated_events_count: 1,
       wins: 0,
       draws: 0,
@@ -300,7 +300,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect(Number(ledgerAfterAmend.rows[0]?.cnt)).toBe(2);
 
     // Correcting the score so the OTHER side wins re-rates the match from the
-    // original pre-match ratings (1000 vs 1000): B +16 -> 1016, A soft loss -8 -> 992.
+    // original pre-match ratings (2000 vs 2000): B +300 -> 2300, A -150 -> 1850.
     const readAB = async () => {
       const res = await query<{
         organization_id: string;
@@ -336,11 +336,11 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       actor: organizerActor,
     });
     expect(flipped.ratingStatus).toBe("CORRECTED");
-    expect(flipped.homeDelta).toBe(-24);
-    expect(flipped.awayDelta).toBe(24);
+    expect(flipped.homeDelta).toBe(-450);
+    expect(flipped.awayDelta).toBe(450);
     let ab = await readAB();
-    expect(ab.a).toMatchObject({ rating_m: 992, wins: 0, losses: 1 });
-    expect(ab.b).toMatchObject({ rating_m: 1016, wins: 1, losses: 0 });
+    expect(ab.a).toMatchObject({ rating_m: 1850, wins: 0, losses: 1 });
+    expect(ab.b).toMatchObject({ rating_m: 2300, wins: 1, losses: 0 });
     expect(await countLedger()).toBe(4);
     const correctionRows = await query<{ source_type: string; meta_json: { reason: string } }>(
       `SELECT source_type, meta_json FROM rating_ledger
@@ -369,16 +369,16 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     });
     expect(restored.ratingStatus).toBe("CORRECTED");
     ab = await readAB();
-    expect(ab.a).toMatchObject({ rating_m: 1016, wins: 1, losses: 0 });
-    expect(ab.b).toMatchObject({ rating_m: 992, wins: 0, losses: 1 });
+    expect(ab.a).toMatchObject({ rating_m: 2300, wins: 1, losses: 0 });
+    expect(ab.b).toMatchObject({ rating_m: 1850, wins: 0, losses: 1 });
     expect(await countLedger()).toBe(6);
 
-    // 500 M floor clamping test: E (504) loses CHAMPIONSHIP (K=48) to F (504) -> clamped at 500 (delta = -4)
+    // 1000 M floor: E (1004) loses to F (1004) -> clamped at 1000 (delta = -4)
     await query(
       `INSERT INTO organization_discipline_ratings (season_id, organization_id, discipline_id, rating_m, peak_rating_m, rated_events_count)
        VALUES
-         ($1, $2, $4, 504, 1000, 3),
-         ($1, $3, $4, 504, 1000, 3)`,
+         ($1, $2, $4, 1004, 2000, 3),
+         ($1, $3, $4, 1004, 2000, 3)`,
       [season2026Id, orgEId, orgFId, chessId]
     );
     const floorMatch = await createStandaloneMatchTx({
@@ -396,10 +396,10 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       actor: organizerActor,
     });
     expect(floorRes.ratingStatus).toBe("APPLIED");
-    expect(floorRes.eloResult?.homeAfter).toBe(500);
+    expect(floorRes.eloResult?.homeAfter).toBe(1000);
     expect(floorRes.eloResult?.homeDelta).toBe(-4);
-    expect(floorRes.eloResult?.awayDelta).toBe(24);
-    expect(floorRes.eloResult?.awayAfter).toBe(528);
+    expect(floorRes.eloResult?.awayDelta).toBe(300);
+    expect(floorRes.eloResult?.awayAfter).toBe(1304);
   });
 
   it("keeps QUALIFICATION matches strictly unrated with zero rating delta and zero ledger rows", async () => {
@@ -465,7 +465,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     );
     expect(auditRow.rows[0]?.after_json.antiFarmBlocked).toBe(true);
 
-    // Ratings and rated_events_count for A & B remained unchanged (1016 / 992, 1 event each)
+    // Ratings and rated_events_count for A & B remained unchanged (2300 / 1850, 1 event each)
     const afterBlocked = await query<{
       organization_id: string;
       rating_m: number;
@@ -478,10 +478,10 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     );
     expect(
       afterBlocked.rows.find((r) => r.organization_id === orgAId)
-    ).toMatchObject({ rating_m: 1016, rated_events_count: 1 });
+    ).toMatchObject({ rating_m: 2300, rated_events_count: 1 });
     expect(
       afterBlocked.rows.find((r) => r.organization_id === orgBId)
-    ).toMatchObject({ rating_m: 992, rated_events_count: 1 });
+    ).toMatchObject({ rating_m: 1850, rated_events_count: 1 });
 
     // Intervening matches: A plays C & D (2 others); B plays only C (1 other)
     const playMatch = async (homeTeamId: string, awayTeamId: string, hs: number, as: number) => {
@@ -523,7 +523,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect((await playMatch(fbTeamA, fbTeamC, 3, 1)).ratingStatus).toBe("APPLIED");
   });
 
-  it("completes Academic Olympiads & Non-ELO tournaments starting from 1000 M + awarded points, and respects 0 completed olympiads guard", async () => {
+  it("completes Academic Olympiads & Non-ELO tournaments starting from 2000 M + awarded points, and respects 0 completed olympiads guard", async () => {
     // Insert a stray rating row in mathematics with 0 completed olympiads to prove
     // User Refinement #3: when totalAvailableOlympiadsInDiscipline === 0, NO org qualifies as active!
     await query(
@@ -580,7 +580,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect(compResult.awards).toHaveLength(4);
     expect(compResult.ratingLedgerApplied).toHaveLength(4);
 
-    // Verify User Refinement #2: starts from START_RATING = 1000 + NATIONAL points (250/150/100/50)
+    // Verify User Refinement #2: starts from START_RATING = 2000 + NATIONAL points (250/150/100/50)
     const algoRatings = await query<{
       organization_id: string;
       rating_m: number;
@@ -594,16 +594,16 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     );
     expect(
       algoRatings.rows.find((r) => r.organization_id === orgAId)
-    ).toMatchObject({ rating_m: 1250, peak_rating_m: 1250, rated_events_count: 1 });
+    ).toMatchObject({ rating_m: 2250, peak_rating_m: 2250, rated_events_count: 1 });
     expect(
       algoRatings.rows.find((r) => r.organization_id === orgBId)
-    ).toMatchObject({ rating_m: 1150, peak_rating_m: 1150, rated_events_count: 1 });
+    ).toMatchObject({ rating_m: 2150, peak_rating_m: 2150, rated_events_count: 1 });
     expect(
       algoRatings.rows.find((r) => r.organization_id === orgCId)
-    ).toMatchObject({ rating_m: 1100, peak_rating_m: 1100, rated_events_count: 1 });
+    ).toMatchObject({ rating_m: 2100, peak_rating_m: 2100, rated_events_count: 1 });
     expect(
       algoRatings.rows.find((r) => r.organization_id === orgDId)
-    ).toMatchObject({ rating_m: 1050, peak_rating_m: 1050, rated_events_count: 1 });
+    ).toMatchObject({ rating_m: 2050, peak_rating_m: 2050, rated_events_count: 1 });
 
     // Verify competition_placements & NON_ELO_TOURNAMENT rating_ledger entries
     const placementsDb = await query<{ organization_id: string; placement: number; score: string }>(
@@ -679,9 +679,9 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       ledgerOlympiad.rows.find((l) => l.organization_id === orgAId)
     ).toEqual({
       organization_id: orgAId,
-      rating_before: 1000,
+      rating_before: 2000,
       delta: 250,
-      rating_after: 1250,
+      rating_after: 2250,
     });
 
     // Also test NON_ELO match-based tournament completion via completeTournamentTx (LOCAL tier: 100 / 60)
@@ -724,7 +724,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect(vbMatchConfirm.ratingStatus).toBe("UNRATED");
     expect(vbMatchConfirm.eloResult).toBeNull();
 
-    // Completing the NON_ELO tournament awards LOCAL tier points starting from 1000 M
+    // Completing the NON_ELO tournament awards LOCAL tier points starting from 2000 M
     const vbComplete = await completeTournamentTx({
       tournamentId: vbTrnId,
       actor: organizerActor,
@@ -734,17 +734,17 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       vbComplete.ratingLedgerApplied.find((e) => e.organizationId === orgAId)
     ).toEqual({
       organizationId: orgAId,
-      ratingBefore: 1000,
+      ratingBefore: 2000,
       delta: 100,
-      ratingAfter: 1100,
+      ratingAfter: 2100,
     });
     expect(
       vbComplete.ratingLedgerApplied.find((e) => e.organizationId === orgBId)
     ).toEqual({
       organizationId: orgBId,
-      ratingBefore: 1000,
+      ratingBefore: 2000,
       delta: 60,
-      ratingAfter: 1060,
+      ratingAfter: 2060,
     });
   });
 
@@ -902,7 +902,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     expect(seasonsJson.seasons[0]?.leader?.organizationId).toBe(orgAId);
   });
 
-  it("closes active season with 30% soft reset, resets event/W/D/L counters & peak_rating_m, and preserves historical season intact", async () => {
+  it("closes active season with the 15%-above-2000 carry-over, resets event/W/D/L counters & peak_rating_m, and preserves historical season intact", async () => {
     // RBAC: ORGANIZER cannot execute season reset
     await expect(
       closeSeasonAndStartNextTx({
@@ -917,15 +917,15 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       })
     ).rejects.toThrow(/super administrator/i);
 
-    // Seed exact benchmark values on orgC (1500, peak 1620, 9 events) and orgD (800, peak 1000, 5 losses) in chess
+    // Seed benchmark values on orgC (7000, peak 7120, 9 events) and orgD (1800, peak 2000, 5 losses) in chess
     await query(
       `INSERT INTO organization_discipline_ratings (
          season_id, organization_id, discipline_id,
          rating_m, peak_rating_m, rated_events_count, wins, draws, losses
        )
        VALUES
-         ($1, $2, $4, 1500, 1620, 9, 6, 1, 2),
-         ($1, $3, $4, 800, 1000, 5, 0, 0, 5)
+         ($1, $2, $4, 7000, 7120, 9, 6, 1, 2),
+         ($1, $3, $4, 1800, 2000, 5, 0, 0, 5)
        ON CONFLICT (season_id, organization_id, discipline_id) DO UPDATE
          SET rating_m = EXCLUDED.rating_m,
              peak_rating_m = EXCLUDED.peak_rating_m,
@@ -945,7 +945,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       ).rows[0]?.cnt
     );
 
-    // Capture Season 2026 leader after seeding 1500 M chess benchmark (orgC overtakes orgA in Overall)
+    // Capture Season 2026 leader after seeding 7000 M chess benchmark (orgC overtakes orgA in Overall)
     const seasonsBeforeReset = (await (await getSeasonsRoute()).json()) as {
       seasons: { id: string; leader: { organizationId: string } | null }[];
     };
@@ -972,8 +972,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
 
     const nextSeasonId = resetResult.nextSeason.id;
 
-    // Verify User Refinement #1:
-    // 1500 -> 1150 (delta -350), peak_rating_m = 1150, rated_events_count = 0, W/D/L = 0
+    // 7000 -> 6250 (delta -750); 1800 stays 1800 (nothing above 2000 to burn);
     // 800 -> 940 (delta +140), peak_rating_m = 940, rated_events_count = 0, W/D/L = 0
     const newChessRatings = await query<{
       organization_id: string;
@@ -993,8 +992,8 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       newChessRatings.rows.find((r) => r.organization_id === orgCId)
     ).toEqual({
       organization_id: orgCId,
-      rating_m: 1150,
-      peak_rating_m: 1150,
+      rating_m: 6250,
+      peak_rating_m: 6250,
       rated_events_count: 0,
       wins: 0,
       draws: 0,
@@ -1004,8 +1003,8 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       newChessRatings.rows.find((r) => r.organization_id === orgDId)
     ).toEqual({
       organization_id: orgDId,
-      rating_m: 940,
-      peak_rating_m: 940,
+      rating_m: 1800,
+      peak_rating_m: 1800,
       rated_events_count: 0,
       wins: 0,
       draws: 0,
@@ -1027,15 +1026,15 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     );
     expect(resetLedger.rows.find((r) => r.organization_id === orgCId)).toEqual({
       organization_id: orgCId,
-      rating_before: 1500,
-      delta: -350,
-      rating_after: 1150,
+      rating_before: 7000,
+      delta: -750,
+      rating_after: 6250,
     });
     expect(resetLedger.rows.find((r) => r.organization_id === orgDId)).toEqual({
       organization_id: orgDId,
-      rating_before: 800,
-      delta: 140,
-      rating_after: 940,
+      rating_before: 1800,
+      delta: 0,
+      rating_after: 1800,
     });
 
     // Historical Season 2026 ratings and ledger must be 100% preserved untouched
@@ -1051,8 +1050,8 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       [season2026Id, chessId, orgCId]
     );
     expect(oldChessC.rows[0]).toEqual({
-      rating_m: 1500,
-      peak_rating_m: 1620,
+      rating_m: 7000,
+      peak_rating_m: 7120,
       rated_events_count: 9,
       wins: 6,
     });

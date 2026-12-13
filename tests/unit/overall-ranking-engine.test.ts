@@ -52,70 +52,66 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
     ).toBe(true);
   });
 
-  it("scales diversityScore explicitly onto the M-scale via Math.max(1000, maxCategoryRatingInSeason)", () => {
-    // Case 1: maxCategoryRatingInSeason > 1000 (e.g., 1500)
-    // 2 active out of 4 sports disciplines, avg rating = 1200
-    // qualityScore = 1200
-    // diversityScore = (2/4) * Math.max(1000, 1500) = 0.5 * 1500 = 750
-    // categoryScore = 0.6 * 1200 + 0.4 * 750 = 720 + 300 = 1020
+  it("scales diversityScore onto the M-scale via Math.max(2000, maxCategoryRatingInSeason)", () => {
+    // 2 active out of 4 sports, avg 2200, max 2500:
+    // diversity = 0.5 * 2500 = 1250; category = 0.6 * 2200 + 0.4 * 1250 = 1820
     const halfAboveBase = computeCategoryHalfScore({
       category: "SPORTS",
       disciplines: [
-        { disciplineId: "football", category: "SPORTS", ratingM: 1300, ratedEventsCount: 6 },
-        { disciplineId: "volleyball", category: "SPORTS", ratingM: 1100, ratedEventsCount: 5 },
+        { disciplineId: "football", category: "SPORTS", ratingM: 2300, ratedEventsCount: 6 },
+        { disciplineId: "volleyball", category: "SPORTS", ratingM: 2100, ratedEventsCount: 5 },
         // Inactive (no rated events yet) — excluded from both quality and diversity
-        { disciplineId: "chess", category: "SPORTS", ratingM: 1800, ratedEventsCount: 0 },
+        { disciplineId: "chess", category: "SPORTS", ratingM: 2800, ratedEventsCount: 0 },
       ],
       totalDisciplinesInCategory: 4,
-      maxCategoryRatingInSeason: 1500,
+      maxCategoryRatingInSeason: 2500,
     });
     expect(halfAboveBase.activeDisciplinesCount).toBe(2);
-    expect(halfAboveBase.qualityScore).toBe(1200);
-    expect(halfAboveBase.diversityScaleM).toBe(1500);
-    expect(halfAboveBase.diversityScore).toBe(750);
-    expect(halfAboveBase.categoryScore).toBe(1020);
+    expect(halfAboveBase.qualityScore).toBe(2200);
+    expect(halfAboveBase.diversityScaleM).toBe(2500);
+    expect(halfAboveBase.diversityScore).toBe(1250);
+    expect(halfAboveBase.categoryScore).toBe(1820);
 
-    // Case 2: maxCategoryRatingInSeason < 1000 (e.g., 920) -> scale floors at 1000
-    // 1 active out of 2 -> diversityScore = 0.5 * 1000 = 500
+    // max below the 2000 start -> the scale floors at 2000
     const halfBelowBase = computeCategoryHalfScore({
       category: "ACADEMICS",
       disciplines: [
         {
           disciplineId: "math",
           category: "ACADEMICS",
-          ratingM: 900,
+          ratingM: 1900,
           ratedEventsCount: 1,
           totalAvailableOlympiadsInDiscipline: 2,
         },
       ],
       totalDisciplinesInCategory: 2,
-      maxCategoryRatingInSeason: 920,
+      maxCategoryRatingInSeason: 1920,
     });
-    expect(halfBelowBase.diversityScaleM).toBe(1000);
-    expect(halfBelowBase.diversityScore).toBe(500);
-    expect(halfBelowBase.categoryScore).toBe(0.6 * 900 + 0.4 * 500); // 740
+    expect(halfBelowBase.diversityScaleM).toBe(2000);
+    expect(halfBelowBase.diversityScore).toBe(1000);
+    expect(halfBelowBase.categoryScore).toBe(0.6 * 1900 + 0.4 * 1000);
   });
 
   it("contributes 0 for an empty academic half (or empty sports half) in Overall score", () => {
     const ctx: OverallSeasonContext = {
       totalSportsDisciplinesInSeason: 3,
       totalAcademicsDisciplinesInSeason: 2,
-      maxSportsRatingInSeason: 1400,
-      maxAcademicsRatingInSeason: 1400,
+      maxSportsRatingInSeason: 4000,
+      maxAcademicsRatingInSeason: 4000,
     };
 
     // Sports-only university (0 active academic disciplines)
-    // Sports: 3/3 active, avg = 1400 -> quality = 1400, diversity = (3/3)*1400 = 1400 -> sportsScore = 1400
+    // Sports: 3/3 active, avg = 4000 -> quality = 4000, diversity = (3/3)*4000 = 4000 -> sportsScore = 4000
     // Academics: 0 active -> academicsScore = 0
-    // Overall = 0.5 * 1400 + 0.5 * 0 = 700 (Bronze)
+    // Overall = 0.5 * 4000 + 0.5 * 0 = 2000 (Bronze)
     const sportsOnly = computeOrganizationOverall(
       {
         organizationId: "uni-sports-only",
         organizationName: "Sports Only University",
         disciplines: [
-          { disciplineId: "football", category: "SPORTS", ratingM: 1400, ratedEventsCount: 6 },
-          { disciplineId: "volleyball", category: "SPORTS", ratingM: 1400, ratedEventsCount: 5 },
-          { disciplineId: "chess", category: "SPORTS", ratingM: 1400, ratedEventsCount: 5 },
+          { disciplineId: "football", category: "SPORTS", ratingM: 4000, ratedEventsCount: 6 },
+          { disciplineId: "volleyball", category: "SPORTS", ratingM: 4000, ratedEventsCount: 5 },
+          { disciplineId: "chess", category: "SPORTS", ratingM: 4000, ratedEventsCount: 5 },
           // Below academic threshold (0 events)
           {
             disciplineId: "math",
@@ -129,10 +125,10 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
       ctx
     );
 
-    expect(sportsOnly.sports.categoryScore).toBe(1400);
+    expect(sportsOnly.sports.categoryScore).toBe(4000);
     expect(sportsOnly.academics.activeDisciplinesCount).toBe(0);
     expect(sportsOnly.academics.categoryScore).toBe(0);
-    expect(sportsOnly.overallScore).toBe(700);
+    expect(sportsOnly.overallScore).toBe(2000);
     expect(sportsOnly.rankTier).toBe("Bronze");
 
     // Balanced strong university beats sports-only specialist decisively
@@ -141,20 +137,20 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
         organizationId: "uni-balanced",
         organizationName: "Balanced University",
         disciplines: [
-          { disciplineId: "football", category: "SPORTS", ratingM: 1200, ratedEventsCount: 5 },
-          { disciplineId: "volleyball", category: "SPORTS", ratingM: 1200, ratedEventsCount: 5 },
-          { disciplineId: "chess", category: "SPORTS", ratingM: 1200, ratedEventsCount: 5 },
+          { disciplineId: "football", category: "SPORTS", ratingM: 3500, ratedEventsCount: 5 },
+          { disciplineId: "volleyball", category: "SPORTS", ratingM: 3500, ratedEventsCount: 5 },
+          { disciplineId: "chess", category: "SPORTS", ratingM: 3500, ratedEventsCount: 5 },
           {
             disciplineId: "math",
             category: "ACADEMICS",
-            ratingM: 1300,
+            ratingM: 3800,
             ratedEventsCount: 2,
             totalAvailableOlympiadsInDiscipline: 2,
           },
           {
             disciplineId: "it",
             category: "ACADEMICS",
-            ratingM: 1300,
+            ratingM: 3800,
             ratedEventsCount: 2,
             totalAvailableOlympiadsInDiscipline: 2,
           },
@@ -163,10 +159,10 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
       ctx
     );
 
-    // Sports: 0.6*1200 + 0.4*1400 = 1280; Academics: 0.6*1300 + 0.4*1400 = 1340; Overall = 1310 (Gold)
-    expect(balanced.sports.categoryScore).toBe(1280);
-    expect(balanced.academics.categoryScore).toBe(1340);
-    expect(balanced.overallScore).toBe(1310);
+    // Sports: 0.6*3500 + 0.4*4000 = 3700; Academics: 0.6*3800 + 0.4*4000 = 3880; Overall = 3790 (Gold)
+    expect(balanced.sports.categoryScore).toBe(3700);
+    expect(balanced.academics.categoryScore).toBe(3880);
+    expect(balanced.overallScore).toBe(3790);
     expect(balanced.rankTier).toBe("Gold");
 
     const leaderboard = rankOrganizationsOverall(
@@ -175,18 +171,18 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
           organizationId: "uni-sports-only",
           organizationName: "Sports Only University",
           disciplines: [
-            { disciplineId: "football", category: "SPORTS", ratingM: 1400, ratedEventsCount: 6 },
+            { disciplineId: "football", category: "SPORTS", ratingM: 4000, ratedEventsCount: 6 },
           ],
         },
         {
           organizationId: "uni-balanced",
           organizationName: "Balanced University",
           disciplines: [
-            { disciplineId: "football", category: "SPORTS", ratingM: 1200, ratedEventsCount: 5 },
+            { disciplineId: "football", category: "SPORTS", ratingM: 3500, ratedEventsCount: 5 },
             {
               disciplineId: "math",
               category: "ACADEMICS",
-              ratingM: 1300,
+              ratingM: 3800,
               ratedEventsCount: 1,
               totalAvailableOlympiadsInDiscipline: 2,
             },
@@ -225,17 +221,16 @@ describe("MARRA Overall Ranking Engine (Sports + Academics)", () => {
 
   it("maps M-point boundaries cleanly across all 6 MARRA rank tiers", () => {
     expect(getMarraRankTier(0)).toBe("Bronze");
-    expect(getMarraRankTier(500)).toBe("Bronze");
-    expect(getMarraRankTier(1049)).toBe("Bronze");
-    expect(getMarraRankTier(1050)).toBe("Silver");
-    expect(getMarraRankTier(1199)).toBe("Silver");
-    expect(getMarraRankTier(1200)).toBe("Gold");
-    expect(getMarraRankTier(1399)).toBe("Gold");
-    expect(getMarraRankTier(1400)).toBe("Platinum");
-    expect(getMarraRankTier(1599)).toBe("Platinum");
-    expect(getMarraRankTier(1600)).toBe("Diamond");
-    expect(getMarraRankTier(1799)).toBe("Diamond");
-    expect(getMarraRankTier(1800)).toBe("Legend");
-    expect(getMarraRankTier(2400)).toBe("Legend");
+    expect(getMarraRankTier(2000)).toBe("Bronze");
+    expect(getMarraRankTier(2499)).toBe("Bronze");
+    expect(getMarraRankTier(2500)).toBe("Silver");
+    expect(getMarraRankTier(3499)).toBe("Silver");
+    expect(getMarraRankTier(3500)).toBe("Gold");
+    expect(getMarraRankTier(4999)).toBe("Gold");
+    expect(getMarraRankTier(5000)).toBe("Platinum");
+    expect(getMarraRankTier(6999)).toBe("Platinum");
+    expect(getMarraRankTier(7000)).toBe("Diamond");
+    expect(getMarraRankTier(8999)).toBe("Diamond");
+    expect(getMarraRankTier(9000)).toBe("Legend");
   });
 });

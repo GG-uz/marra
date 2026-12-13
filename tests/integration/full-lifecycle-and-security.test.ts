@@ -490,9 +490,9 @@ describe("PostgreSQL Integration — Full Tournament Lifecycle & Security Isolat
 
     const { rankings } = await getBankRankings({ seasonSlug: "season-2026" });
     expect(rankings[0]?.bankId).toBe(bankBManager.bankId);
-    expect(rankings[0]?.totalPoints).toBe(100);
+    expect(rankings[0]?.totalPoints).toBe(600);
     expect(rankings[1]?.bankId).toBe(bankAManager.bankId);
-    expect(rankings[1]?.totalPoints).toBe(70);
+    expect(rankings[1]?.totalPoints).toBe(400);
 
     const audits = await query<{ action: string }>(
       "SELECT action FROM audit_logs ORDER BY created_at ASC"

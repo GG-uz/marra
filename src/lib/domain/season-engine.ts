@@ -1,7 +1,8 @@
 import { MIN_RATING, START_RATING } from "@/lib/domain/elo-engine";
 
 export const SEASON_RESET_BASE = START_RATING;
-export const SEASON_RESET_RETENTION = 0.3;
+/** Share of the points above 2000 kept between academic years (15% burns). */
+export const SEASON_RESET_RETENTION = 0.85;
 export const SEASON_RESET_FLOOR = MIN_RATING;
 
 export interface SeasonResetResult {
@@ -11,10 +12,12 @@ export interface SeasonResetResult {
 }
 
 /**
- * Soft seasonal rating compression toward the base 1000 M anchor (retaining 30% of offset):
- *   resetRating(oldRating) = Math.max(500, Math.round(1000 + (oldRating - 1000) * 0.3))
+ * Between academic years everyone loses the same 15% of their points above
+ * 2000 (PLAN.md 6.15): 7000 -> 6250, 3000 -> 2850. At or below 2000 nothing
+ * changes.
  */
 export function resetRating(oldRating: number): number {
+  if (oldRating <= SEASON_RESET_BASE) return Math.max(SEASON_RESET_FLOOR, oldRating);
   const compressed = Math.round(
     SEASON_RESET_BASE + (oldRating - SEASON_RESET_BASE) * SEASON_RESET_RETENTION
   );

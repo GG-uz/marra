@@ -322,7 +322,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
     const alphaRankBefore = rankingsBefore.rankings.find(
       (r) => r.bankId === bankAlphaId
     );
-    expect(alphaRankBefore?.totalPoints).toBe(100);
+    expect(alphaRankBefore?.totalPoints).toBe(600);
 
     // Completed tournament cannot be deleted or cancelled
     await expect(
@@ -377,7 +377,7 @@ describe("Mission 14.1 — Safe Tournament Removal, Archival, Participant Remova
     expect(
       rankingsWhileArchived.rankings.find((r) => r.bankId === bankAlphaId)
         ?.totalPoints
-    ).toBe(100);
+    ).toBe(600);
 
     // Restore from archive cleanly
     const restored = await transitionTournamentLifecycleTx({
