@@ -189,7 +189,7 @@ export const uz: Dictionary = {
     heroLead:
       "Jadval, hisob va har bir jamoaning reytingi — bir joyda.",
     heroLaunchStage:
-      "Universitetlar · Kompaniyalar va banklar · Maktablar. Oliygohlar va kompaniyalarda reyting sport böyiça, maktablarda — 50% Sport + 50% Olimpiadalar.",
+      "Universitetlar · Kompaniyalar va banklar · Maktablar. Umumiy reyting — barça turlar böyiça ballar yiğindisining yarmi (maktablarda olimpiadalar bilan birga).",
     heroCapabilities: [
       "2026-yilgi universitetlar ligasi jonli",
       "Korporativ va bank çempionatlari",
@@ -474,7 +474,7 @@ export const uz: Dictionary = {
     unratedRewardNotice:
       "Uşbu musobaqa MARRA reyting hisobidan taşqari ötkaziladi — uning yakunlari böyiça M-ballar berilmaydi (0 M).",
     rewardPolicyFootnote:
-      "Har bir yangi sport turi yoki olimpiada 2000 M dan boşlanadi. Reyting hisobiga har bir taşkilotning eng yaxşi natijasi olinadi.",
+      "Har bir yangi sport turi yoki olimpiada 1000 M dan boşlanadi. Reyting hisobiga har bir taşkilotning eng yaxşi natijasi olinadi.",
     olympiadCols: {
       place: "Örin",
       organization: "Taşkilot",
@@ -1041,13 +1041,13 @@ export const uz: Dictionary = {
     ledgerSources: {
       ELO_MATCH: "Reytingli öyin",
       NON_ELO_TOURNAMENT: "Olimpiada / Kubok",
-      SEASON_RESET: "Yangi mavsumga ötkaziş (2000 dan ortiğining −15%)",
+      SEASON_RESET: "Yangi mavsumga ötkaziş (1000 dan ortiğining −15%)",
       MANUAL_ADJUSTMENT: "Tuzatiş",
     },
     inactiveHints: {
-      sportsZero: "0 faol — 1 ta öyin kerak",
+      sportsZero: "0 faol — 3 ta öyin kerak",
       academicsZero: "0 faol — 1 ta olimpiada kerak",
-      sportsNeedShort: "≥ 1 ta öyin kerak",
+      sportsNeedShort: "≥ 3 ta öyin kerak",
       academicsNeedShort: "≥ 1 ta olimpiada kerak",
       academicsNoOlympiads: "yakunlangan olimpiadalar yöq",
       activeBadge: "Umumiy hisobda",
@@ -1066,7 +1066,7 @@ export const uz: Dictionary = {
           description:
             "Oliygohlarning reyting öyinlari va turnirlari yagona reytingda. Mavsumning birinçi sport turi — futbol, boşqa sport turlari keyinroq qöşiladi.",
           points: [
-            "Umumiy reyting: 100% Sport",
+            "Umumiy reyting: barça sport turlari yiğindisining yarmi",
             "Tasdiqlangan universitet profili va oçiq M-ballar jurnali",
             "Mavsumiy kuboklar, jadvallar, pley-off va Bronzadan Afsonagaça darajalar",
           ],
@@ -1092,7 +1092,7 @@ export const uz: Dictionary = {
           description:
             "Sport va fan olimpiadalari böyiça maktab ligalari, maktablarning alohida reytingi bilan. Tarkiblarni maktabning özi yuritadi.",
           points: [
-            "Umumiy reyting: 50% Sport + 50% Olimpiadalar",
+            "Umumiy reyting: sport va olimpiadalar yiğindisining yarmi",
             "Öquvçilar haqida — faqat F.I.Ş. va sinf, ota-onalar roziligi bilan",
             "Öyin suratlari — faqat maktabning özi ruxsat bersa",
           ],
@@ -1125,7 +1125,7 @@ export const uz: Dictionary = {
     rankings: {
       title: "MARRA reytingi",
       subtitle:
-        "Rasmiy mavsumiy M-reyting: universitetlar, kompaniyalar va banklarda — 100% Sport, maktablarda — 50% Sport + 50% Olimpiadalar.",
+        "Rasmiy mavsumiy M-reyting. Umumiy ball — barça sport turlari böyiça ballar yiğindisining yarmi (maktablarda olimpiadalar bilan birga): taşkilot qançaliq köp turda öynasa, ball şunçaliq yuqori.",
       modes: {
         overall: "Umumiy",
         sports: "Sport",
@@ -1160,24 +1160,24 @@ export const uz: Dictionary = {
       legendToggleHide: "Qoidalarni yaşiriş",
       legendPoints: [
         {
-          label: "Umumiy ball: sport, maktablarda olimpiadalar ham",
+          label: "Umumiy ball — barça turlar yiğindisining yarmi",
           detail:
-            "Oliygohlar, kompaniyalar va banklarda umumiy ball — bu sport. Maktablarda u sport va olimpiadalardan teng uluşda tuziladi. 60% sifat (taşkilot öynayotgan turlardagi örtaça M-reyting) va 40% qamrov (mavsumda öynalgan turlarning qançasida qatnaşgani) hisobga olinadi.",
+            "Umumiy ball = taşkilot kamida 3 ta reyting öyini öynagan barça sport turlari reytinglari yiğindisining 50% (maktablarda yiğindiga olimpiadalar ham qöşiladi). Misol: futbol 2000 M va voleybol 1500 M → 1750 M; faqat futbol 2000 M → 1000 M. Har bir yangi tur ball qöşadi.",
         },
         {
-          label: "2000 M start, 1000 M dan pastga tuşmaydi",
+          label: "1000 M start, 500 M dan pastga tuşmaydi",
           detail:
-            "Har bir yangi sport turi yoki olimpiada 2000 M dan boşlanadi. Reyting 1000 M dan pastga tuşmaydi.",
+            "Har bir yangi sport turi yoki olimpiada 1000 M dan boşlanadi. Reyting 500 M dan pastga tuşmaydi. Yuqori çegara yöq.",
         },
         {
           label: "Öyin uçun ballar va sun'iy ball yiğiştan himoya",
           detail:
-            "Ğalaba ≈ +300 M (kuçliroq raqib ustidan +375 gaça, kuçsizroq ustidan +125 dan), durang ≈ +80 M, mağlubiyat ≈ −150 M (kuçsizroq raqibga yutqazsa köproq). 4000 M dan yuqorida qöşiladigan ballar kamroq, 7000 va 9000 dan yuqorida yana-da kamroq; mağlubiyat esa töliq ayiriladi. Ballar faqat natija uçun, gollar uçun bonus yöq. Örtoqlik öyinlarida (çaqiruvlarda) ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi. MARRA turnirlari öyinlari doim hisoblanadi.",
+            "Ğalaba ≈ +150 M (kuçliroq raqib ustidan +188 gaça, kuçsizroq ustidan +63 dan), durang ≈ +40 M, mağlubiyat ≈ −75 M (kuçsizroq raqibga yutqazsa köproq). 3000 M dan yuqorida qöşiladigan ballar ikki baravar kam, 6000 M dan yuqorida — 10 baravar kam; mağlubiyat esa töliq ayiriladi. Ballar faqat natija uçun, gollar uçun bonus yöq. Örtoqlik öyinlarida (çaqiruvlarda) ayni raqiblarning takroriy öyini faqat ikkala tomon boşqa raqiblar bilan kamida 2 ta reyting öyini ötkazgaç hisoblanadi. MARRA turnirlari öyinlari doim hisoblanadi.",
         },
         {
           label: "Saralaş = 0 M va faollik çegaralari",
           detail:
-            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Tur umumiy reytingga birinçi reyting öyinidan söng kiritiladi (maktablarda — birinçi yakunlangan olimpiadadan söng ham).",
+            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Sport turi umumiy reytingga 3 ta reyting öyinidan söng kiritiladi (maktablarda olimpiada — birinçi yakunlangan olimpiadadan söng).",
         },
       ],
       tierScaleTitle: "MARRA darajalar şkalasi",
@@ -1188,9 +1188,9 @@ export const uz: Dictionary = {
       seasonRankLabel: "Diviziondagi örin",
       unranked: "Reytingdan taşqari",
       overallCardLabel: "Umumiy reyting",
-      sportsCardLabel: "Sport (50% uluş)",
-      sportsCardLabelSportsOnly: "Sport (100% uluş)",
-      academicsCardLabel: "Akademiya (50% uluş)",
+      sportsCardLabel: "Sport",
+      sportsCardLabelSportsOnly: "Sport",
+      academicsCardLabel: "Olimpiadalar",
       activeCountPrefix: "Faol turlar:",
       sportsDisciplinesHeading: "Sport turlari",
       academicsDisciplinesHeading: "Olimpiadalar",
@@ -1348,22 +1348,22 @@ export const uz: Dictionary = {
           "Olimpiada natijalari saqlandi, M-ballar MARRA reytingiga qöşildi.",
       },
       seasonReset: {
-        sectionTitle: "Mavsum yopilişi va ballarni ötkaziş (2000 dan ortiğining −15%)",
+        sectionTitle: "Mavsum yopilişi va ballarni ötkaziş (1000 dan ortiğining −15%)",
         sectionSubtitle:
-          "Joriy faol mavsumni yopadi, barça reytinglarni yangi mavsumga ötkazadi (2000 dan ortiq ballarning 15% kuyadi) va ötgan mavsumlar arxivini özgarmas holda saqlaydi.",
+          "Joriy faol mavsumni yopadi, barça reytinglarni yangi mavsumga ötkazadi (1000 dan ortiq ballarning 15% kuyadi) va ötgan mavsumlar arxivini özgarmas holda saqlaydi.",
         activeSeasonLabel: "Joriy faol mavsum",
         noActiveSeason: "Faol mavsum topilmadi.",
         nextNameLabel: "Yangi mavsum nomi",
         nextYearLabel: "Yangi mavsum yili",
         nextStartsLabel: "Boşlaniş sanasi",
         nextEndsLabel: "Tugaş sanasi",
-        formulaBadge: "Formula: 2000 + (M − 2000) × 0.85 · 2000 M gaça özgarmaydi",
+        formulaBadge: "Formula: 1000 + (M − 1000) × 0.85 · 1000 M gaça özgarmaydi",
         triggerButton: "Mavsumni yopiş va keyingisini boşlaş",
         confirmTitle: "Joriy mavsumni yopib ballarni yangisiga ötkazasizmi?",
         confirmDesc:
-          "Barça taşkilotlarning barça sport turlari va olimpiadalardagi reytinglari yangi mavsumga ötadi: hammada birdek 2000 M dan ortiq ballarning 15% kuyadi (7000 → 6250, 3000 → 2850), 2000 M va undan past özgarmaydi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va reyting jurnali esa özgarmas saqlanadi.",
+          "Barça taşkilotlarning barça sport turlari va olimpiadalardagi reytinglari yangi mavsumga ötadi: hammada birdek 1000 M dan ortiq ballarning 15% kuyadi (4000 → 3550, 2000 → 1850), 1000 M va undan past özgarmaydi. Tadbirlar hamda Ğ/D/M hisoblagiçlari nolga tuşiriladi, yangi mavsum çöqqisi reset reytingiga teng böladi, eski mavsum tarixi va reyting jurnali esa özgarmas saqlanadi.",
         successNotice:
-          "Mavsum yopildi, yangi mavsum faollaştirildi, ballar ötkazildi (2000 dan ortiğining −15%).",
+          "Mavsum yopildi, yangi mavsum faollaştirildi, ballar ötkazildi (1000 dan ortiğining −15%).",
       },
     },
   },

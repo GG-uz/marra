@@ -1,24 +1,24 @@
 import type { MatchType } from "@/types/domain";
 
-// MARRA match points (owner decisions, PLAN.md 6.12-6.14). Accumulative:
-// everyone starts at 2000, a win is worth about +300, a draw +80, a loss
-// about -150; beating a stronger side pays more, losing to a weaker one costs
-// more. Gains shrink in steps high up the table, losses never do.
-export const START_RATING = 2000;
-export const MIN_RATING = 1000;
-export const WIN_POINTS = 300;
-export const DRAW_POINTS = 80;
-export const LOSS_POINTS = 150;
-/** Strength multiplier bounds: a win pays 125..375, a loss costs 63..188. */
+// MARRA match points (owner decisions, PLAN.md 6.12-6.14, halved Dec 2026).
+// Accumulative: everyone starts at 1000, a win is worth about +150, a draw
+// +40, a loss about -75; beating a stronger side pays more, losing to a
+// weaker one costs more. Gains shrink above 3000 and a lot above 6000; losses
+// never do. No ceiling.
+export const START_RATING = 1000;
+export const MIN_RATING = 500;
+export const WIN_POINTS = 150;
+export const DRAW_POINTS = 40;
+export const LOSS_POINTS = 75;
+/** Strength multiplier bounds: a win pays 63..188, a loss costs 31..94. */
 export const STRENGTH_MIN = 5 / 12;
 export const STRENGTH_MAX = 5 / 4;
-/** Rating gap scale for "stronger / weaker" (10x the classic 400 Elo scale). */
-export const STRENGTH_SCALE = 4000;
+/** Rating gap scale for "stronger / weaker" (5x the classic 400 Elo scale). */
+export const STRENGTH_SCALE = 2000;
 /** Gains above these ratings are multiplied (losses stay full). */
 export const GAIN_SLOWDOWN_STEPS: readonly { above: number; factor: number }[] = [
-  { above: 9000, factor: 0.1 },
-  { above: 7000, factor: 1 / 3 },
-  { above: 4000, factor: 0.6 },
+  { above: 6000, factor: 0.1 },
+  { above: 3000, factor: 0.5 },
 ];
 export const ANTI_FARM_MIN_INTERVENING_MATCHES = 2;
 

@@ -1,40 +1,32 @@
-import { START_RATING } from "@/lib/domain/elo-engine";
 import type { DisciplineCategory, MarraRankTier } from "@/types/domain";
 
-// Launch period (Dec 2026): the owner removed the activity minimums so the first
-// teams count from their very first rated result. One rated match (sports) or one
-// completed olympiad (academics) makes a discipline active. To bring the original
-// rule back: SPORTS_MIN_RATED_EVENTS = 3, ACADEMICS_MIN_PARTICIPATION_RATIO = 0.5.
-export const SPORTS_MIN_RATED_EVENTS = 1;
+// A sport counts toward the overall rating after 3 rated matches (owner, Dec
+// 2026); an olympiad discipline (schools) after its first completed olympiad.
+export const SPORTS_MIN_RATED_EVENTS = 3;
 export const ACADEMICS_MIN_PARTICIPATION_RATIO = 0;
 export const ACADEMICS_MIN_RATED_EVENTS_FLOOR = 1;
 
-export const QUALITY_WEIGHT = 0.6;
-export const DIVERSITY_WEIGHT = 0.4;
-export const CATEGORY_HALF_WEIGHT = 0.5;
+/**
+ * Overall = 50% of the sum of the ratings of every counted discipline
+ * (owner, Dec 2026): each extra sport played adds points, one sport alone
+ * gives half its rating.
+ */
+export const OVERALL_SUM_SHARE = 0.5;
 
 export interface DisciplineActivityInput {
   disciplineId: string;
   category: DisciplineCategory;
   ratingM: number;
   ratedEventsCount: number;
-  /**
-   * Required for ACADEMICS disciplines to determine the 50% participation threshold
-   * (`Math.max(1, Math.ceil(totalAvailableOlympiadsInDiscipline * 0.5))`).
-   * Ignored for SPORTS disciplines (fixed threshold >= SPORTS_MIN_RATED_EVENTS).
-   */
+  /** For ACADEMICS: completed olympiads in the discipline this season. */
   totalAvailableOlympiadsInDiscipline?: number;
 }
 
 export interface OverallSeasonContext {
-  /** Total active SPORTS disciplines in the season (denominator for SPORTS diversity) */
+  /** Sports played (a rated result) in the division this season, for display. */
   totalSportsDisciplinesInSeason: number;
-  /** Total active ACADEMICS disciplines in the season (denominator for ACADEMICS diversity) */
+  /** Olympiad disciplines in the season, for display. */
   totalAcademicsDisciplinesInSeason: number;
-  /** Highest active SPORTS rating_m in the season (scaled via Math.max(START_RATING, max)) */
-  maxSportsRatingInSeason: number;
-  /** Highest active ACADEMICS rating_m in the season (scaled via Math.max(START_RATING, max)) */
-  maxAcademicsRatingInSeason: number;
 }
 
 export interface CategoryScoreBreakdown {
@@ -42,15 +34,9 @@ export interface CategoryScoreBreakdown {
   activeDisciplinesCount: number;
   totalDisciplinesInCategory: number;
   activeDisciplineIds: string[];
-  /** Arithmetic mean rating_m across active disciplines in this category (0 if none active) */
-  qualityScore: number;
-  /**
-   * Diversity score normalized onto the exact same M-point scale:
-   *   diversityScore = (activeDisciplinesCount / totalDisciplinesInCategory) * Math.max(START_RATING, maxCategoryRatingInSeason)
-   */
-  diversityScore: number;
-  diversityScaleM: number;
-  /** 0 if activeDisciplinesCount === 0; otherwise 0.6 * qualityScore + 0.4 * diversityScore */
+  /** Sum of rating_m over the counted disciplines of this category */
+  sumRatingM: number;
+  /** OVERALL_SUM_SHARE * sumRatingM (0 if nothing counts) */
   categoryScore: number;
 }
 
@@ -59,10 +45,7 @@ export interface OrganizationOverallInput {
   organizationName: string;
   organizationSlug?: string;
   disciplines: readonly DisciplineActivityInput[];
-  /**
-   * Corporate organizations (banks, companies) are ranked on SPORTS only:
-   * academic olympiads are a university-division feature.
-   */
+  /** Universities and corporates: olympiads are not added (schools only). */
   sportsOnly?: boolean;
 }
 
@@ -72,9 +55,9 @@ export interface OverallRankingResult {
   organizationSlug?: string;
   sports: CategoryScoreBreakdown;
   academics: CategoryScoreBreakdown;
-  /** Exact unrounded 0.5 * sports.categoryScore + 0.5 * academics.categoryScore */
+  /** Exact unrounded overall score */
   rawOverallScore: number;
-  /** Rounded M-scale overall score */
+  /** Rounded overall score */
   overallScore: number;
   rankTier: MarraRankTier;
 }
@@ -113,94 +96,48 @@ export function isDisciplineActiveForOverall(
 }
 
 /**
- * Maps an M-point rating/score to the MARRA Rank Tier, on the 2000-start
- * scale (gains slow down above 4000, 7000 and 9000):
- * - Bronze:   < 2500
- * - Silver:   2500 – 3499
- * - Gold:     3500 – 4999
- * - Platinum: 5000 – 6999
- * - Diamond:  7000 – 8999
- * - Legend:   >= 9000
+ * Maps an M-point rating/score to the MARRA Rank Tier, on the 1000-start
+ * scale (gains slow down above 3000 and 6000):
+ * - Bronze:   < 1250
+ * - Silver:   1250 – 1999
+ * - Gold:     2000 – 2999
+ * - Platinum: 3000 – 4499
+ * - Diamond:  4500 – 5999
+ * - Legend:   >= 6000
  */
 export function getMarraRankTier(ratingM: number): MarraRankTier {
-  if (ratingM >= 9000) return "Legend";
-  if (ratingM >= 7000) return "Diamond";
-  if (ratingM >= 5000) return "Platinum";
-  if (ratingM >= 3500) return "Gold";
-  if (ratingM >= 2500) return "Silver";
+  if (ratingM >= 6000) return "Legend";
+  if (ratingM >= 4500) return "Diamond";
+  if (ratingM >= 3000) return "Platinum";
+  if (ratingM >= 2000) return "Gold";
+  if (ratingM >= 1250) return "Silver";
   return "Bronze";
 }
 
-/**
- * Computes one half (SPORTS or ACADEMICS) of an organization's Overall Rating.
- *
- * Deterministic formula:
- * - If activeDisciplinesCount === 0 -> categoryScore = 0
- * - Else:
- *     qualityScore   = avg(ratingM of active disciplines in category)
- *     diversityScale = Math.max(START_RATING, maxCategoryRatingInSeason)
- *     diversityScore = (activeDisciplinesCount / totalDisciplinesInCategory) * diversityScale
- *     categoryScore  = 0.6 * qualityScore + 0.4 * diversityScore
- */
+/** Score of one category: 50% of the sum of its counted disciplines. */
 export function computeCategoryHalfScore(params: {
   category: DisciplineCategory;
   disciplines: readonly DisciplineActivityInput[];
   totalDisciplinesInCategory: number;
-  maxCategoryRatingInSeason: number;
 }): CategoryScoreBreakdown {
-  const {
-    category,
-    disciplines,
-    totalDisciplinesInCategory,
-    maxCategoryRatingInSeason,
-  } = params;
-
+  const { category, disciplines, totalDisciplinesInCategory } = params;
   const active = disciplines.filter(
     (d) => d.category === category && isDisciplineActiveForOverall(d)
   );
-
-  const diversityScaleM = Math.max(START_RATING, maxCategoryRatingInSeason);
-
-  if (active.length === 0) {
-    return {
-      category,
-      activeDisciplinesCount: 0,
-      totalDisciplinesInCategory,
-      activeDisciplineIds: [],
-      qualityScore: 0,
-      diversityScore: 0,
-      diversityScaleM,
-      categoryScore: 0,
-    };
-  }
-
-  const qualityScore =
-    active.reduce((sum, item) => sum + item.ratingM, 0) / active.length;
-
-  const diversityRatio =
-    totalDisciplinesInCategory > 0
-      ? Math.min(1, active.length / totalDisciplinesInCategory)
-      : 0;
-  const diversityScore = diversityRatio * diversityScaleM;
-
-  const categoryScore =
-    QUALITY_WEIGHT * qualityScore + DIVERSITY_WEIGHT * diversityScore;
-
+  const sumRatingM = active.reduce((sum, item) => sum + item.ratingM, 0);
   return {
     category,
     activeDisciplinesCount: active.length,
     totalDisciplinesInCategory,
     activeDisciplineIds: active.map((d) => d.disciplineId),
-    qualityScore,
-    diversityScore,
-    diversityScaleM,
-    categoryScore,
+    sumRatingM,
+    categoryScore: OVERALL_SUM_SHARE * sumRatingM,
   };
 }
 
 /**
- * Computes the combined MARRA Overall Rating for a single organization:
- *   overallScore = Math.round(0.5 * sportsScore + 0.5 * academicsScore)
+ * Overall score of one organization: 50% of the sum of the ratings of all
+ * counted sports, plus (schools only) 50% of the sum of olympiad ratings.
  */
 export function computeOrganizationOverall(
   org: OrganizationOverallInput,
@@ -210,20 +147,15 @@ export function computeOrganizationOverall(
     category: "SPORTS",
     disciplines: org.disciplines,
     totalDisciplinesInCategory: context.totalSportsDisciplinesInSeason,
-    maxCategoryRatingInSeason: context.maxSportsRatingInSeason,
   });
 
   const academics = computeCategoryHalfScore({
     category: "ACADEMICS",
-    disciplines: org.disciplines,
+    disciplines: org.sportsOnly ? [] : org.disciplines,
     totalDisciplinesInCategory: context.totalAcademicsDisciplinesInSeason,
-    maxCategoryRatingInSeason: context.maxAcademicsRatingInSeason,
   });
 
-  const rawOverallScore = org.sportsOnly
-    ? sports.categoryScore
-    : CATEGORY_HALF_WEIGHT * sports.categoryScore +
-      CATEGORY_HALF_WEIGHT * academics.categoryScore;
+  const rawOverallScore = sports.categoryScore + academics.categoryScore;
   const overallScore = Math.round(rawOverallScore);
 
   return {

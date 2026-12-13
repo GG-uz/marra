@@ -32,7 +32,7 @@ import { demoPasswordLabel, resolveDemoPassword } from "./demo-password";
 import { START_RATING } from "../src/lib/domain/elo-engine";
 
 /** Demo table below is on the old 1000-start scale; see the rating insert. */
-const DEMO_RATING_STRETCH = 8;
+const DEMO_RATING_STRETCH = 4;
 import type { SessionUser } from "../src/types/domain";
 
 const DEFAULT_DEMO_PG_DIR = ".data/bsl-demo-pg";
@@ -553,7 +553,7 @@ async function main() {
 
     for (const dr of disciplineRatings) {
       // The table above is written on the old 1000-start scale; the site now
-      // starts everyone at 2000 and a win is worth ~300, so stretch it.
+      // starts everyone at 1000 and a win is worth ~150, so stretch it.
       const ratingM = START_RATING + (dr.ratingM - 1000) * DEMO_RATING_STRETCH;
       const peak = Math.max(START_RATING, ratingM);
       await query(

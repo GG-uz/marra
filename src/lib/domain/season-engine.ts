@@ -1,7 +1,7 @@
 import { MIN_RATING, START_RATING } from "@/lib/domain/elo-engine";
 
 export const SEASON_RESET_BASE = START_RATING;
-/** Share of the points above 2000 kept between academic years (15% burns). */
+/** Share of the points above the 1000 start kept between academic years (15% burns). */
 export const SEASON_RESET_RETENTION = 0.85;
 export const SEASON_RESET_FLOOR = MIN_RATING;
 
@@ -13,7 +13,7 @@ export interface SeasonResetResult {
 
 /**
  * Between academic years everyone loses the same 15% of their points above
- * 2000 (PLAN.md 6.15): 7000 -> 6250, 3000 -> 2850. At or below 2000 nothing
+ * 1000 (PLAN.md 6.15): 4000 -> 3550, 2000 -> 1850. At or below 1000 nothing
  * changes.
  */
 export function resetRating(oldRating: number): number {

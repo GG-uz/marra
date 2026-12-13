@@ -6,11 +6,11 @@ import { matchPoints } from "@/lib/domain/elo-engine";
 
 const TEST_DIR = path.join(process.cwd(), ".data", "test-points-scale-pg");
 const MIGRATION = fs.readFileSync(
-  path.join(process.cwd(), "supabase", "migrations", "0018_marra_points_scale.sql"),
+  path.join(process.cwd(), "supabase", "migrations", "0019_marra_points_halved.sql"),
   "utf8"
 );
 
-describe("0018: MARRA points scale migration", () => {
+describe("0019: MARRA points halved migration", () => {
   let seasonId: string;
   let disciplineId: string;
   const orgs: string[] = [];
@@ -47,7 +47,7 @@ describe("0018: MARRA points scale migration", () => {
   });
 
   it("scores exactly like the site's code", async () => {
-    const ratings = [1000, 1500, 2000, 2300, 3999, 4001, 5200, 7001, 8800, 9001, 9900];
+    const ratings = [500, 750, 1000, 1150, 2999, 3001, 4600, 5999, 6001, 7500];
     for (const self of ratings) {
       for (const opp of ratings) {
         for (const result of ["WIN", "DRAW", "LOSS"] as const) {
@@ -128,9 +128,9 @@ describe("0018: MARRA points scale migration", () => {
       );
 
     // Expected, replaying with the site's formula.
-    let ra = 2000;
-    let rb = 2000;
-    let rc = 2000;
+    let ra = 1000;
+    let rb = 1000;
+    let rc = 1000;
     let pa = matchPoints(ra, rb, "WIN");
     const pb = matchPoints(rb, ra, "LOSS");
     ra += pa;

@@ -45,12 +45,12 @@ import { localizeApiError } from "@/lib/api-error";
 import { displaySeasonName } from "@/lib/format";
 
 const TIER_THRESHOLDS: { tier: MarraRankTier; range: string }[] = [
-  { tier: "Bronze", range: "< 2500 M" },
-  { tier: "Silver", range: "2500–3499 M" },
-  { tier: "Gold", range: "3500–4999 M" },
-  { tier: "Platinum", range: "5000–6999 M" },
-  { tier: "Diamond", range: "7000–8999 M" },
-  { tier: "Legend", range: "≥ 9000 M" },
+  { tier: "Bronze", range: "< 1250 M" },
+  { tier: "Silver", range: "1250–1999 M" },
+  { tier: "Gold", range: "2000–2999 M" },
+  { tier: "Platinum", range: "3000–4499 M" },
+  { tier: "Diamond", range: "4500–5999 M" },
+  { tier: "Legend", range: "≥ 6000 M" },
 ];
 
 const MODE_ORDER: MarraRankingsMode[] = [

@@ -333,7 +333,7 @@ describe("MARRA Stage 3B — University Match Challenges & HEMIS Verification (P
     });
     expect(directUpdate.rows).toHaveLength(0);
 
-    // ORGANIZER confirms final score -> MARRA match points (+300 win, -150 loss from 2000) + rating_ledger
+    // ORGANIZER confirms final score -> MARRA match points (+150 win, -75 loss from 1000) + rating_ledger
     const confirmed = await confirmMatchResultTx({
       matchId: spawnedMatch.id,
       homeScore: 3,
@@ -341,10 +341,10 @@ describe("MARRA Stage 3B — University Match Challenges & HEMIS Verification (P
       actor: organizerActor,
     });
     expect(confirmed.ratingStatus).toBe("APPLIED");
-    expect(confirmed.homeDelta).toBe(300);
-    expect(confirmed.awayDelta).toBe(-150);
-    expect(confirmed.homeRatingAfter).toBe(2300);
-    expect(confirmed.awayRatingAfter).toBe(1850);
+    expect(confirmed.homeDelta).toBe(150);
+    expect(confirmed.awayDelta).toBe(-75);
+    expect(confirmed.homeRatingAfter).toBe(1150);
+    expect(confirmed.awayRatingAfter).toBe(925);
 
     const ledgerRes = await query<{
       organization_id: string;
@@ -362,14 +362,14 @@ describe("MARRA Stage 3B — University Match Challenges & HEMIS Verification (P
     expect(ledgerRes.rows[0]).toMatchObject({
       organization_id: orgAId,
       source_type: "ELO_MATCH",
-      delta: 300,
-      rating_after: 2300,
+      delta: 150,
+      rating_after: 1150,
     });
     expect(ledgerRes.rows[1]).toMatchObject({
       organization_id: orgBId,
       source_type: "ELO_MATCH",
-      delta: -150,
-      rating_after: 1850,
+      delta: -75,
+      rating_after: 925,
     });
   });
 

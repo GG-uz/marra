@@ -43,15 +43,15 @@ export const NON_ELO_TIER_PRESETS: Readonly<Record<TournamentTier, RankingPolicy
 
 /**
  * Bonus on top of the match points when a tournament played for match points
- * ends (PLAN.md 6.51): champion +600, runner-up +400, third +250, everyone
- * else who took part +100.
+ * ends (PLAN.md 6.51, halved): champion +300, runner-up +200, third +125, everyone
+ * else who took part +50.
  */
 export const MATCH_TOURNAMENT_PLACEMENT_BONUS: Readonly<RankingPolicy> = {
-  champion: 600,
-  runnerUp: 400,
-  thirdPlace: 250,
-  fourthPlace: 100,
-  participant: 100,
+  champion: 300,
+  runnerUp: 200,
+  thirdPlace: 125,
+  fourthPlace: 50,
+  participant: 50,
   maxCountedTeamsPerBank: 1,
   isPilotPolicy: false,
 };

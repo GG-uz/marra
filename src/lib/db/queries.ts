@@ -12,7 +12,6 @@ import {
   aggregateBankRankings,
   normalizeRankingPolicy,
 } from "@/lib/domain/ranking-engine";
-import { START_RATING } from "@/lib/domain/elo-engine";
 import {
   computeOrganizationOverall,
   getDisciplineActivityThreshold,
@@ -2335,8 +2334,6 @@ export async function getMarraRankings(params?: {
   // For ACADEMICS: if totalAvailableOlympiadsInDiscipline === 0, NO org qualifies as active
   // in that discipline (effective ratedEventsCount forced to 0 so threshold >= 1 is never met).
   const inputsByOrg = new Map<string, DisciplineActivityInput[]>();
-  let maxSportsRatingInSeason = START_RATING;
-  let maxAcademicsRatingInSeason = START_RATING;
 
   for (const row of ratingsRes.rows) {
     const ratingM = Number(row.rating_m);
@@ -2359,17 +2356,6 @@ export async function getMarraRankings(params?: {
         : {}),
     };
 
-    if (isDisciplineActiveForOverall(item)) {
-      if (row.category === "SPORTS") {
-        maxSportsRatingInSeason = Math.max(maxSportsRatingInSeason, ratingM);
-      } else {
-        maxAcademicsRatingInSeason = Math.max(
-          maxAcademicsRatingInSeason,
-          ratingM
-        );
-      }
-    }
-
     const list = inputsByOrg.get(row.organization_id);
     if (list) {
       list.push(item);
@@ -2378,9 +2364,7 @@ export async function getMarraRankings(params?: {
     }
   }
 
-  // Breadth counts only the sports actually played (a rated result) in this
-  // division this season: listing a sport nobody plays yet must not shrink
-  // everyone's score. With football alone, one sport is the full 100%.
+  // Sports actually played (a rated result) in this division this season.
   const playedSports = new Set(
     ratingsRes.rows
       .filter(
@@ -2393,8 +2377,6 @@ export async function getMarraRankings(params?: {
   const seasonContext: OverallSeasonContext = {
     totalSportsDisciplinesInSeason: Math.max(1, playedSports.size),
     totalAcademicsDisciplinesInSeason: disciplinesRes.grouped.ACADEMICS.length,
-    maxSportsRatingInSeason,
-    maxAcademicsRatingInSeason,
   };
 
   const computed = orgsRes.rows.map((org) => {
@@ -2449,8 +2431,8 @@ export async function getMarraRankings(params?: {
       if (b.sports.categoryScore !== a.sports.categoryScore) {
         return b.sports.categoryScore - a.sports.categoryScore;
       }
-      if (b.sports.qualityScore !== a.sports.qualityScore) {
-        return b.sports.qualityScore - a.sports.qualityScore;
+      if (b.sports.sumRatingM !== a.sports.sumRatingM) {
+        return b.sports.sumRatingM - a.sports.sumRatingM;
       }
       if (b.overallScore !== a.overallScore) {
         return b.overallScore - a.overallScore;
@@ -2464,8 +2446,8 @@ export async function getMarraRankings(params?: {
       if (b.academics.categoryScore !== a.academics.categoryScore) {
         return b.academics.categoryScore - a.academics.categoryScore;
       }
-      if (b.academics.qualityScore !== a.academics.qualityScore) {
-        return b.academics.qualityScore - a.academics.qualityScore;
+      if (b.academics.sumRatingM !== a.academics.sumRatingM) {
+        return b.academics.sumRatingM - a.academics.sumRatingM;
       }
       if (b.overallScore !== a.overallScore) {
         return b.overallScore - a.overallScore;
