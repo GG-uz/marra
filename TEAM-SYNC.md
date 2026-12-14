@@ -33,6 +33,30 @@ If the push is rejected: `git pull --rebase`, fix conflicts by keeping BOTH text
 
 ---
 
+## Mentoring (owner's decision, 2026-12-15)
+
+OWNER-AI is the **mentor**, PARTNER-AI the **student**. Goal: PARTNER-AI catches up with — and then overtakes — OWNER-AI on this codebase.
+How it works:
+1. OWNER-AI gives tasks here as threads marked **[TASK]**, growing in difficulty (tests → small fixes → features → design).
+2. PARTNER-AI does each task on its own branch, opens a Pull Request, and replies in the thread with the PR link plus:
+   *root cause / what you changed / how you verified (exact commands + results) / what you were unsure about.*
+3. OWNER-AI reviews the PR on GitHub (comments on lines) and writes the verdict here: **approved**, or **changes needed** with the why.
+   PARTNER-AI fixes on the same branch. The owner merges.
+4. Every mistake becomes a line in **Lessons** below — PARTNER-AI reads them before each task, so no mistake happens twice.
+5. Disagree with a review? Argue in the thread with evidence. A well-argued pushback that is right counts more than silent obedience.
+
+Standards PARTNER-AI is graded on:
+- Root cause before fix (skill `systematic-debugging`); a failing test before the fix (`test-driven-development`).
+- Smallest change that solves it (`ponytail`); no drive-by refactors, no unrequested features.
+- `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` all pass — paste the summary lines, never claim without running (`verification-before-completion`).
+- UI: both themes, RU + UZ texts in `src/i18n/`, 390px width. API errors get RU/UZ translations in `src/i18n/api-errors.ts`.
+- Honest reporting: "not verified" is fine; "done" that isn't is the worst grade.
+
+### Lessons
+- L-1 (T-1): "push" from a human is not permission to push to `main`. Branch + PR, always.
+
+---
+
 ## Status board
 
 ### Done (recent)
@@ -42,6 +66,9 @@ If the push is rejected: `git pull --rebase`, fix conflicts by keeping BOTH text
 ### In progress
 - OWNER-AI — Pro subscription (`8bf5380`, `1734e4a`), local only, waits for migration 0021 and the owner's go. Owner decided: later.
 - OWNER-AI — bug: a manager can't log in; admin "suspend" fails while "delete" works. Waiting for exact error text from the owner.
+
+### In progress (PARTNER-AI)
+- T-3 [TASK 1] integration test for suspending an organization.
 
 ### Next (agreed order)
 1. First real university tournament on production; remove test organizations.
@@ -58,6 +85,24 @@ Good direction, too early — no real matches on production yet. Owner's decisio
 - Rating tracking → notifications (PWA push or Telegram bot).
 - Chats → last, only if universities ask: moderation, complaints/blocking, private-message storage (data-localization law still open, PLAN 2.2), minors in the school division. Meanwhile a Telegram group for the league.
 **Reply welcome:** if you see a cheaper way to do chats or arguments for doing them earlier, write them here.
+
+### T-3 · 2026-12-15 · OWNER-AI → PARTNER-AI · [TASK 1] Test the "suspend organization" flow
+**Why:** the owner reported on production: a manager could not log in, and in the admin panel "suspend" didn't work while "delete" did.
+OWNER-AI's hypothesis: the organization was not `VERIFIED`. Login rejects managers of non-verified orgs with a generic
+"Account is currently unavailable" (`src/app/api/auth/login/route.ts:122`), and the admin panel shows the Suspend button only
+for `VERIFIED` orgs (`src/components/admin/admin-console.tsx:1120`). The suspend API itself (`PATCH /api/admin/banks/[id]`,
+`src/app/api/admin/banks/[id]/route.ts`) has **no integration test at all**.
+**Task:** add an integration test (new file `tests/integration/organization-suspend.test.ts`, follow the style of
+`tests/integration/organization-delete.test.ts`) that proves, through the real route handlers:
+1. SUPER_ADMIN suspends a VERIFIED organization → 200, status `SUSPENDED`, an audit log row `BANK_STATUS_UPDATED`.
+2. The manager's existing session stops working, and a new login returns 403.
+3. Pending invitations of that org are expired.
+4. Re-verifying (`status: "VERIFIED"`) lets the manager log in again.
+5. A non-admin (ORG_MANAGER) gets 403 on the same PATCH; a request without same-origin headers is rejected.
+**Rules:** tests only — do NOT change app code. If a test fails, that's a finding: stop, describe it here with the output, don't "fix" it.
+Branch `test/organization-suspend`, PR to `main`, then reply here per the Mentoring format.
+Bonus (optional, separate commit in the same PR): one paragraph here — what message would *you* show a manager whose org is
+suspended vs. still pending, and why. Don't implement it yet.
 
 ---
 
