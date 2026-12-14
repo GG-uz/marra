@@ -303,66 +303,66 @@ export const uz: Dictionary = {
   },
   forOrganizationsPage: {
     metaTitle: "Taşkilotlar uçun",
-    heroTitle: "Taşkilotlar uçun MARRA musobaqalar ekotizimi",
+    heroTitle: "MARRA oliygohlar, kompaniyalar va maktablar uçun",
     heroLead:
-      "MARRA sport ligalari, akademik olimpiadalar va şaffof M-reytingni yagona raqamli platformada birlaştiradi. Universitetingizni faol ligaga ulang yoki korporativ çempionatni kalit taslim işga tuşiring.",
+      "MARRA — Özbekiston universitetlari, kompaniyalari va maktablari uçun turnirlar va yagona reyting. Oliygohni ligaga ulang yoki korporativ turnirni kalit topşiriş asosida buyurtma qiling.",
     stageNoticeTitle: "MARRA platformasining uçta divizioni",
     stageNoticeBody:
       "Universitetlar ligasi 2026-mavsumga arizalar qabul qilmoqda; korporativ va bank çempionatlari ariza asosida kalit taslim işga tuşiriladi; maktablar öz divizioniga ariza orqali ulanadi.",
     ctaPrimary: "Taşkilot arizasini yuboriş",
     ctaSecondary: "Reytingni köriş",
     ctaBanksLink: "Barça taşkilotlar",
-    benefitsHeading: "MARRA platformasining afzalliklari",
+    benefitsHeading: "Taşkilot nima oladi",
     benefits: [
       {
-        title: "Yagona şaffof M-reyting",
-        body: "Adolatli MARRA ballari: ğalaba, durang va turnirdagi örin uçun, sun'iy ball yiğiştan himoya bilan hamda olimpiadalar uçun alohida şkala. Har bir özgariş reyting jurnalida qayd etiladi.",
+        title: "Tuşunarli reyting",
+        body: "Ğalaba, durang va turnirdagi örin uçun MARRA ballari. Har bir özgariş oçiq jurnalda körinadi. Bir juftlikning takroriy örtoqlik öyinlari ball bermaydi — sun'iy oşirib bölmaydi.",
       },
       {
-        title: "Tasdiqlangan taşkilot profili",
-        body: "Oliygoh yoki kompaniyaning darajasi, sport va akademiya kesimi, har bir sport turi va olimpiada böyiça progress, mukofotlar va ötgan mavsumlar arxiviga ega oçiq sahifa.",
+        title: "Taşkilot sahifasi",
+        body: "Universitet, kompaniya yoki maktabning oçiq profili: daraja, har bir sport turi böyiça ballar, mukofotlar va ötgan mavsumlar.",
       },
       {
-        title: "Jadval va çatlar örniga tartib",
-        body: "Terma jamoa arizalari, tarkiblar, öyinlar taqvimi, guruh jadvallari va pley-off setkalari yagona tizimda sinxron işlaydi.",
+        title: "Hammasi bir joyda",
+        body: "Jamoalar, tarkiblar, turnirlarga arizalar, jadval, turnir jadvallari va setkalar — Excel jadvallari va çatlarsiz.",
       },
       {
-        title: "Kiriş nazorati va yagona reglament",
-        body: "Mas'ul vakil uçun himoyalangan kabinet, ma'lumotlar bazasi darajasida izolyatsiya va bir turnirda bitta rasmiy terma jamoa qoidasi.",
+        title: "Halol natijalar",
+        body: "Turnir öyinlarini MARRA qayd etadi. Örtoqlik öyinlarida ikkala jamoa hisobni foto bilan kiritadi; hisob mos kelmasa, MARRA hal qiladi.",
       },
     ],
-    capabilitiesHeading: "Platforma imkoniyatlari",
+    capabilitiesHeading: "Qanday işlaydi",
     capabilitiesLead:
-      "Iştirokçi taşkilotlar, musobaqa taşkilotçilari va tomoşabinlar uçun işçi modullar.",
+      "Uç bölim: taşkilot uçun, turnir taşkilotçisi uçun va tomoşabinlar uçun.",
     workspaces: [
       {
         icon: "building" as const,
         label: "Taşkilot kabineti",
-        title: "Terma jamoalar, tarkiblar va arizalar",
+        title: "Jamoalar, tarkiblar va çaqiruvlar",
         points: [
-          "Logotip, şahar va dasturlar tavsifiga ega taşkilot profili",
-          "Sport turlari va olimpiadalar böyiça terma jamoalar yaratiş va iştirokçilarni yuritiş",
-          "Turnirlarga ariza yuboriş, holatni kuzatiş va xavfsiz qaytarib oliş",
+          "Logotip, şahar va tavsif bilan profil",
+          "Sport turlari böyiça jamoalar va öyinçilar röyxati",
+          "Turnirlarga arizalar va öz divizioningizdagi taşkilotlarga çaqiruvlar",
         ],
       },
       {
         icon: "clipboard" as const,
-        label: "Taşkilotçi paneli",
-        title: "Turnirlar, olimpiadalar va protokollar",
+        label: "MARRA turnirlari",
+        title: "Jadval, hisob va setka",
         points: [
-          "Sport formatlari (guruhlar, pley-off, liga) va olimpiada örinlari",
-          "Öyinlar va örinlar uçun M-ballarni avtomatik hisoblaş (mahalliy, şahar va respublika turnirlari)",
-          "Jonli hisob, öyin voqealari va bahsli tengliklarni hal qiliş",
+          "Guruhlar, pley-off va liga",
+          "Hisob va gollarni MARRA kiritadi, ballar darhol hisoblanadi",
+          "Turnirdagi örin uçun bonus",
         ],
       },
       {
         icon: "trophy" as const,
-        label: "Oçiq bölim",
-        title: "Reytinglar, öyin markazi va profillar",
+        label: "Tomoşabinlar uçun",
+        title: "Reyting, öyinlar va profillar",
         points: [
-          "Umumiy, sport, akademik hamda har bir sport turi va olimpiada böyiça liderbordlar",
-          "Şaffof M-reyting özgarişlar jurnali",
-          "Özbek va rus tillarida töliq qöllab-quvvatlaş",
+          "Umumiy reyting va har bir sport turi böyiça reyting",
+          "Ballar özgarişining oçiq jurnali",
+          "Rus va özbek tillari",
         ],
       },
     ],
@@ -397,7 +397,7 @@ export const uz: Dictionary = {
         open: true,
         status: "Kalit taslim / Ariza",
         title: "Korporatsiyalar va banklar",
-        note: "Korporativ va banklararo ligalarni kalit taslim işga tuşiriş, alohida jamoaviy reytinglar va ariza böyiça ulaniş.",
+        note: "Korporativ va banklararo ligalarni kalit topşiriş asosida işga tuşiriş, alohida jamoaviy reytinglar va ariza böyiça ulaniş.",
       },
       {
         open: true,
@@ -407,7 +407,7 @@ export const uz: Dictionary = {
       },
     ],
     roadmapSupportNote:
-      "Universitetni ulaş yoki korporativ ligani kalit taslim işga tuşiriş böyiça savollaringiz bormi?",
+      "Universitetni ulaş yoki korporativ ligani kalit topşiriş asosida işga tuşiriş böyiça savollaringiz bormi?",
     closingTitle: "MARRA ga qöşilişga tayyormisiz?",
     closingBody:
       "Taşkilotingizni joriy mavsumga ulaş yoki korporativ turnirni muhokama qiliş uçun vakil tasdiqlaş arizasini yuboring.",
@@ -837,7 +837,7 @@ export const uz: Dictionary = {
     matchStatusUpdated: "Öyin holati yangilandi.",
     resultConfirmed: "Natija tasdiqlandi, jadvallar yangilandi.",
     penaltiesShort: "Pen:",
-    addEventToggle: "Öyin voqeasini qöşiş (gol / kartoçka)",
+    addEventToggle: "Voqea qöşiş",
     eventPlayerOptional: "Öyinçi (ixtiyoriy)",
     eventNotePlaceholder: "Izoh (ixtiyoriy)",
     eventAdded: "Öyin voqeasi qöşildi.",
@@ -878,6 +878,7 @@ export const uz: Dictionary = {
     noRosterPlayers: "Turnir tarkibida öyinçilar yöq.",
   },
   admin: {
+    editUser: "Özgartiriş",
     renameOrg: "Nomini özgartiriş",
     renameOrgTitle: "Taşkilotning yangi nomi",
     renameOrgHint: "Faqat saytdagi nom özgaradi. Taşkilot sahifasi havolasi, reyting, öyinlar va akkauntlar avvalgidek qoladi.",
@@ -1071,9 +1072,9 @@ export const uz: Dictionary = {
       pendingBadge: "Çegara yiğilmoqda",
     },
     divisions: {
-      heading: "MARRA ekotizimi divizionlari",
+      heading: "MARRA ning uç divizioni",
       subtitle:
-        "Bitta MARRA tizimida uçta divizion: universitetlar, kompaniyalar va maktablar. Har birining öz turnirlari va öz reytingi bor.",
+        "Universitetlar, kompaniyalar va maktablar. Har bir divizionning öz turnirlari va öz reytingi bor.",
       ctaAll: "Taşkilotlar uçun batafsil",
       byType: {
         UNIVERSITY: {
@@ -1120,7 +1121,7 @@ export const uz: Dictionary = {
     divisionEmpty: {
       CORPORATE: {
         title: "Korporativ divizion kalit taslim ulaniş uçun oçiq",
-        body: "Joriy mavsumda korporativ va bank taşkilotlari hali reytingda e'lon qilinmagan. Korporativ çempionatni kalit taslim işga tuşiriş uçun ariza qoldiring.",
+        body: "Joriy mavsumda korporativ va bank taşkilotlari hali reytingda e'lon qilinmagan. Korporativ çempionatni kalit topşiriş asosida işga tuşiriş uçun ariza qoldiring.",
         cta: "Ariza qoldiriş",
       },
       SCHOOL: {

@@ -241,6 +241,11 @@ export function AdminConsole({
     id: string;
     bankName: string;
   } | null>(null);
+  const [editUser, setEditUser] = useState<{
+    id: string;
+    roleCode: RoleCode;
+    bankId: string;
+  } | null>(null);
   const [renameTarget, setRenameTarget] = useState<{
     id: string;
     name: string;
@@ -264,11 +269,6 @@ export function AdminConsole({
   } | null>(null);
   const [tournamentActionTarget, setTournamentActionTarget] =
     useState<AdminTournamentAction | null>(null);
-
-  // Per-user bank selection draft when assigning BANK_MANAGER role
-  const [userBankDrafts, setUserBankDrafts] = useState<Record<string, string>>(
-    {}
-  );
 
   // Users table: search, filters, pagination, delete confirmation
   const [userSearch, setUserSearch] = useState("");
@@ -1337,11 +1337,7 @@ export function AdminConsole({
               <tbody>
                 {pagedUsers.map((u) => {
                   const isSelf = u.id === currentUserId;
-                  const selectedBankId =
-                    userBankDrafts[u.id] ??
-                    u.bank_id ??
-                    verifiedBanks[0]?.id ??
-                    "";
+                  const isEditing = editUser !== null && editUser.id === u.id;
 
                   return (
                     <tr
@@ -1359,29 +1355,14 @@ export function AdminConsole({
                         </div>
                       </DataTd>
                       <DataTd className="text-muted-foreground">
-                        {u.role_code === "ORG_MANAGER" ? (
+                        {isEditing && editUser.roleCode === "ORG_MANAGER" ? (
                           <Select
                             aria-label={`${t.nav.banks}: ${u.email}`}
-                            value={selectedBankId}
-                            disabled={busy || isSelf}
-                            onChange={(e) => {
-                              const nextBankId = e.target.value;
-                              setUserBankDrafts((prev) => ({
-                                ...prev,
-                                [u.id]: nextBankId,
-                              }));
-                              if (nextBankId) {
-                                apiCall(
-                                  `/api/admin/users/${u.id}`,
-                                  "PATCH",
-                                  {
-                                    roleCode: "ORG_MANAGER",
-                                    bankId: nextBankId,
-                                  },
-                                  t.admin.userUpdatedNotice
-                                );
-                              }
-                            }}
+                            value={editUser.bankId}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setEditUser({ ...editUser, bankId: e.target.value })
+                            }
                             className="min-w-[165px] max-w-[220px]"
                           >
                             <option value="">—</option>
@@ -1391,43 +1372,37 @@ export function AdminConsole({
                               </option>
                             ))}
                           </Select>
+                        ) : isEditing ? (
+                          "—"
                         ) : (
                           u.bank_name ?? "—"
                         )}
                       </DataTd>
                       <DataTd>
-                        <Select
-                          aria-label={`Role for ${u.email}`}
-                          value={u.role_code}
-                          disabled={busy || isSelf}
-                          onChange={(e) => {
-                            const nextRole = e.target.value as RoleCode;
-                            const assignedBank =
-                              nextRole === "ORG_MANAGER"
-                                ? selectedBankId || verifiedBanks[0]?.id || null
-                                : null;
-                            if (nextRole === "ORG_MANAGER" && !assignedBank) {
-                              setError(t.admin.bankAssignRequired);
-                              return;
+                        {isEditing ? (
+                          <Select
+                            aria-label={`${t.admin.roleCol}: ${u.email}`}
+                            value={editUser.roleCode}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setEditUser({
+                                ...editUser,
+                                roleCode: e.target.value as RoleCode,
+                              })
                             }
-                            apiCall(
-                              `/api/admin/users/${u.id}`,
-                              "PATCH",
-                              {
-                                roleCode: nextRole,
-                                bankId: assignedBank,
-                              },
-                              t.admin.userUpdatedNotice
-                            );
-                          }}
-                          className="min-w-[185px] max-w-[240px]"
-                        >
-                          {ROLE_FILTER_OPTIONS.map((r) => (
-                            <option key={r} value={r}>
-                              {t.roles[r]}
-                            </option>
-                          ))}
-                        </Select>
+                            className="min-w-[185px] max-w-[240px]"
+                          >
+                            {ROLE_FILTER_OPTIONS.map((r) => (
+                              <option key={r} value={r}>
+                                {t.roles[r]}
+                              </option>
+                            ))}
+                          </Select>
+                        ) : (
+                          <span className="text-sm text-foreground">
+                            {t.roles[u.role_code]}
+                          </span>
+                        )}
                       </DataTd>
                       <DataTd>
                         <Badge variant={u.is_active ? "success" : "danger"}>
@@ -1441,6 +1416,56 @@ export function AdminConsole({
                           </span>
                         ) : (
                           <div className="flex flex-wrap justify-end gap-1.5">
+                            {isEditing ? (
+                              <>
+                                <Button
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={async () => {
+                                    const bankId =
+                                      editUser.roleCode === "ORG_MANAGER"
+                                        ? editUser.bankId || null
+                                        : null;
+                                    if (editUser.roleCode === "ORG_MANAGER" && !bankId) {
+                                      setError(t.admin.bankAssignRequired);
+                                      return;
+                                    }
+                                    const ok = await apiCall(
+                                      `/api/admin/users/${u.id}`,
+                                      "PATCH",
+                                      { roleCode: editUser.roleCode, bankId },
+                                      t.admin.userUpdatedNotice
+                                    );
+                                    if (ok) setEditUser(null);
+                                  }}
+                                >
+                                  {t.common.save}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={busy}
+                                  onClick={() => setEditUser(null)}
+                                >
+                                  {t.common.cancel}
+                                </Button>
+                              </>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                disabled={busy}
+                                onClick={() =>
+                                  setEditUser({
+                                    id: u.id,
+                                    roleCode: u.role_code,
+                                    bankId: u.bank_id ?? verifiedBanks[0]?.id ?? "",
+                                  })
+                                }
+                              >
+                                {t.admin.editUser}
+                              </Button>
+                            )}
                             {u.is_active ? (
                               <Button
                                 size="sm"

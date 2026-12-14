@@ -63,6 +63,13 @@ export default async function HomePage() {
   const nextMatches = scoreboardMatches.slice(1, 4);
 
   const visibleTournaments = data.tournaments.slice(0, 4);
+  const heroStats = [
+    { label: t.marra.orgTypesPlural.UNIVERSITY, value: data.totalUniversitiesCount },
+    { label: t.marra.orgTypesPlural.CORPORATE, value: data.totalCorporateCount },
+    { label: t.nav.tournaments, value: data.totalTournamentsCount },
+  ].filter((stat) => stat.value > 0);
+  const hasTournaments = visibleTournaments.length > 0;
+  const hasResults = data.recentResults.length > 0;
 
   const structuredData = [
     {
@@ -135,17 +142,18 @@ export default async function HomePage() {
                 )}
               </div>
 
-              {/* Three numbers, no boxes: the season at a glance (hidden while everything is 0) */}
-              {data.totalUniversitiesCount + data.totalCorporateCount + data.totalTournamentsCount > 0 ? (
+              {/* Up to three numbers, no boxes: the season at a glance. A zero is not news, so it is left out. */}
+              {heroStats.length > 0 ? (
               <dl
-                className="marra-rise mt-2 grid max-w-[34rem] grid-cols-3 divide-x divide-border border-t border-border pt-6"
-                style={{ "--rise-delay": "160ms" } as CSSProperties}
+                className="marra-rise mt-2 grid max-w-[34rem] divide-x divide-border border-t border-border pt-6"
+                style={
+                  {
+                    "--rise-delay": "160ms",
+                    gridTemplateColumns: `repeat(${heroStats.length}, minmax(0, 1fr))`,
+                  } as CSSProperties
+                }
               >
-                {[
-                  { label: t.marra.orgTypesPlural.UNIVERSITY, value: data.totalUniversitiesCount },
-                  { label: t.marra.orgTypesPlural.CORPORATE, value: data.totalCorporateCount },
-                  { label: t.nav.tournaments, value: data.totalTournamentsCount },
-                ].map((stat) => (
+                {heroStats.map((stat) => (
                   <div key={stat.label} className="flex flex-col-reverse justify-end gap-1.5 px-4 first:pl-0">
                     <dt className="text-xs font-medium text-subtle-foreground sm:text-sm">
                       {stat.label}
@@ -420,10 +428,12 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* Competitions Snapshot: Active/Upcoming Tournaments + Latest Results */}
+      {/* Competitions Snapshot: Active/Upcoming Tournaments + Latest Results (empty halves are left out) */}
+      {hasTournaments || hasResults ? (
       <section className="border-y border-border bg-surface/40 py-16">
         <div className="bsl-container grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <div className="flex flex-col gap-5 lg:col-span-7">
+          {hasTournaments ? (
+          <div className={`flex flex-col gap-5 ${hasResults ? "lg:col-span-7" : "lg:col-span-12"}`}>
             <ScrollReveal
               variant="heading"
               className="flex items-end justify-between gap-4 border-b border-border pb-4"
@@ -439,9 +449,7 @@ export default async function HomePage() {
               </Link>
             </ScrollReveal>
 
-            {visibleTournaments.length === 0 ? (
-              <p className="text-muted-foreground">{t.home.tournamentsEmpty}</p>
-            ) : (
+            {(
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {visibleTournaments.map((trn, index) => (
                   <ScrollReveal
@@ -483,8 +491,10 @@ export default async function HomePage() {
               </div>
             )}
           </div>
+          ) : null}
 
-          <div className="flex flex-col gap-5 lg:col-span-5">
+          {hasResults ? (
+          <div className={`flex flex-col gap-5 ${hasTournaments ? "lg:col-span-5" : "lg:col-span-12"}`}>
             <ScrollReveal
               variant="heading"
               delayMs={100}
@@ -501,9 +511,7 @@ export default async function HomePage() {
               </Link>
             </ScrollReveal>
 
-            {data.recentResults.length === 0 ? (
-              <p className="text-muted-foreground">{t.home.resultsEmpty}</p>
-            ) : (
+            {(
               <ScrollReveal variant="panel" delayMs={120}>
                 <div className="flex flex-col gap-2.5 sm:gap-0 sm:overflow-hidden sm:rounded-[var(--radius-md)] sm:border sm:border-border sm:bg-background [&>a:last-child>div:first-child]:sm:border-b-0">
                   {data.recentResults.map((match) => (
@@ -519,8 +527,10 @@ export default async function HomePage() {
               </ScrollReveal>
             )}
           </div>
+          ) : null}
         </div>
       </section>
+      ) : null}
 
       {/* MARRA Divisions Block (below the fold): the pitch is for guests only */}
       {user ? null : (

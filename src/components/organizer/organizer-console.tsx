@@ -42,7 +42,7 @@ import {
   type MatchConfirmFeedback,
 } from "@/components/organizer/marra-organizer-panels";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
@@ -2147,7 +2147,9 @@ export function OrganizerConsole({
                       m.awayTeamId &&
                       m.status !== "CANCELLED" ? (
                         <details className="w-full border-t border-border/60 pt-3">
-                          <summary className="cursor-pointer text-xs font-medium text-subtle-foreground hover:text-foreground">
+                          <summary
+                            className={`${buttonVariants({ variant: "secondary", size: "sm" })} w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                          >
                             + {t.organizer.addEventToggle}
                           </summary>
                           <div className="mt-3 flex flex-wrap items-center gap-2">

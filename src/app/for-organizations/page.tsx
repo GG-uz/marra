@@ -46,15 +46,6 @@ export default async function ForOrganizationsPage() {
             {copy.heroLead}
           </p>
 
-          <div className="max-w-[66ch] border-l-2 border-primary pl-4">
-            <p className="text-sm font-semibold text-foreground sm:text-[15px]">
-              {copy.stageNoticeTitle}
-            </p>
-            <p className="mt-1 text-sm leading-[1.55] text-subtle-foreground">
-              {copy.stageNoticeBody}
-            </p>
-          </div>
-
           <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href="/register"
@@ -310,13 +301,13 @@ export default async function ForOrganizationsPage() {
         </div>
       </section>
 
-      {/* Onboarding Steps + Division Status */}
+      {/* Onboarding Steps */}
       <section
         aria-labelledby="org-onboarding-heading"
         className="border-t border-border bg-surface/40 py-14 lg:py-16"
       >
         <div className="bsl-container grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-          <div className="flex flex-col gap-6 lg:col-span-7">
+          <div className="flex flex-col gap-6 lg:col-span-12">
             <ScrollReveal variant="heading">
               <h2
                 id="org-onboarding-heading"
@@ -326,7 +317,7 @@ export default async function ForOrganizationsPage() {
               </h2>
             </ScrollReveal>
 
-            <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {copy.onboardingSteps.map((step, index) => (
                 <ScrollReveal
                   key={step.title}
@@ -349,54 +340,10 @@ export default async function ForOrganizationsPage() {
             </ol>
           </div>
 
-          <ScrollReveal
-            as="aside"
-            variant="panel"
-            delayMs={120}
-            aria-labelledby="org-roadmap-heading"
-            className="flex flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-background p-6 lg:col-span-5"
-          >
-            <h2
-              id="org-roadmap-heading"
-              className="font-display text-xl font-bold text-foreground"
-            >
-              {copy.roadmapHeading}
-            </h2>
-
-            <div className="flex flex-col gap-3.5">
-              {copy.roadmapItems.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex flex-col gap-1.5 border-t border-border pt-3.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[15px] font-bold text-foreground">
-                      {item.title}
-                    </span>
-                    <span
-                      className={
-                        item.open
-                          ? "rounded-[var(--radius-sm)] border border-[var(--color-success)]/35 bg-[var(--color-success-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-success)]"
-                          : "rounded-[var(--radius-sm)] border border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--color-warning)]"
-                      }
-                    >
-                      {item.status}
-                    </span>
-                  </div>
-                  <p className="text-xs leading-[1.5] text-subtle-foreground sm:text-[13px]">
-                    {item.note}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-1 flex flex-col gap-2 border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                {copy.roadmapSupportNote}
-              </p>
-              <TelegramSupportLink t={t} variant="footer" />
-            </div>
-          </ScrollReveal>
+          <div className="flex flex-col gap-2 border-t border-border pt-4 lg:col-span-12">
+            <p className="text-sm text-muted-foreground">{copy.roadmapSupportNote}</p>
+            <TelegramSupportLink t={t} variant="footer" />
+          </div>
         </div>
       </section>
 
