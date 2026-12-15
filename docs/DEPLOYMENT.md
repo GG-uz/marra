@@ -69,6 +69,13 @@ ADMIN_NAME="BSL Super Administrator" \
 npm run db:bootstrap-admin
 ```
 
+### 3.4 Migrations on Vercel (marraapp.uz)
+The app never runs DDL at runtime (`BSL_AUTO_MIGRATE=false`), so a deploy whose code needs a new migration breaks pages until the migration is applied (Dec 2026: `/matches/[id]` failed with `column m.referee_name does not exist` because `0017` was never applied).
+
+- **Check (read-only):** `MIGRATION_DATABASE_URL="postgres://..." npm run db:status` lists pending migrations (exit code `2` when some are pending).
+- **Apply by hand:** `MIGRATION_DATABASE_URL="postgres://..." npm run db:migrate`.
+- **Apply on every production deploy:** Vercel runs the `vercel-build` script (`scripts/vercel-build.mjs`). When `MIGRATION_DATABASE_URL` is set in Vercel's **Production** environment only, it builds, then runs `db:migrate`; a failed migration fails the deploy and the previous version stays live. Preview builds never migrate. Without the variable it only builds, as before. A custom Build Command in Vercel project settings overrides `vercel-build`.
+
 **Never run `npm run db:seed` against staging/pilot/production databases.**
 
 ---
