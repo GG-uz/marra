@@ -68,7 +68,11 @@ export function ChallengesPanel({
   const router = useRouter();
   const cText = t.marra.ops.challenges;
 
-  const [disciplineId, setDisciplineId] = useState(disciplines[0]?.id ?? "");
+  const [disciplineId, setDisciplineId] = useState(
+    // Start with a sport the organization already has a team in.
+    (disciplines.find((d) => ownTeams.some((tm) => tm.sport_id === d.id)) ??
+      disciplines[0])?.id ?? ""
+  );
   const eligibleOwnTeams = ownTeams.filter((tm) => tm.sport_id === disciplineId);
   const [challengerTeamId, setChallengerTeamId] = useState(
     eligibleOwnTeams[0]?.id ?? ""

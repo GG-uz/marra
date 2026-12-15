@@ -1335,6 +1335,7 @@ export const uz: Dictionary = {
         matchCreatedBadge: "Öyin yaratilgan",
         scoreReport: {
           hint: "Hisobni ikkala jamoa kiritadi, har biri öz öyin fotosi bilan. Mos kelsa — öyin hisoblanadi, mos kelmasa — nizo, uni MARRA hal qiladi.",
+          hintNoPhoto: "Hisobni ikkala jamoa kiritadi. Mos kelsa — öyin hisoblanadi, mos kelmasa — nizo, uni MARRA hal qiladi.",
           waiting: "Sizning hisobingiz {score} yuborildi. Raqib hisobini kutyapmiz. U yubormagunça tuzatiş mumkin.",
           disputed: "Raqib hisobi sizniki bilan mos kelmadi — nizo. MARRA fotolarni tekşirib hal qiladi: yakuniy hisobni qöyadi yoki öyinni olib taşlaydi. Nizo hal bölmagunça ball berilmaydi.",
           photoLabel: "Öyin fotosi",

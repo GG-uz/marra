@@ -85,7 +85,7 @@ export function ScoreReportForm({
           )}
         </p>
       ) : (
-        <p className="text-muted-foreground">{r.hint}</p>
+        <p className="text-muted-foreground">{photoNeeded ? r.hint : r.hintNoPhoto}</p>
       )}
       <div className="grid grid-cols-2 gap-3">
         <Field label={homeName} htmlFor={`${idBase}-home`}>
