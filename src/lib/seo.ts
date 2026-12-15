@@ -61,6 +61,46 @@ export function marraOrganizationRef() {
   };
 }
 
+export interface EventVenue {
+  name: string | null;
+  city?: string | null;
+  address?: string | null;
+}
+
+/**
+ * `location` for a SportsEvent. Google treats an event without `location` as
+ * invalid, so when no venue is known it falls back to the country the league
+ * plays in (true for every MARRA event) rather than leaving the field out.
+ */
+export function eventLocationJsonLd(venues: EventVenue[]) {
+  const seen = new Set<string>();
+  const places = venues
+    .filter((v): v is EventVenue & { name: string } => Boolean(v.name))
+    .filter((v) => {
+      const key = `${v.name}|${v.city ?? ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map((v) => ({
+      "@type": "Place",
+      name: v.name,
+      address: {
+        "@type": "PostalAddress",
+        ...(v.address ? { streetAddress: v.address } : {}),
+        ...(v.city ? { addressLocality: v.city } : {}),
+        addressCountry: "UZ",
+      },
+    }));
+  if (places.length === 1) return places[0];
+  if (places.length > 1) return places;
+  return {
+    "@type": "Place",
+    name: "Uzbekistan",
+    address: { "@type": "PostalAddress", addressCountry: "UZ" },
+  };
+}
+
 export function breadcrumbJsonLd(
   items: { name: string; path: string }[]
 ) {

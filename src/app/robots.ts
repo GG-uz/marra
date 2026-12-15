@@ -8,7 +8,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        // Organization logos are served from /api/uploads/; let crawlers load
+        // them so public pages and their logos show up in search.
+        allow: ["/", "/api/uploads/"],
         disallow: [
           "/api/",
           "/admin",

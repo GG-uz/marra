@@ -62,7 +62,7 @@ describe("Production Site URL, Robots, and DB Connection Resolution", () => {
     expect(config.host).toBe("https://marraapp.uz");
 
     const rule = Array.isArray(config.rules) ? config.rules[0] : config.rules;
-    expect(rule?.allow).toBe("/");
+    expect(rule?.allow).toEqual(["/", "/api/uploads/"]);
     expect(rule?.disallow).toEqual(
       expect.arrayContaining([
         "/api/",

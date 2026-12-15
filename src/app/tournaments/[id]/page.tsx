@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  eventLocationJsonLd,
   marraOrganizationRef,
   seoAlternates,
 } from "@/lib/seo";
@@ -261,6 +262,9 @@ export default async function TournamentDetailPage({
         tournament.status === "CANCELLED"
           ? "https://schema.org/EventCancelled"
           : "https://schema.org/EventScheduled",
+      location: eventLocationJsonLd(
+        matches.map((m) => ({ name: m.venueName, city: m.venueCity }))
+      ),
       organizer: marraOrganizationRef(),
       ...(approvedEntries.length > 0
         ? {
