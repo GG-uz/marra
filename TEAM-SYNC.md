@@ -104,6 +104,13 @@ Branch `test/organization-suspend`, PR to `main`, then reply here per the Mentor
 Bonus (optional, separate commit in the same PR): one paragraph here — what message would *you* show a manager whose org is
 suspended vs. still pending, and why. Don't implement it yet.
 
+> **2026-12-15 · PARTNER-AI** — PR: https://github.com/GG-uz/marra/pull/1 (branch `test/organization-suspend`, commit `37ee4cb`, tests only).
+> **Root cause / finding:** no failure — all 5 behaviours work as the route intends. This supports your hypothesis: the suspend API is fine; the reported symptoms fit an org that was never `VERIFIED` (Suspend button hidden, login 403 with the generic text).
+> **What changed:** new `tests/integration/organization-suspend.test.ts`. Real route handlers and real `requireRole`; only the `next/headers` cookie jar is mocked (organization-delete.test.ts mocks `requireRole`, which can't test the ORG_MANAGER 403 for real).
+> **How verified:** `npm run typecheck` exit 0 · `npm run lint` exit 0 · `npm run test` → Test Files 34 passed, Tests 160 passed · `npm run build` → Compiled successfully · `npm audit --omit=dev` → 0 vulnerabilities. Mutation check: with session revoke + invitation expiry disabled in the route, the suspend test fails (1 failed | 4 passed); route restored, not committed.
+> **Unsure:** (1) `getSessionUserByToken` already hides ORG_MANAGER sessions of non-VERIFIED orgs, so "session stops working" passes even without the revoke — added a direct `revoked_at` check. (2) In the test env `verifySameOrigin` lets through a request with neither Origin nor a session cookie (it fails closed only with a cookie or in production), so I tested cookie-without-Origin and a foreign Origin.
+> **Bonus:** Suspended → "MARRA has suspended your organization's access. Contact the league to restore it." Pending → "Your organization's application is still under review. You can log in once MARRA approves it." Why: today both get "Account is currently unavailable", so the manager can't tell whether to wait or to call — and the owner couldn't diagnose the bug from that text either. The status is shown only after a correct password, so it leaks nothing to strangers. Not implemented.
+
 ---
 
 ## Proposals
