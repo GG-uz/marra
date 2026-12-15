@@ -51,8 +51,8 @@ export default async function DashboardChallengesPage() {
   );
   // Challenges stay inside the division: university vs university,
   // company vs company, school vs school.
-  const ownType = verifiedOrgs.find((o) => o.id === data.bank!.id)
-    ?.organizationType;
+  const ownType = data.bank.type;
+  const typeText = t.marra.ops.challenges.byType[ownType];
   const opponentOrgs = verifiedOrgs
     .filter((o) => o.id !== data.bank!.id && o.organizationType === ownType)
     .map((o) => ({
@@ -78,12 +78,12 @@ export default async function DashboardChallengesPage() {
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="font-display text-2xl font-extrabold text-foreground sm:text-4xl">
-                {t.marra.ops.challenges.title}
+                {typeText.title}
               </h1>
               <Badge variant="success">{t.common.verified}</Badge>
             </div>
             <p className="text-sm text-muted-foreground sm:text-base">
-              {t.marra.ops.challenges.subtitle}
+              {typeText.subtitle}
             </p>
           </div>
         </div>
@@ -110,6 +110,7 @@ export default async function DashboardChallengesPage() {
         disciplines={sportsEloDisciplines}
         ownTeams={data.teams}
         opponentOrgs={opponentOrgs}
+        typeText={typeText}
         incoming={challengesData.incoming}
         outgoing={challengesData.outgoing}
         locale={locale}

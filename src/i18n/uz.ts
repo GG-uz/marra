@@ -21,7 +21,7 @@ export const uz: Dictionary = {
     howItWorks: "Qanday işlaydi",
     aboutPlatform: "MARRA haqida",
     participatingBanks: "Iştirokçi taşkilotlar",
-    participatingBanksDesc: "Tasdiqlangan universitetlar va taşkilotlar reyestri",
+    participatingBanksDesc: "Tasdiqlangan oliygohlar, kompaniyalar va maktablar reyestri",
     applyBankDesc: "Vakilni tasdiqlaş va taşkilot kabinetini oçiş",
     aboutSectionDesc: "MARRA nima, divizionlar va M-reyting tizimi",
     groupCompetitions: "Musobaqalar",
@@ -704,7 +704,7 @@ export const uz: Dictionary = {
     title: "Taşkilot kabineti",
     openBankProfile: "Taşkilotning ommaviy profili",
     profileTab: "Taşkilot profili",
-    teamsTab: "Jamoalar va futbolçilar",
+    teamsTab: "Jamoalar va öyinçilar",
     teamLabel: "Jamoa",
     tournamentLabel: "Turnir",
     teamsWithoutPlayers: "Öyinçisiz jamoalar",
@@ -719,7 +719,7 @@ export const uz: Dictionary = {
     playersConsentLabel:
       "Arizadagi har bir öyinçi şaxsga doir ma'lumotlari qayta işlanişiga hamda MARRA saytida ismi, raqami, natijalari va öyinlardagi fotosuratlari e'lon qilinişiga rozilik berganini tasdiqlayman.",
     playersConsentPolicy: "Maxfiylik siyosati",
-    playersConsentRequired: "Öyinçilarning ma'lumotlari qayta işlaniši va e'lon qilinişiga roziligini tasdiqlang.",
+    playersConsentRequired: "Öyinçilarning ma'lumotlari qayta işlanişi va e'lon qilinişiga roziligini tasdiqlang.",
     bankProfileSaved: "Taşkilot profili yangilandi.",
     logoUploaded: "Taşkilot logotipi yangilandi.",
     descriptionRuLabel: "Tavsif (rus.)",
@@ -1248,14 +1248,14 @@ export const uz: Dictionary = {
     organizationsPage: {
       title: "MARRA taşkilotlari",
       subtitle:
-        "Joriy mavsumiy M-reytingiga ega tasdiqlangan universitetlar va taşkilotlar.",
+        "Joriy mavsumiy M-reytingiga ega tasdiqlangan oliygohlar, kompaniyalar, banklar va maktablar.",
       searchPlaceholder: "Nomi yoki şahar böyiça qidiriş",
       overallLabel: "Umumiy M",
       sportsShort: "Sport",
       academicsShort: "Akademiya",
       teamsLabel: "Jamoalar",
       tournamentsLabel: "Turnirlar",
-      joinHeading: "Universitetingiz yoki taşkilotingiz hali MARRA da emasmi?",
+      joinHeading: "Taşkilotingiz hali MARRA'da emasmi?",
       joinBody:
         "Taşkilot kabinetini oçiş, terma jamoalarni röyxatdan ötkaziş va reytingda iştirok etiş uçun vakil arizasini yuboring.",
       joinLearnMore: "MARRA divizionlari haqida",
@@ -1281,22 +1281,49 @@ export const uz: Dictionary = {
       },
       challenges: {
         tabLabel: "Çaqiruvlar",
-        title: "Universitetlararo öyin çaqiruvlari",
-        subtitle:
-          "Reytingli öyinlar ötkaziladigan sport turlarida boşqa tasdiqlangan universitetlarga öyin çaqiruvi yuboring. Çaqiruv qabul qilingaç avtomatik öyin yaratiladi va yakuniy hisobni faqat MARRA hakamlari tasdiqlaydi.",
+        byType: {
+          UNIVERSITY: {
+            title: "Oliygohlararo öyin çaqiruvlari",
+            subtitle:
+              "Boşqa oliygohni öyinga çaqiring. U çaqiruvni qabul qilsa, öyin avtomatik yaratiladi.",
+            createTitle: "Oliygohga çaqiruv yuboriş",
+            opponentOrgLabel: "Raqib oliygoh",
+            createdNotice: "Çaqiruv raqib oliygohga yuborildi.",
+            noOpponents:
+              "MARRA'da hozirça boşqa oliygoh yöq. Yana bittasi qöşilgaç, çaqiruv yuboriş mumkin böladi.",
+          },
+          CORPORATE: {
+            title: "Kompaniyalar va banklararo öyin çaqiruvlari",
+            subtitle:
+              "Boşqa kompaniya yoki bankni öyinga çaqiring. Raqib çaqiruvni qabul qilsa, öyin avtomatik yaratiladi.",
+            createTitle: "Kompaniya yoki bankka çaqiruv yuboriş",
+            opponentOrgLabel: "Raqib kompaniya yoki bank",
+            createdNotice: "Çaqiruv raqibga yuborildi.",
+            noOpponents:
+              "MARRA'da hozirça boşqa kompaniya va banklar yöq. Yana bir taşkilot qöşilgaç, çaqiruv yuboriş mumkin böladi.",
+          },
+          SCHOOL: {
+            title: "Maktablararo öyin çaqiruvlari",
+            subtitle:
+              "Boşqa maktabni öyinga çaqiring. U çaqiruvni qabul qilsa, öyin avtomatik yaratiladi.",
+            createTitle: "Maktabga çaqiruv yuboriş",
+            opponentOrgLabel: "Raqib maktab",
+            createdNotice: "Çaqiruv raqib maktabga yuborildi.",
+            noOpponents:
+              "MARRA'da hozirça boşqa maktab yöq. Yana bittasi qöşilgaç, çaqiruv yuboriş mumkin böladi.",
+          },
+        },
         refereeRuleNotice:
-          "Adolatli reyting qoidasi: öyindan söng ikkala oliygoh hisob va fotoni kiritadi. Hisob mos kelsa — öyin hisoblanadi va reytingga kiradi. Mos kelmasa — nizo: MARRA fotolarni tekşirib yakuniy hisobni qöyadi yoki öyinni olib taşlaydi.",
-        createTitle: "Universitetga çaqiruv yuboriş",
+          "Adolatli reyting qoidasi: öyindan söng ikkala jamoa hisob va fotoni kiritadi (maktablar öyinlari — ikkala maktab ruxsat bermagunça fotosiz). Hisob mos kelsa — öyin hisoblanadi va reytingga kiradi. Mos kelmasa — nizo: MARRA fotolarni tekşirib yakuniy hisobni qöyadi yoki öyinni olib taşlaydi.",
         disciplineLabel: "Sport turi",
         yourTeamLabel: "Sizning jamoangiz",
-        opponentOrgLabel: "Raqib universitet",
         proposedAtLabel: "Taklif etilgan sana va vaqt",
         venueLabel: "Maydon (ixtiyoriy)",
         noteLabel: "Izoh",
         isRatedLabel: "Reytingli öyin",
         sendButton: "Çaqiruv yuboriş",
         noTeamForDiscipline:
-          "Avval «Jamoalar va öyinçilar» bölimida uşbu sport turi yoki olimpiada böyiça jamoa yarating.",
+          "Avval «Jamoalar va öyinçilar» bölimida uşbu sport turi böyiça jamoa yarating.",
         incomingTitle: "Kiruvçi çaqiruvlar",
         outgoingTitle: "Çiquvçi çaqiruvlar",
         selectOpponentTeam: "Qabul qiliş uçun jamoangizni tanlang",
@@ -1307,7 +1334,7 @@ export const uz: Dictionary = {
         unratedBadge: "Örtoqlik (0 M)",
         matchCreatedBadge: "Öyin yaratilgan",
         scoreReport: {
-          hint: "Hisobni ikkala oliygoh kiritadi, har biri öz öyin fotosi bilan. Mos kelsa — öyin hisoblanadi, mos kelmasa — nizo, uni MARRA hal qiladi.",
+          hint: "Hisobni ikkala jamoa kiritadi, har biri öz öyin fotosi bilan. Mos kelsa — öyin hisoblanadi, mos kelmasa — nizo, uni MARRA hal qiladi.",
           waiting: "Sizning hisobingiz {score} yuborildi. Raqib hisobini kutyapmiz. U yubormagunça tuzatiş mumkin.",
           disputed: "Raqib hisobi sizniki bilan mos kelmadi — nizo. MARRA fotolarni tekşirib hal qiladi: yakuniy hisobni qöyadi yoki öyinni olib taşlaydi. Nizo hal bölmagunça ball berilmaydi.",
           photoLabel: "Öyin fotosi",
@@ -1320,9 +1347,8 @@ export const uz: Dictionary = {
         },
         emptyIncoming: "Kiruvçi çaqiruvlar hali yöq.",
         emptyOutgoing: "Çiquvçi çaqiruvlar hali yöq.",
-        createdNotice: "Çaqiruv raqib universitetga yuborildi.",
         acceptedNotice:
-          "Çaqiruv qabul qilindi! Turnirdan taşqari öyin yaratildi va MARRA taşkilotçilariga uzatildi.",
+          "Çaqiruv qabul qilindi, öyin yaratildi. Öyindan söng hisobni şu yerda kiriting.",
         declinedNotice: "Çaqiruv rad etildi.",
         cancelledNotice: "Çaqiruv bekor qilindi.",
         statuses: {
@@ -1338,13 +1364,13 @@ export const uz: Dictionary = {
         tierLabel: "Daraja",
         divisionLabel: "Divizion",
         openUnratedNote:
-          "Oçiq turnir — körgazmali: universitetlar va kompaniyalar birga öynaydi, reyting özgarmaydi.",
+          "Oçiq turnir — körgazmali: oliygohlar, kompaniyalar va maktablar birga öynaydi, reyting özgarmaydi.",
         tierPresetPrefix: "M-ballar (1 / 2 / 3 / 4 / işt.):",
         isRatedLabel: "MARRA reytingida hisobga oliş",
         standaloneSectionTitle:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar",
         standaloneSectionSubtitle:
-          "Turnirdan taşqari rasmiy öyinlar yarating yoki universitetlarning qabul qilingan çaqiruvlari hisobini tasdiqlang — MARRA reytingi darhol hisoblanadi.",
+          "Turnirdan taşqari rasmiy öyinlar yarating yoki qabul qilingan çaqiruvlar hisobini tasdiqlang — MARRA reytingi darhol hisoblanadi.",
         createStandaloneTitle: "Turnirdan taşqari öyin yaratiş",
         matchTypeLabel: "Öyin turi",
         matchTypes: {
@@ -1353,7 +1379,7 @@ export const uz: Dictionary = {
           QUALIFICATION: "Saralaş (0 M)",
         },
         standaloneCreatedNotice: "Turnirdan taşqari öyin yaratildi.",
-        challengeSourceBadge: "Universitet çaqiruvidan",
+        challengeSourceBadge: "Çaqiruvdan",
         noStandaloneMatches:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar hali yöq.",
         eloAppliedPrefix: "MARRA reytingi hisoblandi:",

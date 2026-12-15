@@ -50,6 +50,7 @@ export function ChallengesPanel({
   disciplines,
   ownTeams,
   opponentOrgs,
+  typeText,
   incoming,
   outgoing,
   locale,
@@ -58,6 +59,7 @@ export function ChallengesPanel({
   disciplines: DisciplineRecord[];
   ownTeams: OwnTeamItem[];
   opponentOrgs: OpponentOrgItem[];
+  typeText: Dictionary["marra"]["ops"]["challenges"]["byType"]["SCHOOL"];
   incoming: MatchChallengeRecord[];
   outgoing: MatchChallengeRecord[];
   locale: Locale;
@@ -124,7 +126,7 @@ export function ChallengesPanel({
       setVenue("");
       setNote("");
       setProposedAtLocal("");
-      setNotice(cText.createdNotice);
+      setNotice(typeText.createdNotice);
       announceSaved();
       router.refresh();
     } catch {
@@ -200,7 +202,7 @@ export function ChallengesPanel({
         <div className="flex items-center gap-2">
           <Swords className="size-5 text-primary" aria-hidden="true" />
           <h2 className="font-display text-xl font-bold text-foreground">
-            {cText.createTitle}
+            {typeText.createTitle}
           </h2>
         </div>
 
@@ -252,7 +254,7 @@ export function ChallengesPanel({
           </Field>
 
           <Field
-            label={cText.opponentOrgLabel}
+            label={typeText.opponentOrgLabel}
             htmlFor="chal-opponent"
             required
           >
@@ -260,8 +262,12 @@ export function ChallengesPanel({
               id="chal-opponent"
               value={opponentOrgId}
               onChange={(e) => setOpponentOrgId(e.target.value)}
+              disabled={opponentOrgs.length === 0}
               required
             >
+              {opponentOrgs.length === 0 ? (
+                <option value="">{t.common.noData}</option>
+              ) : null}
               {opponentOrgs.map((org) => (
                 <option key={org.id} value={org.id}>
                   {org.shortName} — {org.name} ({formatCityName(org.city, locale)})
@@ -274,6 +280,12 @@ export function ChallengesPanel({
         {eligibleOwnTeams.length === 0 ? (
           <p className="text-sm text-[var(--color-warning)]">
             {cText.noTeamForDiscipline}
+          </p>
+        ) : null}
+
+        {opponentOrgs.length === 0 ? (
+          <p className="text-sm text-[var(--color-warning)]">
+            {typeText.noOpponents}
           </p>
         ) : null}
 

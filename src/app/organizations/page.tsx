@@ -32,8 +32,8 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return localizedMetadata(
     {
-      ru: { title: "Университеты и компании — участники", description: "Университеты, компании и банки Узбекистана в MARRA: M-рейтинг текущего сезона, команды и результаты каждой организации." },
-      uz: { title: "Ishtirokçi universitetlar va kompaniyalar", description: "MARRAdagi Özbekiston universitetlari, kompaniyalari va banklari: joriy mavsum M-reytingi, jamoalar va natijalar." },
+      ru: { title: "Вузы, компании и школы — участники", description: "Вузы, компании, банки и школы Узбекистана в MARRA: M-рейтинг текущего сезона, команды и результаты каждой организации." },
+      uz: { title: "Iştirokçi oliygohlar, kompaniyalar va maktablar", description: "MARRA'dagi Özbekiston oliygohlari, kompaniyalari, banklari va maktablari: joriy mavsum M-reytingi, jamoalar va natijalar." },
     },
     "/organizations"
   );

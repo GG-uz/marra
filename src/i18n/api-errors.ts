@@ -211,7 +211,7 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["Team discipline does not match tournament discipline", "Команда не из того вида спорта, что турнир.", "Jamoa turnir sport turiga mos emas."],
   ["Team not found", "Команда не найдена.", "Jamoa topilmadi."],
   ["This team already has an application for this tournament", "У этой команды уже есть заявка на этот турнир.", "Bu jamoaning şu turnirga arizasi allaqaçon bor."],
-  ["This tournament is for a different division (universities or companies only)", "Этот турнир для другого дивизиона (только для университетов или только для компаний).", "Bu turnir boşqa divizion uçun (faqat universitetlar yoki faqat kompaniyalar)."],
+  ["This tournament is for a different division (universities or companies only)", "Этот турнир для другого дивизиона: вузы, компании и школы играют каждый в своём.", "Bu turnir boşqa divizion uçun: oliygohlar, kompaniyalar va maktablar har biri öz divizionida öynaydi."],
   ["Too many invitation requests", "Слишком много приглашений. Попробуйте позже.", "Juda köp takliflar. Keyinroq urinib köring."],
   ["Too many requests", "Слишком много запросов. Попробуйте позже.", "Juda köp sörovlar. Keyinroq urinib köring."],
   ["Tournament application not found", "Заявка на турнир не найдена.", "Turnirga ariza topilmadi."],
