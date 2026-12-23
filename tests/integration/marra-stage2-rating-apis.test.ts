@@ -819,9 +819,9 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     ).toBe(true);
     const leader = overallJson.rankings[0]!;
     expect(leader.organizationId).toBe(orgAId);
-    // A sport counts after 3 rated matches: football does, the single
-    // volleyball match does not.
-    expect(leader.activeSportsCount).toBe(1);
+    // A sport counts from its first rated match: football and the single
+    // volleyball match both do.
+    expect(leader.activeSportsCount).toBe(2);
     // Sports played in the division this season (football, volleyball, chess).
     expect(overallJson.context.totalSportsDisciplinesInSeason).toBe(3);
     // Universities: olympiads are not added to the overall score.

@@ -24,7 +24,7 @@ export async function GET() {
     "## How the M-rating works",
     "",
     "- Overall score = 50% of the sum of the organization's discipline ratings (schools add their olympiads to the sum). Example: football 2000 M + volleyball 1500 M gives 1750 M; football 2000 M alone gives 1000 M.",
-    "- A sport counts toward the overall score after 3 rated matches.",
+    "- A sport counts toward the overall score after its first rated match.",
     "- Every new discipline starts at 1000 M; a discipline rating never falls below 500 M. There is no ceiling.",
     "- Rated matches: a win is worth about +150 M (up to +188 against a stronger side, down to +63 against a weaker one), a draw about +40 M, a loss about -75 M (more against a weaker side). Gains are halved above 3000 M and cut tenfold above 6000 M; losses never do. No goal bonuses. In friendly matches (challenges) a repeat match between the same two opponents counts only after both have played 2 rated matches against other organizations; MARRA tournament matches always count.",
     "- Friendly matches (challenges): both teams send the score and a photo. The same score confirms the match; different scores open a dispute that MARRA settles (final score or the match is removed). No points while a dispute is open. Tournament matches are recorded by MARRA.",

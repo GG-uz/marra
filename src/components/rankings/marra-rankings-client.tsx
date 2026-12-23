@@ -636,7 +636,8 @@ export function MarraRankingsClient({
                         <DataTd align="right">
                           <div className="flex flex-col items-end">
                             <span className="tabular-nums-mono text-sm font-semibold text-foreground">
-                              {row.ratedEventsCount} / {row.activityThreshold}
+                              {row.ratedEventsCount}
+                              {row.isActiveForOverall ? null : ` / ${row.activityThreshold}`}
                             </span>
                             <span
                               className={cn(
@@ -728,7 +729,8 @@ export function MarraRankingsClient({
                           : "text-subtle-foreground"
                       )}
                     >
-                      {row.ratedEventsCount}/{row.activityThreshold}{" "}
+                      {row.ratedEventsCount}
+                      {row.isActiveForOverall ? null : `/${row.activityThreshold}`}{" "}
                       {t.marra.rankings.ratedEventsShort}
                     </span>
                   </div>

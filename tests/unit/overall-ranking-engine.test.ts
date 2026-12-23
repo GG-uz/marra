@@ -15,8 +15,8 @@ const ctx: OverallSeasonContext = {
 };
 
 describe("MARRA overall score — 50% of the sum of all counted disciplines", () => {
-  it("counts a sport after 3 rated matches and an olympiad discipline after 1 olympiad", () => {
-    expect(getDisciplineActivityThreshold("SPORTS")).toBe(3);
+  it("counts a sport from its first rated match and an olympiad discipline after 1 olympiad", () => {
+    expect(getDisciplineActivityThreshold("SPORTS")).toBe(1);
     const football = (ratedEventsCount: number) =>
       isDisciplineActiveForOverall({
         disciplineId: "football",
@@ -24,8 +24,8 @@ describe("MARRA overall score — 50% of the sum of all counted disciplines", ()
         ratingM: 1300,
         ratedEventsCount,
       });
-    expect(football(2)).toBe(false);
-    expect(football(3)).toBe(true);
+    expect(football(0)).toBe(false);
+    expect(football(1)).toBe(true);
 
     expect(getDisciplineActivityThreshold("ACADEMICS", 5)).toBe(1);
     expect(
@@ -39,13 +39,13 @@ describe("MARRA overall score — 50% of the sum of all counted disciplines", ()
     ).toBe(true);
   });
 
-  it("takes half of the sum, skipping sports with fewer than 3 matches", () => {
+  it("takes half of the sum, skipping sports without a rated match", () => {
     const half = computeCategoryHalfScore({
       category: "SPORTS",
       disciplines: [
         { disciplineId: "football", category: "SPORTS", ratingM: 2000, ratedEventsCount: 6 },
         { disciplineId: "volleyball", category: "SPORTS", ratingM: 1500, ratedEventsCount: 3 },
-        { disciplineId: "chess", category: "SPORTS", ratingM: 2800, ratedEventsCount: 2 },
+        { disciplineId: "chess", category: "SPORTS", ratingM: 2800, ratedEventsCount: 0 },
       ],
       totalDisciplinesInCategory: 3,
     });

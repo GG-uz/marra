@@ -1,8 +1,10 @@
 import type { DisciplineCategory, MarraRankTier } from "@/types/domain";
 
-// A sport counts toward the overall rating after 3 rated matches (owner, Dec
-// 2026); an olympiad discipline (schools) after its first completed olympiad.
-export const SPORTS_MIN_RATED_EVENTS = 3;
+// A sport counts toward the overall rating from its first rated match, an
+// olympiad discipline (schools) from its first completed olympiad. The former
+// 3-match minimum is off until about March 2027 (owner, 23 Dec 2026): to bring
+// it back set 3 here and restore the texts (ru.ts, uz.ts, llms.txt).
+export const SPORTS_MIN_RATED_EVENTS = 1;
 export const ACADEMICS_MIN_PARTICIPATION_RATIO = 0;
 export const ACADEMICS_MIN_RATED_EVENTS_FLOOR = 1;
 
@@ -68,7 +70,7 @@ export interface RankedOrganizationOverall extends OverallRankingResult {
 
 /**
  * Returns the minimum rated events required for a discipline to qualify as active in Overall.
- * - SPORTS: >= SPORTS_MIN_RATED_EVENTS (3) rated events
+ * - SPORTS: >= SPORTS_MIN_RATED_EVENTS rated events
  * - ACADEMICS: >= Math.max(1, Math.ceil(totalAvailableOlympiadsInDiscipline * 0.5))
  */
 export function getDisciplineActivityThreshold(

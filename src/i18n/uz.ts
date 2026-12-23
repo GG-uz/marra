@@ -1063,9 +1063,9 @@ export const uz: Dictionary = {
       MANUAL_ADJUSTMENT: "Tuzatiş",
     },
     inactiveHints: {
-      sportsZero: "0 faol — 3 ta öyin kerak",
+      sportsZero: "0 faol — 1 ta öyin kerak",
       academicsZero: "0 faol — 1 ta olimpiada kerak",
-      sportsNeedShort: "≥ 3 ta öyin kerak",
+      sportsNeedShort: "≥ 1 ta öyin kerak",
       academicsNeedShort: "≥ 1 ta olimpiada kerak",
       academicsNoOlympiads: "yakunlangan olimpiadalar yöq",
       activeBadge: "Umumiy hisobda",
@@ -1180,7 +1180,7 @@ export const uz: Dictionary = {
         {
           label: "Umumiy ball — barça turlar yiğindisining yarmi",
           detail:
-            "Umumiy ball = taşkilot kamida 3 ta reyting öyini öynagan barça sport turlari reytinglari yiğindisining 50% (maktablarda yiğindiga olimpiadalar ham qöşiladi). Misol: futbol 2000 M va voleybol 1500 M → 1750 M; faqat futbol 2000 M → 1000 M. Har bir yangi tur ball qöşadi.",
+            "Umumiy ball = taşkilot kamida 1 ta reyting öyini öynagan barça sport turlari reytinglari yiğindisining 50% (maktablarda yiğindiga olimpiadalar ham qöşiladi). Misol: futbol 2000 M va voleybol 1500 M → 1750 M; faqat futbol 2000 M → 1000 M. Har bir yangi tur ball qöşadi.",
         },
         {
           label: "1000 M start, 500 M dan pastga tuşmaydi",
@@ -1195,7 +1195,7 @@ export const uz: Dictionary = {
         {
           label: "Saralaş = 0 M va faollik çegaralari",
           detail:
-            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Sport turi umumiy reytingga 3 ta reyting öyinidan söng kiritiladi (maktablarda olimpiada — birinçi yakunlangan olimpiadadan söng).",
+            "Saralaş öyinlari reytingga heç qaçon ta'sir qilmaydi. Sport turi umumiy reytingga birinçi reyting öyinidan söng kiritiladi (maktablarda olimpiada — birinçi yakunlangan olimpiadadan söng).",
         },
       ],
       tierScaleTitle: "MARRA darajalar şkalasi",

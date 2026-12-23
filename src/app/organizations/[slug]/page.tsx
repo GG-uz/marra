@@ -493,29 +493,28 @@ export default async function OrganizationProfilePage({
                           {d.wins} / {d.draws} / {d.losses}
                         </strong>
                       </span>
-                      <span className="tabular-nums-mono">
-                        {p.thresholdLabel}:{" "}
-                        <strong className="text-foreground">
-                          {d.ratedEventsCount} / {d.activityThreshold}{" "}
-                          {p.matchesProgressUnit}
-                        </strong>
-                      </span>
+                      {d.isActiveForOverall ? null : (
+                        <span className="tabular-nums-mono">
+                          {p.thresholdLabel}:{" "}
+                          <strong className="text-foreground">
+                            {d.ratedEventsCount} / {d.activityThreshold}{" "}
+                            {p.matchesProgressUnit}
+                          </strong>
+                        </span>
+                      )}
                     </div>
 
-                    <div
-                      className="h-1.5 w-full overflow-hidden rounded-full bg-background"
-                      aria-hidden="true"
-                    >
+                    {d.isActiveForOverall ? null : (
                       <div
-                        className={cn(
-                          "h-full rounded-full transition-[width] duration-300",
-                          d.isActiveForOverall
-                            ? "bg-[var(--color-success)]"
-                            : "bg-primary/70"
-                        )}
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
+                        className="h-1.5 w-full overflow-hidden rounded-full bg-background"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary/70 transition-[width] duration-300"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -605,29 +604,28 @@ export default async function OrganizationProfilePage({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span>{t.marra.scoringModes[d.defaultScoringMode]}</span>
-                      <span className="tabular-nums-mono">
-                        {p.thresholdLabel}:{" "}
-                        <strong className="text-foreground">
-                          {d.ratedEventsCount} / {d.activityThreshold}{" "}
-                          {p.olympiadsProgressUnit}
-                        </strong>
-                      </span>
+                      {d.isActiveForOverall ? null : (
+                        <span className="tabular-nums-mono">
+                          {p.thresholdLabel}:{" "}
+                          <strong className="text-foreground">
+                            {d.ratedEventsCount} / {d.activityThreshold}{" "}
+                            {p.olympiadsProgressUnit}
+                          </strong>
+                        </span>
+                      )}
                     </div>
 
-                    <div
-                      className="h-1.5 w-full overflow-hidden rounded-full bg-background"
-                      aria-hidden="true"
-                    >
+                    {d.isActiveForOverall ? null : (
                       <div
-                        className={cn(
-                          "h-full rounded-full transition-[width] duration-300",
-                          d.isActiveForOverall
-                            ? "bg-[var(--color-success)]"
-                            : "bg-primary/70"
-                        )}
-                        style={{ width: `${progressPct}%` }}
-                      />
-                    </div>
+                        className="h-1.5 w-full overflow-hidden rounded-full bg-background"
+                        aria-hidden="true"
+                      >
+                        <div
+                          className="h-full rounded-full bg-primary/70 transition-[width] duration-300"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 );
               })}
