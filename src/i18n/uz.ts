@@ -717,7 +717,7 @@ export const uz: Dictionary = {
     addPlayerTitle: "Öyinçi qöşiş",
     applyTournamentTitle: "Turnirga ariza beriş",
     playersConsentLabel:
-      "Arizadagi har bir öyinçi şaxsga doir ma'lumotlari qayta işlanişiga hamda MARRA saytida ismi, raqami, natijalari va öyinlardagi fotosuratlari e'lon qilinişiga rozilik berganini tasdiqlayman.",
+      "Arizadagi har bir öyinçi şaxsga doir ma'lumotlari qayta işlanişiga, çet elda saqlanişiga hamda MARRA saytida ismi, raqami, natijalari va öyinlardagi fotosuratlari e'lon qilinişiga rozilik berganini tasdiqlayman.",
     playersConsentPolicy: "Maxfiylik siyosati",
     playersConsentRequired: "Öyinçilarning ma'lumotlari qayta işlanişi va e'lon qilinişiga roziligini tasdiqlang.",
     bankProfileSaved: "Taşkilot profili yangilandi.",
@@ -758,9 +758,9 @@ export const uz: Dictionary = {
     schoolClassLabel: "Sinf",
     schoolClassPlaceholder: "9A",
     schoolPupilsNote:
-      "Öquvçilar haqida faqat F.I.Ş. va sinf saqlanadi — tuğilgan sana, hujjatlar va kontaktlarsiz.",
+      "Saytda öquvçilar haqida faqat F.I.Ş. va sinf saqlanadi — tuğilgan sana, hujjatlar va kontaktlarsiz.",
     guardianConsentLabel:
-      "Tasdiqlayman: maktabda şu öquvçining ota-onasi (qonuniy vakillari) MARRA'da qatnaşiş hamda F.I.Ş. va sinfini e'lon qiliş uçun rozilik bergan.",
+      "Tasdiqlayman: maktabda şu öquvçining ota-onasi (qonuniy vakillari) MARRA'da qatnaşiş, F.I.Ş. va sinfini e'lon qiliş hamda ma'lumotlarini çet elda saqlaş uçun yozma rozilik bergan.",
     schoolPhotosTitle: "Öyin suratlari",
     schoolPhotosBody:
       "Odatda maktabingiz öyinlari suratlari e'lon qilinmaydi. Faqat maktabda öquvçilar ota-onalarining suratga oliş uçun roziligi bölsa yoqing. Istalgan payt öçiriş mumkin — suratlar darhol yaşiriladi.",
