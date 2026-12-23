@@ -124,6 +124,20 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+const LOGO_CID = "marra-logo";
+
+/**
+ * The official app icon (it has its own dark background, so it reads in light
+ * and dark mail apps). Attached rather than linked: a linked image would not
+ * load while the free server is asleep. Without the file the mail still goes.
+ */
+function getLogoAttachments() {
+  const file = path.join(process.cwd(), "public", "brand", "marra-app-icon-512.png");
+  return fs.existsSync(file)
+    ? [{ filename: "marra.png", path: file, cid: LOGO_CID }]
+    : [];
+}
+
 export async function sendMail(
   message: OutgoingEmail,
   env: NodeJS.ProcessEnv = process.env
@@ -159,12 +173,18 @@ export async function sendMail(
       auth: user && pass ? { user, pass } : undefined,
     });
 
+    const attachments = getLogoAttachments();
+    const logoHtml = attachments.length
+      ? `<img src="cid:${LOGO_CID}" width="56" height="56" alt="MARRA" style="display: block; margin-bottom: 16px;">`
+      : "";
+
     await transporter.sendMail({
       from,
       to: message.to,
       subject: message.subject,
       text: message.text,
-      html: message.html,
+      html: logoHtml + message.html,
+      attachments,
     });
 
     return {
@@ -221,7 +241,7 @@ export async function sendInvitationEmail(params: {
   const safeRole = escapeHtml(params.roleCode);
   const safeBank = params.bankName ? escapeHtml(params.bankName) : null;
   const safeUrl = escapeHtml(params.inviteUrl);
-  const expiresIso = params.expiresAt.toISOString();
+  const expiresLocal = `${formatMarraDateTime(params.expiresAt)} (Ташкент)`;
 
   const text = [
     `Здравствуйте, ${params.fullName}!`,
@@ -230,7 +250,7 @@ export async function sendInvitationEmail(params: {
     `Для активации аккаунта перейдите по одноразовой ссылке:`,
     params.inviteUrl,
     "",
-    `Ссылка действительна до: ${expiresIso}`,
+    `Ссылка действительна до: ${expiresLocal}`,
     "Если вы не ожидали это письмо, просто проигнорируйте его.",
   ].join("\n");
 
@@ -244,7 +264,7 @@ export async function sendInvitationEmail(params: {
           Активировать аккаунт
         </a>
       </p>
-      <p style="font-size: 13px; color: #4b5563;">Одноразовая ссылка действительна до ${escapeHtml(expiresIso)}.</p>
+      <p style="font-size: 13px; color: #4b5563;">Одноразовая ссылка действительна до ${escapeHtml(expiresLocal)}.</p>
     </div>
   `.trim();
 
@@ -270,7 +290,7 @@ export async function sendPasswordResetEmail(params: {
 }): Promise<DeliveredEmailRecord> {
   const safeName = escapeHtml(params.fullName);
   const safeUrl = escapeHtml(params.resetUrl);
-  const expiresIso = params.expiresAt.toISOString();
+  const expiresLocal = `${formatMarraDateTime(params.expiresAt)} (Ташкент)`;
 
   const text = [
     `Здравствуйте, ${params.fullName}!`,
@@ -279,7 +299,7 @@ export async function sendPasswordResetEmail(params: {
     "Перейдите по одноразовой ссылке для установки нового пароля:",
     params.resetUrl,
     "",
-    `Ссылка действительна 60 минут (до ${expiresIso}).`,
+    `Ссылка действительна 60 минут (до ${expiresLocal}).`,
     "После смены пароля все активные сессии будут автоматически завершены.",
     "Если вы не запрашивали сброс пароля, проигнорируйте это письмо.",
   ].join("\n");
@@ -294,7 +314,7 @@ export async function sendPasswordResetEmail(params: {
           Установить новый пароль
         </a>
       </p>
-      <p style="font-size: 13px; color: #4b5563;">Ссылка действует 60 минут (до ${escapeHtml(expiresIso)}). После смены пароля все активные сессии будут завершены.</p>
+      <p style="font-size: 13px; color: #4b5563;">Ссылка действует 60 минут (до ${escapeHtml(expiresLocal)}). После смены пароля все активные сессии будут завершены.</p>
     </div>
   `.trim();
 
