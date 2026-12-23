@@ -441,6 +441,18 @@ describe("Security Audit Remediation — End-to-End Integration & RLS Suite (Mig
       actor: managerAActor,
     });
 
+    // An organizer checks only players entered in their own tournaments
+    await query(
+      `WITH cup AS (
+         INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
+         VALUES ($1, $2, $3, 'HEMIS Cup', 'hemis-cup-audit', 'KNOCKOUT', 'REGISTRATION_OPEN')
+         RETURNING id
+       )
+       INSERT INTO team_rosters (team_id, player_id, tournament_id, position, status)
+       SELECT $4, $5, id, 'FORWARD', 'ACTIVE' FROM cup`,
+      [seasonId, footballId, organizerActor.id, teamAId, player.id]
+    );
+
     const verified = await verifyPlayerHemisTx({
       playerId: player.id,
       verified: true,
@@ -495,6 +507,11 @@ describe("Security Audit Remediation — End-to-End Integration & RLS Suite (Mig
     await query("UPDATE players SET is_active = FALSE WHERE id = $1", [
       archivedPlayer.id,
     ]);
+    await query(
+      `INSERT INTO team_rosters (team_id, player_id, tournament_id, position, status)
+       VALUES ($1, $2, $3, 'DEFENDER', 'LEFT')`,
+      [teamAId, archivedPlayer.id, activeTrnId]
+    );
     await expect(
       verifyPlayerHemisTx({
         playerId: archivedPlayer.id,

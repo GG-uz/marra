@@ -493,6 +493,19 @@ describe("MARRA Stage 3B — University Match Challenges & HEMIS Verification (P
       })
     ).rejects.toMatchObject({ statusCode: 403 });
 
+    // An organizer checks only players entered in their own tournaments
+    await query(
+      `WITH cup AS (
+         INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
+         SELECT id, $1, $2, 'HEMIS Cup', 'hemis-cup-stage3b', 'KNOCKOUT', 'REGISTRATION_OPEN'
+         FROM seasons WHERE is_active
+         RETURNING id
+       )
+       INSERT INTO team_rosters (team_id, player_id, tournament_id, position, status)
+       SELECT $3, $4, id, 'FORWARD', 'ACTIVE' FROM cup`,
+      [footballId, organizerActor.id, fbTeamA, createdPlayer.id]
+    );
+
     // ORGANIZER verifies HEMIS certificate via security-definer function under bsl_app_runtime
     const verifiedRes = await verifyPlayerHemisTx({
       playerId: createdPlayer.id,

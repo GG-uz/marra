@@ -3,7 +3,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeDb, ensureDbReady, query } from "@/lib/db/client";
 import { createSession, SESSION_COOKIE_NAME } from "@/lib/auth/session";
-import { createStandaloneMatchTx } from "@/lib/db/tournament-ops";
+import { createStandaloneMatchTx, verifyPlayerHemisTx } from "@/lib/db/tournament-ops";
 import { submitScoreReport } from "@/lib/db/score-reports";
 import { getMatchDetail } from "@/lib/db/queries";
 import { getLogoStorage } from "@/lib/storage/logo-storage";
@@ -341,6 +341,15 @@ describe("Security audit 2026-12-22 fixes", () => {
       };
       expect(await names("organizer")).toEqual(["Entered Player"]);
       expect(await names("admin")).toEqual(["Entered Player", "Pupil Elsewhere"]);
+
+      // The same limit applies to confirming a student's HEMIS certificate.
+      const outsider = await addPlayer("uniB", "Student Elsewhere");
+      await query("UPDATE players SET hemis_student_id = '381' || LEFT(id::text, 8)");
+      const verify = (playerId: string, who: UserKey) =>
+        verifyPlayerHemisTx({ playerId, verified: true, actor: users[who] });
+      await expect(verify(outsider, "organizer")).rejects.toMatchObject({ statusCode: 403 });
+      expect((await verify(entered, "organizer")).verified).toBe(true);
+      expect((await verify(outsider, "admin")).verified).toBe(true);
     });
   });
 });

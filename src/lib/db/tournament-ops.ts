@@ -3579,6 +3579,23 @@ export async function verifyPlayerHemisTx(params: {
       throw new HttpError("Player not found", 404);
     }
 
+    if (params.actor.role === "ORGANIZER") {
+      const entered = await tx.query(
+        `SELECT 1
+         FROM team_rosters tr
+         JOIN tournaments trn ON trn.id = tr.tournament_id
+         WHERE tr.player_id = $1 AND trn.organizer_id = $2
+         LIMIT 1`,
+        [params.playerId, params.actor.id]
+      );
+      if (entered.rows.length === 0) {
+        throw new AuthorizationError(
+          "An organizer can verify only players entered in their own tournaments",
+          403
+        );
+      }
+    }
+
     let verifiedAtRaw: string | null = null;
     try {
       const res = await tx.query<{ verified_at: string | null }>(
