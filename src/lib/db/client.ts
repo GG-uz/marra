@@ -260,9 +260,9 @@ export async function ensureDbReady(options?: {
           }
         }
       } else {
-        if (process.env.VERCEL === "1") {
+        if (process.env.VERCEL === "1" || process.env.RENDER === "true") {
           throw new Error(
-            "DATABASE_URL must be configured on Vercel (local PGlite filesystem storage is unavailable in serverless runtime)"
+            "DATABASE_URL must be configured on Vercel and Render (local PGlite files do not survive there)"
           );
         }
         if (!dbState.pglite) {

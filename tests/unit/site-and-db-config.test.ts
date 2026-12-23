@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { resolveDatabaseUrl } from "@/lib/db/client";
+import { ensureDbReady, resolveDatabaseUrl } from "@/lib/db/client";
 import { handleApiError } from "@/lib/http";
 import { validateSafeImageBytes } from "@/lib/security/upload";
 import {
@@ -14,9 +14,11 @@ const SAVED_ENV = {
   VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
   VERCEL_URL: process.env.VERCEL_URL,
   DATABASE_URL: process.env.DATABASE_URL,
+  BSL_PGLITE_DIR: process.env.BSL_PGLITE_DIR,
   BSL_RUNTIME_DATABASE_URL: process.env.BSL_RUNTIME_DATABASE_URL,
   MIGRATION_DATABASE_URL: process.env.MIGRATION_DATABASE_URL,
   NODE_ENV: process.env.NODE_ENV,
+  RENDER: process.env.RENDER,
 };
 
 function restoreEnv() {
@@ -107,6 +109,15 @@ describe("Production Site URL, Robots, and DB Connection Resolution", () => {
     expect(resolveDatabaseUrl({ preferDirect: true })).toBe(
       "postgres://bsl_migrator/marra"
     );
+  });
+
+  it("refuses to start on Render with an empty throwaway database when DATABASE_URL is missing", async () => {
+    delete process.env.DATABASE_URL;
+    delete process.env.BSL_RUNTIME_DATABASE_URL;
+    process.env.RENDER = "true";
+    process.env.BSL_PGLITE_DIR = "memory://";
+
+    await expect(ensureDbReady()).rejects.toThrow(/DATABASE_URL must be configured/);
   });
 
   it("enforces production security headers (including HSTS and poweredByHeader: false)", async () => {

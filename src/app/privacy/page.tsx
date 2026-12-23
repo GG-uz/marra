@@ -115,7 +115,7 @@ export default async function PrivacyPage() {
                 </h2>
                 <p>
                   Platformaning ishlashini ta’minlash uchun xavfsiz bulutli infratuzilma qo‘llaniladi:
-                  veb-xosting va fayl saqlash (Vercel), ma’lumotlar bazasi (Neon, Yevropa Ittifoqi),
+                  veb-xosting (Render, Germaniya), fayl saqlash (Vercel), ma’lumotlar bazasi (Neon, Yevropa Ittifoqi),
                   hamda tizim xatlarini yuborish xizmati (Resend). Ma’lumotlar shifrlangan kanallar (HTTPS/TLS)
                   orqali uzatiladi va ruxsatsiz kirishdan himoyalanadi.
                 </p>
@@ -252,7 +252,7 @@ export default async function PrivacyPage() {
                 </h2>
                 <p>
                   Для стабильной работы платформы используется защищённая облачная инфраструктура:
-                  веб-хостинг и хранилище файлов (Vercel), база данных PostgreSQL (Neon, регион ЕС) и
+                  веб-хостинг (Render, Германия), хранилище файлов (Vercel), база данных PostgreSQL (Neon, регион ЕС) и
                   почтовый шлюз для транзакционных писем (Resend). Все данные передаются по защищённому
                   протоколу HTTPS/TLS с разграничением прав доступа.
                 </p>

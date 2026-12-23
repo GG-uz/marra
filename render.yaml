@@ -1,0 +1,53 @@
+# Render Blueprint for marraapp.uz. Steps for the owner: docs/RENDER.md
+services:
+  - type: web
+    name: marra
+    runtime: node
+    plan: free
+    region: frankfurt # next to the Neon database
+    branch: deploy/render
+    buildCommand: npm ci --include=dev && npm run build
+    # 512 MB of memory on the free plan: keep the JavaScript heap well below it.
+    startCommand: node --max-old-space-size=320 node_modules/next/dist/bin/next start
+    autoDeployTrigger: "off" # release only by the "Manual Deploy" button
+    # Static file on purpose: /api/health queries Neon and would never let it sleep.
+    healthCheckPath: /robots.txt
+    envVars:
+      - key: NODE_VERSION
+        value: 24.19.0
+      - key: PORT
+        value: 10000
+      - key: BSL_AUTO_MIGRATE
+        value: "false"
+      - key: BSL_DEMO_MODE
+        value: "false"
+      - key: BSL_STORAGE_DRIVER
+        value: vercel-blob
+      - key: MAIL_TRANSPORT
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.resend.com
+      # Free Render blocks 25, 465 and 587; Resend also listens on 2465.
+      - key: SMTP_PORT
+        value: 2465
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        value: resend
+      - key: SMTP_FROM
+        value: MARRA <noreply@marraapp.uz>
+      # Typed in by the owner in the Render dashboard, never stored in Git.
+      - key: APP_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: BLOB_READ_WRITE_TOKEN
+        sync: false
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: NEXT_PUBLIC_SENTRY_DSN
+        sync: false
