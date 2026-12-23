@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       tx.query(
         `SELECT t.id, t.organization_id AS bank_id, b.name AS bank_name, b.slug AS bank_slug,
                 t.discipline_id AS sport_id, sp.slug AS sport_slug, t.name, t.short_code,
-                t.captain_name, t.coach_name, t.primary_color
+                t.primary_color
          FROM teams t
          JOIN organizations b ON b.id = t.organization_id
          JOIN disciplines sp ON sp.id = t.discipline_id
@@ -79,6 +79,14 @@ export async function POST(request: Request) {
         );
       }
 
+      // Pupils: only full name + class of consented players is stored, so a school
+      // team keeps no free-text captain or coach name.
+      const orgRes = await tx.query<{ type: string }>(
+        "SELECT type FROM organizations WHERE id = $1",
+        [targetBankId]
+      );
+      const isSchool = orgRes.rows[0]?.type === "SCHOOL";
+
       const inserted = await tx.query<{
         id: string;
         name: string;
@@ -94,8 +102,8 @@ export async function POST(request: Request) {
           sport.id,
           input.name,
           input.shortCode,
-          input.captainName || null,
-          input.coachName || null,
+          isSchool ? null : input.captainName || null,
+          isSchool ? null : input.coachName || null,
           input.primaryColor || null,
           actor.id,
         ]

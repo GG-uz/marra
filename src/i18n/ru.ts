@@ -1381,6 +1381,7 @@ export const ru = {
         },
         standaloneCreatedNotice: "Внетурнирный матч создан.",
         challengeSourceBadge: "Из вызова",
+        challengeScoredByTeams: "Счёт отправляют сами команды",
         noStandaloneMatches:
           "Внетурнирных матчей и принятых вызовов пока нет.",
         eloAppliedPrefix: "Рейтинг MARRA начислен:",

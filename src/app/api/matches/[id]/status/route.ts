@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
+import { assertStandaloneMatchManager } from "@/lib/db/tournament-ops";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { isValidMatchStatusTransition } from "@/lib/domain/tournament-engine";
 import { writeAuditLog } from "@/lib/security/audit";
@@ -39,6 +40,8 @@ export async function PATCH(
       if (!scope) throw new HttpError("Match not found", 404);
       if (scope.tournament_id !== null) {
         assertTournamentManager(actor, scope.organizer_id);
+      } else {
+        await assertStandaloneMatchManager(tx, actor, matchId);
       }
 
       const matchRes = await tx.query<{

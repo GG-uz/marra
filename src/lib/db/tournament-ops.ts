@@ -931,6 +931,39 @@ async function correctMatchEloTx(
  * Transactionally confirms a match result, recomputes group standings OR advances knockout bracket,
  * updates champion if Final is confirmed, and writes an immutable audit log entry.
  */
+/**
+ * Who may change a match outside any tournament. Friendlies that came from a
+ * challenge are scored by the two teams, and a dispute is settled by MARRA
+ * (PLAN.md 6.7, 6.46): an organizer manages neither, only other standalone matches.
+ */
+export async function assertStandaloneMatchManager(
+  tx: DbClient,
+  actor: SessionUser,
+  matchId: string
+): Promise<void> {
+  if (actor.role === "SUPER_ADMIN") return;
+  if (actor.role !== "ORGANIZER") {
+    throw new AuthorizationError(
+      "Only an organizer or super administrator can confirm standalone matches",
+      403
+    );
+  }
+  const res = await tx.query<{ admin_only: boolean }>(
+    `SELECT m.disputed_at IS NOT NULL OR EXISTS (
+       SELECT 1 FROM match_challenges mc WHERE mc.resulting_match_id = m.id
+     ) AS admin_only
+     FROM matches m
+     WHERE m.id = $1`,
+    [matchId]
+  );
+  if (res.rows[0]?.admin_only !== false) {
+    throw new AuthorizationError(
+      "Only a super administrator can change a challenge or disputed match",
+      403
+    );
+  }
+}
+
 export async function confirmMatchResultTx(params: {
   matchId: string;
   homeScore: number;
@@ -972,15 +1005,8 @@ export async function confirmMatchResultTx(params: {
     }
     if (scope.tournament_id !== null) {
       assertTournamentManager(params.actor, scope.tournament_organizer_id);
-    } else if (
-      !params.viaTeamAgreement &&
-      params.actor.role !== "SUPER_ADMIN" &&
-      params.actor.role !== "ORGANIZER"
-    ) {
-      throw new AuthorizationError(
-        "Only an organizer or super administrator can confirm standalone matches",
-        403
-      );
+    } else if (!params.viaTeamAgreement) {
+      await assertStandaloneMatchManager(tx, params.actor, params.matchId);
     }
 
     const matchRes = await tx.query<{

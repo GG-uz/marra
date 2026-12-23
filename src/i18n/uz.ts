@@ -1381,6 +1381,7 @@ export const uz: Dictionary = {
         },
         standaloneCreatedNotice: "Turnirdan taşqari öyin yaratildi.",
         challengeSourceBadge: "Çaqiruvdan",
+        challengeScoredByTeams: "Hisobni jamoalarning özi yuboradi",
         noStandaloneMatches:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar hali yöq.",
         eloAppliedPrefix: "MARRA reytingi hisoblandi:",

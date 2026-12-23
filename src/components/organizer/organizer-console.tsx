@@ -116,6 +116,7 @@ export function OrganizerConsole({
   venues,
   disciplines = [],
   standaloneMatches = [],
+  canScoreChallenges,
   verifiedTeams = [],
   verifiedOrgs = [],
   locale = "ru",
@@ -127,6 +128,7 @@ export function OrganizerConsole({
   venues: VenueRecord[];
   disciplines?: DisciplineRecord[];
   standaloneMatches?: StandaloneMatchItem[];
+  canScoreChallenges: boolean;
   verifiedTeams?: ActiveVerifiedTeamOption[];
   verifiedOrgs?: { id: string; name: string; shortName: string }[];
   locale?: Locale;
@@ -2318,6 +2320,7 @@ export function OrganizerConsole({
         verifiedTeams={verifiedTeams}
         venues={venues}
         standaloneMatches={standaloneMatches}
+        canScoreChallenges={canScoreChallenges}
         activeSeasonId={
           seasons.find((s) => s.isActive)?.id ?? seasons[0]?.id ?? null
         }

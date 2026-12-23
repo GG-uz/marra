@@ -104,6 +104,7 @@ export default async function OrganizerPage({
         venues={venues}
         disciplines={disciplinesData.disciplines}
         standaloneMatches={standaloneMatches}
+        canScoreChallenges={user.role === "SUPER_ADMIN"}
         verifiedTeams={verifiedTeams}
         verifiedOrgs={verifiedOrgs}
         locale={locale}

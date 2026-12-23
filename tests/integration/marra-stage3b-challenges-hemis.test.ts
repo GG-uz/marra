@@ -333,12 +333,22 @@ describe("MARRA Stage 3B — University Match Challenges & HEMIS Verification (P
     });
     expect(directUpdate.rows).toHaveLength(0);
 
-    // ORGANIZER confirms final score -> MARRA match points (+150 win, -75 loss from 1000) + rating_ledger
+    // Challenge matches are scored by the teams, not by an organizer (PLAN.md 6.7)
+    await expect(
+      confirmMatchResultTx({
+        matchId: spawnedMatch.id,
+        homeScore: 3,
+        awayScore: 1,
+        actor: organizerActor,
+      })
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    // MARRA's admin confirms -> match points (+150 win, -75 loss from 1000) + rating_ledger
     const confirmed = await confirmMatchResultTx({
       matchId: spawnedMatch.id,
       homeScore: 3,
       awayScore: 1,
-      actor: organizerActor,
+      actor: { ...organizerActor, role: "SUPER_ADMIN" },
     });
     expect(confirmed.ratingStatus).toBe("APPLIED");
     expect(confirmed.homeDelta).toBe(150);

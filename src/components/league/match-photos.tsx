@@ -19,7 +19,7 @@ export function MatchPhotos({
   t,
 }: {
   matchId: string;
-  photos: { id: string; imageUrl: string }[];
+  photos: { id: string; imageUrl: string | null }[];
   canManage: boolean;
   /** A school in this match has not allowed photos: hidden from viewers, no uploads. */
   blocked?: boolean;
@@ -97,13 +97,20 @@ export function MatchPhotos({
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {photos.map((photo) => (
             <li key={photo.id} className="flex flex-col gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element -- served from our own validated upload route */}
-              <img
-                src={photo.imageUrl}
-                alt={t.marra.matchPhotos.alt}
-                loading="lazy"
-                className="aspect-[4/3] w-full rounded-[var(--radius-md)] border border-border bg-surface object-cover"
-              />
+              {photo.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- served from our own validated upload route
+                <img
+                  src={photo.imageUrl}
+                  alt={t.marra.matchPhotos.alt}
+                  loading="lazy"
+                  className="aspect-[4/3] w-full rounded-[var(--radius-md)] border border-border bg-surface object-cover"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="aspect-[4/3] w-full rounded-[var(--radius-md)] border border-dashed border-border bg-surface"
+                />
+              )}
               {canManage ? (
                 <Button
                   type="button"

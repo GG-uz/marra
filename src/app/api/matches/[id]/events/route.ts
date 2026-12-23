@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { withTenantTransaction } from "@/lib/db/client";
+import { assertStandaloneMatchManager } from "@/lib/db/tournament-ops";
 import { assertTournamentManager, requireRole } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { getClientIp } from "@/lib/security/rate-limit";
@@ -42,6 +43,8 @@ export async function POST(
       if (!match) throw new HttpError("Match not found", 404);
       if (match.tournament_id !== null) {
         assertTournamentManager(actor, match.organizer_id);
+      } else {
+        await assertStandaloneMatchManager(tx, actor, matchId);
       }
 
       if (match.tournament_archived_at !== null) {
