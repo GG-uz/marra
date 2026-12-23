@@ -1371,7 +1371,7 @@ export const uz: Dictionary = {
         standaloneSectionTitle:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar",
         standaloneSectionSubtitle:
-          "Turnirdan taşqari rasmiy öyinlar yarating yoki qabul qilingan çaqiruvlar hisobini tasdiqlang — MARRA reytingi darhol hisoblanadi.",
+          "Turnirdan taşqari rasmiy öyinlar yarating va hisobini tasdiqlang. MARRA reytingi darhol hisoblanadi. Çaqiruvlar hisobini jamoalarning özi yuboradi.",
         createStandaloneTitle: "Turnirdan taşqari öyin yaratiş",
         matchTypeLabel: "Öyin turi",
         matchTypes: {
