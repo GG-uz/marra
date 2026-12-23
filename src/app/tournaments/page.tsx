@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { FilterForm, LinkPending } from "@/components/ui/nav-pending";
 import {
   TournamentMarraBadges,
   TournamentStatusBadge,
@@ -95,6 +96,8 @@ export default async function TournamentsPage({
     selectedSport !== "all" ||
     selectedSeason !== "all" ||
     selectedStatus !== "all";
+  // Nothing to filter yet: a new visitor gets one clear message, not a row of zeros.
+  const showFilters = scopedTournaments.length > 0 || hasActiveFilters;
 
   const statusTabs: {
     value: "all" | "ACTIVE" | "REGISTRATION_OPEN" | "COMPLETED";
@@ -122,6 +125,10 @@ export default async function TournamentsPage({
       count: statusCounts.COMPLETED,
     },
   ];
+  // A zero is not news: an empty status is offered only while it is the chosen one.
+  const visibleTabs = statusTabs.filter(
+    (tab) => tab.value === "all" || tab.count > 0 || tab.value === selectedStatus
+  );
 
   return (
     <div className="bsl-container py-12">
@@ -134,12 +141,13 @@ export default async function TournamentsPage({
         </p>
 
         {/* One-Click Status Tabs + Preserved Sport/Season Filters */}
+        {showFilters ? (
         <div className="mt-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <nav
             aria-label={t.tournamentsPage.statusFilter}
             className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-[var(--radius-md)] border border-border bg-surface/60 p-1"
           >
-            {statusTabs.map((tab) => {
+            {visibleTabs.map((tab) => {
               const active = selectedStatus === tab.value;
               return (
                 <Link
@@ -166,13 +174,13 @@ export default async function TournamentsPage({
                   >
                     {tab.count}
                   </span>
+                  <LinkPending />
                 </Link>
               );
             })}
           </nav>
 
-          <form
-            method="GET"
+          <FilterForm
             action="/tournaments"
             className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center"
           >
@@ -181,6 +189,7 @@ export default async function TournamentsPage({
             ) : null}
 
             <Select
+              key={`sport-${selectedSport}`}
               name="sport"
               defaultValue={selectedSport}
               aria-label={t.tournamentsPage.sportFilter}
@@ -197,6 +206,7 @@ export default async function TournamentsPage({
             </Select>
 
             <Select
+              key={`season-${selectedSeason}`}
               name="season"
               defaultValue={selectedSeason}
               aria-label={t.tournamentsPage.seasonFilter}
@@ -226,17 +236,20 @@ export default async function TournamentsPage({
                 className="col-span-2 inline-flex min-h-10 items-center justify-center px-2 text-sm font-medium text-subtle-foreground transition-colors duration-[200ms] hover:text-foreground sm:col-span-1"
               >
                 {t.common.resetFilters}
+                <LinkPending />
               </Link>
             ) : null}
-          </form>
+          </FilterForm>
         </div>
+        ) : null}
       </div>
 
       {tournaments.length === 0 ? (
         <EmptyState
           message={hasActiveFilters ? t.tournamentsPage.empty : t.tournamentsPage.emptyNone}
-          actionHref={hasActiveFilters ? "/tournaments" : undefined}
-          actionLabel={hasActiveFilters ? t.common.resetFilters : undefined}
+          actionHref={hasActiveFilters ? "/tournaments" : "/rankings"}
+          actionLabel={hasActiveFilters ? t.common.resetFilters : t.home.ctaPrimary}
+          className="mt-8"
         />
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
