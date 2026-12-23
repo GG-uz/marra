@@ -23,6 +23,7 @@ import {
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { RankBadge } from "@/components/league/rank-badge";
 import { DeltaBadge } from "@/components/league/rank-tier-badge";
+import { UncountedScore } from "@/components/league/uncounted-score";
 import {
   MatchStatusBadge,
   TournamentStatusBadge,
@@ -70,6 +71,7 @@ export default async function HomePage() {
   ].filter((stat) => stat.value > 0);
   const hasTournaments = visibleTournaments.length > 0;
   const hasResults = data.recentResults.length > 0;
+  const hasUncounted = data.topUniversities.some((row) => row.activeSportsCount === 0);
 
   const structuredData = [
     {
@@ -176,12 +178,15 @@ export default async function HomePage() {
                 <h2 className="font-display text-base font-bold text-foreground">
                   {t.home.scoreboardTitle}
                 </h2>
-                <Link
-                  href="/tournaments"
-                  className="tap-area text-sm font-medium text-muted-foreground transition-colors duration-[230ms] hover:text-foreground"
-                >
-                  {t.common.viewAll}
-                </Link>
+                {/* The full schedule lives on /tournaments: no link while it is empty */}
+                {hasTournaments ? (
+                  <Link
+                    href="/tournaments"
+                    className="tap-area text-sm font-medium text-muted-foreground transition-colors duration-[230ms] hover:text-foreground"
+                  >
+                    {t.common.viewAll}
+                  </Link>
+                ) : null}
               </div>
 
               {featuredMatch ? (
@@ -329,7 +334,7 @@ export default async function HomePage() {
                                 : "border-l-[3px] border-l-transparent"
                             }
                           >
-                            <RankBadge rank={row.rank} />
+                            <RankBadge rank={row.overallScore > 0 ? row.rank : null} />
                           </DataTd>
                           <DataTd>
                             <Link
@@ -356,16 +361,24 @@ export default async function HomePage() {
                             </Link>
                           </DataTd>
                           <DataTd align="right" className="tabular-nums-mono">
-                            <span
-                              className={`text-base font-extrabold ${
-                                isLeader ? "text-primary" : "text-foreground"
-                              }`}
-                            >
-                              {row.overallScore} M
-                            </span>
+                            {row.overallScore > 0 ? (
+                              <span
+                                className={`text-base font-extrabold ${
+                                  isLeader ? "text-primary" : "text-foreground"
+                                }`}
+                              >
+                                {row.overallScore} M
+                              </span>
+                            ) : (
+                              <UncountedScore
+                                matchesPlayed={row.sportsMatchesPlayed}
+                                t={t}
+                                className="whitespace-nowrap font-sans"
+                              />
+                            )}
                           </DataTd>
                           <DataTd align="right">
-                            <DeltaBadge delta={row.recentDelta} />
+                            {row.overallScore > 0 ? <DeltaBadge delta={row.recentDelta} /> : null}
                           </DataTd>
                         </tr>
                       );
@@ -396,7 +409,7 @@ export default async function HomePage() {
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <RankBadge rank={row.rank} />
+                          <RankBadge rank={row.overallScore > 0 ? row.rank : null} />
                           <BankEmblem
                             name={row.organizationName}
                             shortName={row.shortName}
@@ -407,16 +420,22 @@ export default async function HomePage() {
                             <span className="truncate font-display text-[15px] font-bold text-foreground">
                               {row.organizationName}
                             </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <DeltaBadge delta={row.recentDelta} size="xs" />
-                            </div>
+                            {row.overallScore > 0 ? (
+                              <DeltaBadge delta={row.recentDelta} size="xs" className="w-fit" />
+                            ) : (
+                              <UncountedScore
+                                matchesPlayed={row.sportsMatchesPlayed}
+                                t={t}
+                                className="text-xs"
+                              />
+                            )}
                           </div>
                         </div>
-                        <div className="shrink-0 text-right">
-                          <div className="tabular-nums-mono text-lg font-extrabold text-foreground">
+                        {row.overallScore > 0 ? (
+                          <div className="tabular-nums-mono shrink-0 text-right text-lg font-extrabold text-foreground">
                             {row.overallScore} M
                           </div>
-                        </div>
+                        ) : null}
                       </div>
 
                     </Link>
@@ -424,6 +443,12 @@ export default async function HomePage() {
                 );
               })}
             </div>
+
+            {hasUncounted ? (
+              <p className="mt-4 max-w-[70ch] text-sm text-subtle-foreground">
+                {t.marra.inactiveHints.note}
+              </p>
+            ) : null}
           </>
         )}
       </section>
@@ -503,12 +528,14 @@ export default async function HomePage() {
               <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
                 {t.home.resultsHeading}
               </h2>
-              <Link
-                href="/tournaments"
-                className="tap-area text-sm font-medium text-muted-foreground hover:text-foreground"
-              >
-                {t.common.viewAll}
-              </Link>
+              {hasTournaments ? (
+                <Link
+                  href="/tournaments"
+                  className="tap-area text-sm font-medium text-muted-foreground hover:text-foreground"
+                >
+                  {t.common.viewAll}
+                </Link>
+              ) : null}
             </ScrollReveal>
 
             {(

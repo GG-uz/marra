@@ -1903,6 +1903,8 @@ export interface MarraOverallRankingEntry {
   activeSportsCount: number;
   activeAcademicsCount: number;
   activeDisciplinesCount: number;
+  /** Rated matches in the organization's most played sport (progress to the overall score). */
+  sportsMatchesPlayed: number;
   recentDelta: number;
   sports: CategoryScoreBreakdown;
   academics: CategoryScoreBreakdown;
@@ -2423,6 +2425,12 @@ export async function getMarraRankings(params?: {
       activeDisciplinesCount:
         result.sports.activeDisciplinesCount +
         result.academics.activeDisciplinesCount,
+      sportsMatchesPlayed: Math.max(
+        0,
+        ...(inputsByOrg.get(org.id) ?? [])
+          .filter((d) => d.category === "SPORTS")
+          .map((d) => d.ratedEventsCount)
+      ),
       recentDelta: deltaMap.get(org.id) ?? 0,
       sports: result.sports,
       academics: result.academics,
@@ -2972,6 +2980,7 @@ export interface PublicOrganizationListItem {
   rankTier: MarraRankTier;
   activeSportsCount: number;
   activeAcademicsCount: number;
+  sportsMatchesPlayed: number;
   recentDelta: number;
   disciplines: string[];
 }
@@ -3065,6 +3074,7 @@ export async function listPublicOrganizations(filters?: {
         rankTier: rankRow?.rankTier ?? getMarraRankTier(0),
         activeSportsCount: rankRow?.activeSportsCount ?? 0,
         activeAcademicsCount: rankRow?.activeAcademicsCount ?? 0,
+        sportsMatchesPlayed: rankRow?.sportsMatchesPlayed ?? 0,
         recentDelta: rankRow?.recentDelta ?? 0,
         disciplines: o.discipline_slugs
           ? o.discipline_slugs.split(",").filter(Boolean)
@@ -3084,6 +3094,7 @@ export async function listPublicOrganizations(filters?: {
 
 export async function getMarraHomepageData() {
   const L = await localizedNameColumns();
+  const locale = await getServerLocale().catch(() => "ru" as const);
   const [
     tournaments,
     universityRankings,
@@ -3205,7 +3216,9 @@ export async function getMarraHomepageData() {
   ): MatchSummary => ({
     id: m.id,
     tournamentId: m.tournament_id,
-    tournamentName: m.tournament_name ?? m.discipline_name_ru,
+    tournamentName:
+      m.tournament_name ??
+      (locale === "uz" ? m.discipline_name_uz : m.discipline_name_ru),
     tournamentSlug: m.tournament_slug ?? "",
     groupId: null,
     groupCode: null,

@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { MarraLogo } from "@/components/brand/marra-logo";
+import { LinkPending } from "@/components/ui/nav-pending";
 
 export function HeaderClient({
   locale,
@@ -276,6 +277,7 @@ export function HeaderClient({
                 )}
               >
                 {item.label}
+                <LinkPending />
               </Link>
             ))}
 
