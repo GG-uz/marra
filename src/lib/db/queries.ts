@@ -21,6 +21,7 @@ import {
   type DisciplineActivityInput,
   type OverallSeasonContext,
 } from "@/lib/domain/overall-ranking-engine";
+import { cachedPublicRead } from "@/lib/db/public-cache";
 import { matchPhotosBlockedSql } from "@/lib/db/match-photos";
 import { HttpError } from "@/lib/http";
 import { getServerLocale } from "@/i18n/server";
@@ -162,7 +163,7 @@ export interface VenueRecord {
   capacity: number | null;
 }
 
-export async function listSeasons(): Promise<SeasonRecord[]> {
+async function loadSeasons(): Promise<SeasonRecord[]> {
   const res = await query<{
     id: string;
     name: string;
@@ -187,7 +188,7 @@ export async function listSeasons(): Promise<SeasonRecord[]> {
   }));
 }
 
-export async function listSports(onlyActive = false): Promise<SportRecord[]> {
+async function loadSports(onlyActive = false): Promise<SportRecord[]> {
   const res = await query<{
     id: string;
     slug: string;
@@ -240,7 +241,7 @@ function escapeSqlLikePattern(raw: string): string {
   return raw.slice(0, 100).replace(/[\\%_]/g, "\\$&");
 }
 
-export async function listPublicBanks(search?: string): Promise<PublicBankListItem[]> {
+async function loadPublicBanks(search?: string): Promise<PublicBankListItem[]> {
   const L = await localizedNameColumns();
   const params: unknown[] = [];
   let searchClause = "";
@@ -427,7 +428,7 @@ export async function getPublicBankBySlug(slug: string) {
   };
 }
 
-export async function listTournaments(filters?: {
+async function loadTournaments(filters?: {
   sportSlug?: string;
   status?: string;
   seasonSlug?: string;
@@ -600,7 +601,7 @@ export async function listTournaments(filters?: {
   });
 }
 
-export async function getTournamentDetail(
+async function loadTournamentDetail(
   idOrSlug: string,
   actor: TenantActor | null = null
 ) {
@@ -1115,7 +1116,7 @@ export async function getTournamentDetail(
   });
 }
 
-export async function getMatchDetail(matchId: string) {
+async function loadMatchDetail(matchId: string) {
   const L = await localizedNameColumns();
   const isUuid =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -2022,7 +2023,7 @@ async function getCompletedRatedOlympiadCountsByDiscipline(
   return map;
 }
 
-export async function listDisciplines(filters?: {
+async function loadDisciplines(filters?: {
   category?: DisciplineCategory;
   onlyActive?: boolean;
 }): Promise<ListDisciplinesResult> {
@@ -2080,7 +2081,7 @@ export async function listDisciplines(filters?: {
   };
 }
 
-export async function getMarraRankings(params?: {
+async function loadMarraRankings(params?: {
   mode?: MarraRankingsMode;
   disciplineId?: string;
   seasonId?: string;
@@ -2496,7 +2497,7 @@ export async function getMarraRankings(params?: {
   };
 }
 
-export async function getOrganizationProfile(
+async function loadOrganizationProfile(
   slugOrId: string,
   seasonIdOrSlug?: string
 ) {
@@ -2972,7 +2973,7 @@ export interface PublicOrganizationListItem {
   disciplines: string[];
 }
 
-export async function listPublicOrganizations(filters?: {
+async function loadPublicOrganizations(filters?: {
   search?: string;
   orgType?: MarraOrgTypeFilter;
   seasonId?: string;
@@ -3079,7 +3080,7 @@ export async function listPublicOrganizations(filters?: {
   };
 }
 
-export async function getMarraHomepageData() {
+async function loadMarraHomepageData() {
   const L = await localizedNameColumns();
   const locale = await getServerLocale().catch(() => "ru" as const);
   const [
@@ -3266,7 +3267,7 @@ export async function getMarraHomepageData() {
   };
 }
 
-export async function listSeasonsWithStats(): Promise<SeasonWithStatsRecord[]> {
+async function loadSeasonsWithStats(): Promise<SeasonWithStatsRecord[]> {
   const [seasons, orgCountsRes, compCountsRes, ledgerCountsRes] =
     await Promise.all([
       listSeasons(),
@@ -3393,7 +3394,7 @@ export interface StandaloneMatchItem {
   challengeId: string | null;
 }
 
-export async function listStandaloneMatches(options?: {
+async function loadStandaloneMatches(options?: {
   seasonId?: string;
   limit?: number;
 }): Promise<StandaloneMatchItem[]> {
@@ -3703,3 +3704,21 @@ export async function listActiveVerifiedTeams(): Promise<
     disciplineNameUz: r.discipline_name_uz,
   }));
 }
+
+/*
+ * Public reads, shared by all visitors through the in-memory cache. Searches and
+ * answers that depend on the signed-in user always go to the database.
+ */
+export const listSeasons = cachedPublicRead("listSeasons", loadSeasons);
+export const listSports = cachedPublicRead("listSports", loadSports);
+export const listPublicBanks = cachedPublicRead("listPublicBanks", loadPublicBanks, (...[search]) => !search?.trim());
+export const listTournaments = cachedPublicRead("listTournaments", loadTournaments, (...[filters]) => !filters?.actor);
+export const getTournamentDetail = cachedPublicRead("getTournamentDetail", loadTournamentDetail, (...[, actor]) => !actor);
+export const getMatchDetail = cachedPublicRead("getMatchDetail", loadMatchDetail);
+export const listDisciplines = cachedPublicRead("listDisciplines", loadDisciplines);
+export const getMarraRankings = cachedPublicRead("getMarraRankings", loadMarraRankings);
+export const getOrganizationProfile = cachedPublicRead("getOrganizationProfile", loadOrganizationProfile);
+export const listPublicOrganizations = cachedPublicRead("listPublicOrganizations", loadPublicOrganizations, (...[filters]) => !filters?.search?.trim());
+export const getMarraHomepageData = cachedPublicRead("getMarraHomepageData", loadMarraHomepageData);
+export const listSeasonsWithStats = cachedPublicRead("listSeasonsWithStats", loadSeasonsWithStats);
+export const listStandaloneMatches = cachedPublicRead("listStandaloneMatches", loadStandaloneMatches);

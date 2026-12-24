@@ -1,8 +1,14 @@
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { Pool, type PoolClient } from "pg";
 import { PGlite } from "@electric-sql/pglite";
 import { attachDatabasePool } from "@vercel/functions";
+import { clearPublicCache, isPublicDataWrite } from "@/lib/db/public-cache";
+
+// Node gives each address of a host only 250 ms. A small, busy server can miss
+// that for every Neon address at once and fail to connect.
+net.setDefaultAutoSelectFamilyAttemptTimeout(2000);
 
 export interface QueryResultRow {
   [column: string]: unknown;
@@ -295,18 +301,49 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   params: unknown[] = []
 ): Promise<{ rows: T[]; rowCount: number }> {
   await ensureDbReady();
-  if (dbState.pgPool) {
-    const res = await dbState.pgPool.query<T>(sql, params);
-    return { rows: res.rows, rowCount: res.rowCount ?? res.rows.length };
+  try {
+    if (dbState.pgPool) {
+      const res = await dbState.pgPool.query<T>(sql, params);
+      return { rows: res.rows, rowCount: res.rowCount ?? res.rows.length };
+    }
+    if (dbState.pglite) {
+      const res = await dbState.pglite.query<T>(sql, params);
+      return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+    }
+    throw new Error("Database driver is not initialized");
+  } finally {
+    if (isPublicDataWrite(sql)) clearPublicCache();
   }
-  if (dbState.pglite) {
-    const res = await dbState.pglite.query<T>(sql, params);
-    return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
-  }
-  throw new Error("Database driver is not initialized");
 }
 
+/**
+ * Runs `fn` in one transaction. If it changed public data, the public cache is
+ * dropped once the transaction has ended (also after an error: a commit may have
+ * gone through even when its reply was lost).
+ */
 export async function withTransaction<T>(
+  fn: (tx: DbClient) => Promise<T>
+): Promise<T> {
+  let changedPublicData = false;
+  try {
+    return await runTransaction((tx) =>
+      fn({
+        query(sql, params) {
+          changedPublicData ||= isPublicDataWrite(sql);
+          return tx.query(sql, params);
+        },
+        exec(sql) {
+          changedPublicData ||= isPublicDataWrite(sql);
+          return tx.exec(sql);
+        },
+      })
+    );
+  } finally {
+    if (changedPublicData) clearPublicCache();
+  }
+}
+
+async function runTransaction<T>(
   fn: (tx: DbClient) => Promise<T>
 ): Promise<T> {
   await ensureDbReady();
