@@ -333,12 +333,22 @@ describe("MARRA Stage 3B — University Match Challenges & HEMIS Verification (P
     });
     expect(directUpdate.rows).toHaveLength(0);
 
-    // ORGANIZER confirms final score -> MARRA match points (+150 win, -75 loss from 1000) + rating_ledger
+    // Challenge matches are scored by the teams, not by an organizer (PLAN.md 6.7)
+    await expect(
+      confirmMatchResultTx({
+        matchId: spawnedMatch.id,
+        homeScore: 3,
+        awayScore: 1,
+        actor: organizerActor,
+      })
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    // MARRA's admin confirms -> match points (+150 win, -75 loss from 1000) + rating_ledger
     const confirmed = await confirmMatchResultTx({
       matchId: spawnedMatch.id,
       homeScore: 3,
       awayScore: 1,
-      actor: organizerActor,
+      actor: { ...organizerActor, role: "SUPER_ADMIN" },
     });
     expect(confirmed.ratingStatus).toBe("APPLIED");
     expect(confirmed.homeDelta).toBe(150);
@@ -482,6 +492,19 @@ describe("MARRA Stage 3B — University Match Challenges & HEMIS Verification (P
         actor: managerAActor,
       })
     ).rejects.toMatchObject({ statusCode: 403 });
+
+    // An organizer checks only players entered in their own tournaments
+    await query(
+      `WITH cup AS (
+         INSERT INTO tournaments (season_id, discipline_id, organizer_id, name, slug, format, status)
+         SELECT id, $1, $2, 'HEMIS Cup', 'hemis-cup-stage3b', 'KNOCKOUT', 'REGISTRATION_OPEN'
+         FROM seasons WHERE is_active
+         RETURNING id
+       )
+       INSERT INTO team_rosters (team_id, player_id, tournament_id, position, status)
+       SELECT $3, $4, id, 'FORWARD', 'ACTIVE' FROM cup`,
+      [footballId, organizerActor.id, fbTeamA, createdPlayer.id]
+    );
 
     // ORGANIZER verifies HEMIS certificate via security-definer function under bsl_app_runtime
     const verifiedRes = await verifyPlayerHemisTx({

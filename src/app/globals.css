@@ -427,7 +427,8 @@ textarea:focus-visible,
 }
 
 .bsl-pill-interactive:active {
-  transform: translateY(0);
+  transform: scale(0.97);
+  transition-duration: var(--dur-press);
 }
 
 /* Tactile hover micro-interactions (desktop pointers only, GPU-accelerated) */
@@ -1504,6 +1505,17 @@ textarea:focus-visible,
 }
 
 /* Thin crimson line under the header while a switch reloads the page */
+/* A page settles in over its skeleton instead of snapping. Starts half visible
+ * so text is readable from the first frame; opacity only, so nothing shifts. */
+@keyframes marra-page-in {
+  from {
+    opacity: 0.35;
+  }
+}
+#main-content > div:not([aria-busy="true"]) {
+  animation: marra-page-in 260ms var(--ease-out);
+}
+
 .marra-busy-line {
   position: absolute;
   inset: auto 0 -1px 0;
@@ -1513,7 +1525,8 @@ textarea:focus-visible,
   pointer-events: none;
   transition: opacity 200ms ease;
 }
-.marra-busy-line[data-active] {
+.marra-busy-line[data-active],
+body:has([data-nav-pending]) .marra-busy-line {
   opacity: 1;
   transition-delay: 120ms; /* fast refreshes show nothing */
 }

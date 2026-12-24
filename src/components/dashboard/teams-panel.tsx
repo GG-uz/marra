@@ -360,13 +360,15 @@ export function TeamsPanel({
                 onChange={(e) => setShortCode(e.target.value.toUpperCase())}
               />
             </Field>
-            <Field label={t.dashboard.captainLabel} htmlFor="team-captain">
-              <Input
-                id="team-captain"
-                value={captainName}
-                onChange={(e) => setCaptainName(e.target.value)}
-              />
-            </Field>
+            {isSchool ? null : (
+              <Field label={t.dashboard.captainLabel} htmlFor="team-captain">
+                <Input
+                  id="team-captain"
+                  value={captainName}
+                  onChange={(e) => setCaptainName(e.target.value)}
+                />
+              </Field>
+            )}
           </div>
           <Button type="submit" disabled={busy}>
             {t.common.create}

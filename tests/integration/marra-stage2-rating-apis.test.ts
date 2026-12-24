@@ -577,6 +577,7 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
       rankings: {
         organizationId: string;
         activeSportsCount: number;
+        sportsMatchesPlayed: number;
         activeAcademicsCount: number;
         academicsScore: number;
         sportsScore: number;
@@ -585,7 +586,9 @@ describe("MARRA Stage 2 — Transactional Rating Wiring & Public Rating APIs (PG
     const teamABefore = beforeBody.rankings.find(
       (r) => r.organizationId === orgAId
     )!;
-    expect(teamABefore.activeSportsCount).toBe(1); // Football has 5 rated matches
+    expect(teamABefore.activeSportsCount).toBe(1); // Football has 6 rated matches
+    // Progress shown to visitors counts sport matches only, not the stray olympiad row
+    expect(teamABefore.sportsMatchesPlayed).toBe(6);
     expect(teamABefore.sportsScore).toBeGreaterThan(0);
     expect(teamABefore.activeAcademicsCount).toBe(0); // 0 completed olympiads -> ineligible!
     expect(teamABefore.academicsScore).toBe(0);

@@ -38,6 +38,22 @@ export async function GET(request: Request) {
         return res.rows;
       }
 
+      // An organizer sees only players entered in their own tournaments.
+      const filters: string[] = [];
+      const values: string[] = [];
+      if (teamId) {
+        values.push(teamId);
+        filters.push(`AND p.primary_team_id = $${values.length}`);
+      }
+      if (actor.role === "ORGANIZER") {
+        values.push(actor.id);
+        filters.push(`AND EXISTS (
+             SELECT 1
+             FROM team_rosters tr
+             JOIN tournaments trn ON trn.id = tr.tournament_id
+             WHERE tr.player_id = p.id AND trn.organizer_id = $${values.length}
+           )`);
+      }
       const res = await tx.query(
         `SELECT p.id, p.organization_id AS bank_id, p.primary_team_id, p.full_name,
                 p.position, p.jersey_number, p.birth_year,
@@ -45,9 +61,9 @@ export async function GET(request: Request) {
                 p.school_class
          FROM players p
          WHERE p.is_active = TRUE
-           ${teamId ? "AND p.primary_team_id = $1" : ""}
+           ${filters.join(" ")}
          ORDER BY p.jersey_number ASC NULLS LAST, p.full_name ASC`,
-        teamId ? [teamId] : []
+        values
       );
       return res.rows;
     });

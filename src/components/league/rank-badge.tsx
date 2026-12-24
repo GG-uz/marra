@@ -6,7 +6,8 @@ export function RankBadge({
   suffix,
   className,
 }: {
-  rank: number;
+  /** null = not in the ranking yet */
+  rank: number | null;
   highlightLeader?: boolean;
   suffix?: string;
   className?: string;
@@ -26,8 +27,8 @@ export function RankBadge({
         className
       )}
     >
-      {rank}
-      {suffix ?? ""}
+      {rank ?? "–"}
+      {rank === null ? "" : (suffix ?? "")}
     </span>
   );
 }

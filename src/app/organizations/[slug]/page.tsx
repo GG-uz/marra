@@ -36,6 +36,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { LinkPending } from "@/components/ui/nav-pending";
+import { UncountedScore } from "@/components/league/uncounted-score";
 import {
   DataTable,
   DataTableWrap,
@@ -110,6 +112,11 @@ export default async function OrganizationProfilePage({
   // Only schools add olympiads (50/50): universities (for now) and
   // corporates are ranked on sports only.
   const isSportsOnly = organization.type !== "SCHOOL";
+  const isCounted = currentRatings.overallScore > 0;
+  const sportsMatchesPlayed = Math.max(
+    0,
+    ...currentRatings.sports.map((d) => d.ratedEventsCount)
+  );
 
   const description =
     locale === "uz"
@@ -191,6 +198,7 @@ export default async function OrganizationProfilePage({
                   )}
                 >
                   {s.year}
+                  <LinkPending />
                 </Link>
               );
             })}
@@ -280,44 +288,49 @@ export default async function OrganizationProfilePage({
         <div
           className={cn(
             "grid grid-cols-1 gap-4",
-            isSportsOnly ? "md:grid-cols-2" : "md:grid-cols-3"
+            !isSportsOnly ? "md:grid-cols-3" : isCounted ? "md:grid-cols-2" : null
           )}
         >
           {/* Overall Card */}
           <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-primary/50 border-t-[3px] border-t-primary bg-surface p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted-foreground">
-                {p.overallCardLabel}
+                {isCounted ? p.overallCardLabel : t.marra.inactiveHints.progressLabel}
               </span>
               <Trophy className="size-4 shrink-0 text-primary" aria-hidden="true" />
             </div>
-            <div className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground sm:text-4xl">
-              {currentRatings.overallScore}{" "}
-              <span className="text-base font-semibold text-subtle-foreground">
-                M
-              </span>
-            </div>
-            <div className="text-xs text-subtle-foreground">
-              {currentRatings.activeSportsCount +
-                currentRatings.activeAcademicsCount >
-              0 ? (
-                <span>
-                  {p.activeCountPrefix}{" "}
-                  <strong className="tabular-nums-mono text-foreground">
-                    {currentRatings.activeSportsCount +
-                      currentRatings.activeAcademicsCount}
-                  </strong>
+            {isCounted ? (
+              <div className="tabular-nums-mono font-display text-3xl font-extrabold text-foreground sm:text-4xl">
+                {currentRatings.overallScore}{" "}
+                <span className="text-base font-semibold text-subtle-foreground">
+                  M
                 </span>
-              ) : (
-                <span>
-                  {t.marra.inactiveHints.sportsNeedShort}
-                  {isSportsOnly ? null : ` / ${t.marra.inactiveHints.academicsNeedShort}`}
-                </span>
+              </div>
+            ) : (
+              <UncountedScore
+                matchesPlayed={sportsMatchesPlayed}
+                t={t}
+                className="text-2xl font-extrabold text-foreground sm:text-3xl"
+              />
+            )}
+            <div
+              className={cn(
+                "text-subtle-foreground",
+                isCounted ? "text-xs" : "max-w-[70ch] text-sm"
               )}
+            >
+              {isCounted
+                ? isSportsOnly
+                  ? p.overallShare
+                  : p.overallShareSchool
+                : isSportsOnly
+                  ? t.marra.inactiveHints.note
+                  : t.marra.inactiveHints.noteSchool}
             </div>
           </div>
 
-          {/* Sports Half Card */}
+          {/* Sports Half Card (repeats the progress above until something is counted) */}
+          {isSportsOnly && !isCounted ? null : (
           <div className="flex flex-col justify-between gap-2 rounded-[var(--radius-md)] border border-border bg-surface p-5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-muted-foreground">
@@ -356,6 +369,7 @@ export default async function OrganizationProfilePage({
               )}
             </div>
           </div>
+          )}
 
           {/* Academics Half Card */}
           {isSportsOnly ? null : (
@@ -440,8 +454,8 @@ export default async function OrganizationProfilePage({
                     key={d.id}
                     className="flex flex-col gap-3.5 rounded-[var(--radius-md)] border border-border bg-surface p-5"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-col gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <Link
                           href={`/rankings?mode=discipline&disciplineId=${d.disciplineSlug}`}
                           className="group inline-flex items-center gap-1.5 font-display text-lg font-bold text-foreground hover:text-primary"
@@ -473,7 +487,7 @@ export default async function OrganizationProfilePage({
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="shrink-0 text-right">
                         <div className="tabular-nums-mono text-2xl font-extrabold text-foreground">
                           {d.ratingM}{" "}
                           <span className="text-xs font-semibold text-subtle-foreground">
@@ -556,8 +570,8 @@ export default async function OrganizationProfilePage({
                     key={d.id}
                     className="flex flex-col gap-3.5 rounded-[var(--radius-md)] border border-border bg-surface p-5"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex flex-col gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <Link
                           href={`/rankings?mode=discipline&disciplineId=${d.disciplineSlug}`}
                           className="group inline-flex items-center gap-1.5 font-display text-lg font-bold text-foreground hover:text-primary"
@@ -589,7 +603,7 @@ export default async function OrganizationProfilePage({
                         </div>
                       </div>
 
-                      <div className="text-right">
+                      <div className="shrink-0 text-right">
                         <div className="tabular-nums-mono text-2xl font-extrabold text-foreground">
                           {d.ratingM}{" "}
                           <span className="text-xs font-semibold text-subtle-foreground">

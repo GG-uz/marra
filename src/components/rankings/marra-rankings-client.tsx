@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/table";
 import { BankEmblem } from "@/components/league/bank-emblem";
 import { RankBadge } from "@/components/league/rank-badge";
+import { UncountedScore } from "@/components/league/uncounted-score";
 import {
   DeltaBadge,
   OrgTypeBadge,
@@ -337,7 +338,7 @@ export function MarraRankingsClient({
                     aria-pressed={active}
                     onClick={() => handleOrgTypeChange(ot)}
                     className={cn(
-                      "min-h-11 cursor-pointer rounded sm:min-h-9-[var(--radius-sm)] border px-3 text-xs font-semibold transition-colors duration-[200ms]",
+                      "min-h-11 cursor-pointer rounded-[var(--radius-sm)] border sm:min-h-9 px-3 text-xs font-semibold transition-colors duration-[200ms]",
                       active
                         ? "border-primary/60 bg-primary/15 text-foreground"
                         : "border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground"
@@ -793,7 +794,8 @@ export function MarraRankingsClient({
                           : isSportsOnlyView
                             ? row.activeSportsCount
                             : row.activeDisciplinesCount;
-                    const isLeader = row.rank === 1 && primaryScore > 0;
+                    const isCounted = primaryActiveCount > 0;
+                    const isLeader = row.rank === 1 && isCounted;
 
                     return (
                       <tr
@@ -809,7 +811,7 @@ export function MarraRankingsClient({
                               : "border-l-[3px] border-l-transparent"
                           }
                         >
-                          <RankBadge rank={row.rank} />
+                          <RankBadge rank={isCounted ? row.rank : null} />
                         </DataTd>
                         <DataTd>
                           <Link
@@ -858,7 +860,7 @@ export function MarraRankingsClient({
                           />
                         </DataTd>
                         <DataTd align="right">
-                          {primaryActiveCount > 0 ? (
+                          {isCounted ? (
                             <span
                               className={`tabular-nums-mono text-base font-extrabold text-foreground ${
                                 isLeader
@@ -869,20 +871,17 @@ export function MarraRankingsClient({
                               {primaryScore} M
                             </span>
                           ) : (
-                            <div className="flex flex-col items-end">
-                              <span className="tabular-nums-mono text-sm font-semibold text-subtle-foreground">
-                                0 M
+                            data.mode === "academics" ? (
+                              <span className="text-sm text-subtle-foreground">
+                                {t.marra.inactiveHints.academicsZero}
                               </span>
-                              <span className="text-[11px] text-subtle-foreground/85">
-                                {data.mode === "sports"
-                                  ? t.marra.inactiveHints.sportsZero
-                                  : data.mode === "academics"
-                                    ? t.marra.inactiveHints.academicsZero
-                                    : isSportsOnlyView
-                                      ? t.marra.inactiveHints.sportsNeedShort
-                                      : `${t.marra.inactiveHints.sportsNeedShort} / ${t.marra.inactiveHints.academicsNeedShort}`}
-                              </span>
-                            </div>
+                            ) : (
+                              <UncountedScore
+                                matchesPlayed={row.sportsMatchesPlayed}
+                                t={t}
+                                className="whitespace-nowrap"
+                              />
+                            )
                           )}
                         </DataTd>
 
@@ -894,14 +893,9 @@ export function MarraRankingsClient({
                                   {row.sportsScore} M
                                 </span>
                               ) : (
-                                <div className="flex flex-col items-end">
-                                  <span className="tabular-nums-mono text-sm text-subtle-foreground">
-                                    0 M
-                                  </span>
-                                  <span className="text-[11px] text-subtle-foreground/85">
-                                    {t.marra.inactiveHints.sportsZero}
-                                  </span>
-                                </div>
+                                <span className="text-xs text-subtle-foreground">
+                                  {isSportsOnlyView ? "–" : t.marra.inactiveHints.sportsZero}
+                                </span>
                               )}
                             </DataTd>
                             {showAcademicsColumn ? (
@@ -911,14 +905,9 @@ export function MarraRankingsClient({
                                     {row.academicsScore} M
                                   </span>
                                 ) : (
-                                  <div className="flex flex-col items-end">
-                                    <span className="tabular-nums-mono text-sm text-subtle-foreground">
-                                      0 M
-                                    </span>
-                                    <span className="text-[11px] text-subtle-foreground/85">
-                                      {t.marra.inactiveHints.academicsZero}
-                                    </span>
-                                  </div>
+                                  <span className="text-xs text-subtle-foreground">
+                                    {t.marra.inactiveHints.academicsZero}
+                                  </span>
                                 )}
                               </DataTd>
                             ) : null}
@@ -932,7 +921,7 @@ export function MarraRankingsClient({
                           </span>
                         </DataTd>
                         <DataTd align="right">
-                          <DeltaBadge delta={row.recentDelta} />
+                          {isCounted ? <DeltaBadge delta={row.recentDelta} /> : null}
                         </DataTd>
                       </tr>
                     );
@@ -951,7 +940,8 @@ export function MarraRankingsClient({
                   : data.mode === "academics"
                     ? row.academicsScore
                     : row.overallScore;
-              const isLeader = row.rank === 1 && primaryScore > 0;
+              const isCounted = primaryScore > 0;
+              const isLeader = row.rank === 1 && isCounted;
 
               return (
                 <Link
@@ -965,7 +955,7 @@ export function MarraRankingsClient({
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <RankBadge rank={row.rank} />
+                      <RankBadge rank={isCounted ? row.rank : null} />
                       <BankEmblem
                         name={row.organizationName}
                         shortName={row.shortName}
@@ -982,17 +972,19 @@ export function MarraRankingsClient({
                             label={t.marra.rankTiers[row.rankTier]}
                             size="xs"
                           />
-                          <DeltaBadge delta={row.recentDelta} size="xs" />
+                          {isCounted ? <DeltaBadge delta={row.recentDelta} size="xs" /> : null}
                         </div>
                       </div>
                     </div>
 
-                    <div className="shrink-0 text-right">
-                      <div className="tabular-nums-mono text-lg font-extrabold text-foreground">
-                        {primaryScore}
+                    {isCounted ? (
+                      <div className="shrink-0 text-right">
+                        <div className="tabular-nums-mono text-lg font-extrabold text-foreground">
+                          {primaryScore}
+                        </div>
+                        <div className="text-[11px] text-subtle-foreground">M</div>
                       </div>
-                      <div className="text-[11px] text-subtle-foreground">M</div>
-                    </div>
+                    ) : null}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 border-t border-border pt-2.5 text-xs">
@@ -1006,9 +998,11 @@ export function MarraRankingsClient({
                           {t.marra.rankings.activeDisciplinesShort})
                         </span>
                       ) : (
-                        <span className="text-[11px] text-subtle-foreground">
-                          {t.marra.inactiveHints.sportsZero}
-                        </span>
+                        <UncountedScore
+                          matchesPlayed={row.sportsMatchesPlayed}
+                          t={t}
+                          className="text-xs"
+                        />
                       )}
                     </div>
                     {isSportsOnlyView ? null : (
@@ -1033,6 +1027,15 @@ export function MarraRankingsClient({
               );
             })}
           </div>
+
+          {data.mode !== "academics" &&
+          overallRows.some((row) => row.activeSportsCount === 0) ? (
+            <p className="mt-4 max-w-[70ch] text-sm text-subtle-foreground">
+              {isSportsOnlyView
+                ? t.marra.inactiveHints.note
+                : t.marra.inactiveHints.noteSchool}
+            </p>
+          ) : null}
         </div>
       )}
     </div>

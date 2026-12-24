@@ -106,6 +106,7 @@ export function StandaloneMatchesPanel({
   verifiedTeams,
   venues,
   standaloneMatches,
+  canScoreChallenges,
   activeSeasonId,
   locale,
   t,
@@ -116,6 +117,8 @@ export function StandaloneMatchesPanel({
   verifiedTeams: ActiveVerifiedTeamOption[];
   venues: VenueRecord[];
   standaloneMatches: StandaloneMatchItem[];
+  /** Challenge matches are scored by the teams; only MARRA's admin may step in. */
+  canScoreChallenges: boolean;
   activeSeasonId: string | null;
   locale: Locale;
   t: Dictionary;
@@ -459,7 +462,11 @@ export function StandaloneMatchesPanel({
                     ) : null}
                   </div>
 
-                  {m.homeTeamId && m.awayTeamId && m.status !== "CANCELLED" ? (
+                  {m.challengeId && !canScoreChallenges ? (
+                    <p className="text-sm text-muted-foreground">
+                      {oText.challengeScoredByTeams}
+                    </p>
+                  ) : m.homeTeamId && m.awayTeamId && m.status !== "CANCELLED" ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <Input
                         type="number"

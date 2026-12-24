@@ -153,6 +153,8 @@ export const API_ERROR_MESSAGES: readonly Triple[] = [
   ["Only a verified organization manager can issue match challenges", "Вызывать на матч может только менеджер подтверждённой организации.", "Öyinga faqat tasdiqlangan taşkilot menejeri çaqira oladi."],
   ["Only active disciplines can host tournaments", "Турнир можно создать только по активному виду.", "Turnir faqat faol tur böyiça yaratiladi."],
   ["Only active disciplines can register teams", "Команду можно создать только по активному виду.", "Jamoa faqat faol tur böyiça yaratiladi."],
+  ["An organizer can verify only players entered in their own tournaments", "Организатор может проверять только игроков, заявленных на его турниры.", "Taşkilotçi faqat öz turnirlariga qöyilgan öyinçilarni tekşira oladi."],
+  ["Only a super administrator can change a challenge or disputed match", "Матч по вызову или спорный матч может менять только администрация MARRA.", "Çaqiruv böyiça yoki bahsli öyinni faqat MARRA ma'muriyati özgartira oladi."],
   ["Only an organization manager or super administrator can respond to match challenges", "Отвечать на вызов может только менеджер организации или суперадминистратор.", "Çaqiruvga faqat taşkilot menejeri yoki superadministrator javob bera oladi."],
   ["Only an organizer or super administrator can confirm standalone matches", "Подтверждать такие матчи может только организатор или суперадминистратор.", "Bunday öyinlarni faqat taşkilotçi yoki superadministrator tasdiqlay oladi."],
   ["Only approved teams can be assigned to a group", "В группу можно добавить только одобренные команды.", "Guruhga faqat tasdiqlangan jamoalarni qöşiş mumkin."],

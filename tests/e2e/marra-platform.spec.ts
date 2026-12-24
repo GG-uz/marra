@@ -181,7 +181,7 @@ test.describe("MARRA — platform E2E (demo dataset)", () => {
 
     await page.goto("/organizations/demo-bank-vostok");
     await expect(page.getByText("Банк").first()).toBeVisible();
-    await expect(page.getByText("Спорт (100% веса)")).toBeVisible();
+    await expect(page.getByText(/Половина суммы очков по видам спорта/).first()).toBeVisible();
   });
 
   test("6. Admin: header never overlaps, sponsor block, match photos on a played match", async ({
@@ -193,8 +193,8 @@ test.describe("MARRA — platform E2E (demo dataset)", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/admin");
       const gap = await page.evaluate(() => {
-        const nav = document.querySelector('nav[aria-label="Primary"]')!;
-        const lang = document.querySelector('[role="group"][aria-label="Language"]')!;
+        const nav = document.querySelector('nav[aria-label="Основное меню"]')!;
+        const lang = document.querySelector('[role="group"][aria-label="Язык"]')!;
         const links = Array.from(nav.querySelectorAll("a")).filter(
           (a) => (a as HTMLElement).offsetParent !== null
         );

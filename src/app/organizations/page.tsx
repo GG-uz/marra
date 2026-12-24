@@ -25,6 +25,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
+import { FilterForm, LinkPending } from "@/components/ui/nav-pending";
+import { UncountedScore } from "@/components/league/uncounted-score";
 import { displaySeasonName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -114,8 +116,7 @@ export default async function OrganizationsDirectoryPage({
             </p>
           </div>
 
-          <form
-            method="GET"
+          <FilterForm
             action="/organizations"
             className="flex w-full max-w-md items-center gap-2"
           >
@@ -123,6 +124,7 @@ export default async function OrganizationsDirectoryPage({
               <input type="hidden" name="orgType" value={selectedType} />
             ) : null}
             <Input
+              key={queryText}
               name="q"
               defaultValue={queryText}
               placeholder={t.marra.organizationsPage.searchPlaceholder}
@@ -131,7 +133,7 @@ export default async function OrganizationsDirectoryPage({
             <Button type="submit" variant="secondary">
               {t.common.search}
             </Button>
-          </form>
+          </FilterForm>
         </div>
 
         {/* Division Filter Pills */}
@@ -145,13 +147,14 @@ export default async function OrganizationsDirectoryPage({
                   href={buildOrganizationsHref({ q: queryText, orgType: tab })}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "bsl-pill-interactive inline-flex min-h-11 items-center rounded sm:min-h-9-[var(--radius-sm)] border px-3 text-xs font-semibold",
+                    "bsl-pill-interactive inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border sm:min-h-9 px-3 text-xs font-semibold",
                     active
                       ? "border-primary/60 bg-primary/15 text-foreground"
                       : "border-border bg-surface text-muted-foreground"
                   )}
                 >
                   {t.marra.orgTypesPlural[tab]}
+                  <LinkPending />
                 </Link>
               );
             })}
@@ -277,15 +280,29 @@ export default async function OrganizationsDirectoryPage({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-col">
                       <span className="text-[11px] text-subtle-foreground">
-                        {t.marra.organizationsPage.overallLabel}
+                        {org.overallScore > 0
+                          ? t.marra.organizationsPage.overallLabel
+                          : t.marra.inactiveHints.progressLabel}
                       </span>
-                      <span className="tabular-nums-mono text-xl font-extrabold text-foreground">
-                        {org.overallScore} M
-                      </span>
+                      {org.overallScore > 0 ? (
+                        <span className="tabular-nums-mono text-xl font-extrabold text-foreground">
+                          {org.overallScore} M
+                        </span>
+                      ) : (
+                        <UncountedScore
+                          matchesPlayed={org.sportsMatchesPlayed}
+                          t={t}
+                          className="text-base leading-[1.875rem] text-foreground"
+                        />
+                      )}
                     </div>
-                    <DeltaBadge delta={org.recentDelta} size="xs" />
+                    {org.overallScore > 0 ? (
+                      <DeltaBadge delta={org.recentDelta} size="xs" />
+                    ) : null}
                   </div>
 
+                  {/* Only schools split the total into sport and olympiads */}
+                  {org.type === "SCHOOL" && org.overallScore > 0 ? (
                   <div className="grid grid-cols-2 gap-2 border-t border-border/70 pt-2.5 text-xs">
                     <div className="flex flex-col">
                       <span className="text-subtle-foreground">
@@ -301,23 +318,22 @@ export default async function OrganizationsDirectoryPage({
                         </span>
                       )}
                     </div>
-                    {org.type === "CORPORATE" ? null : (
-                      <div className="flex flex-col">
-                        <span className="text-subtle-foreground">
-                          {t.marra.organizationsPage.academicsShort}
+                    <div className="flex flex-col">
+                      <span className="text-subtle-foreground">
+                        {t.marra.organizationsPage.academicsShort}
+                      </span>
+                      {org.activeAcademicsCount > 0 ? (
+                        <span className="tabular-nums-mono font-bold text-foreground">
+                          {org.academicsScore} M
                         </span>
-                        {org.activeAcademicsCount > 0 ? (
-                          <span className="tabular-nums-mono font-bold text-foreground">
-                            {org.academicsScore} M
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-subtle-foreground">
-                            {t.marra.inactiveHints.academicsZero}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                      ) : (
+                        <span className="text-[11px] text-subtle-foreground">
+                          {t.marra.inactiveHints.academicsZero}
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  ) : null}
                 </div>
               </Link>
             </ScrollReveal>

@@ -21,6 +21,7 @@ import {
   type DisciplineActivityInput,
   type OverallSeasonContext,
 } from "@/lib/domain/overall-ranking-engine";
+import { matchPhotosBlockedSql } from "@/lib/db/match-photos";
 import { HttpError } from "@/lib/http";
 import { getServerLocale } from "@/i18n/server";
 import type {
@@ -340,14 +341,12 @@ export async function getPublicBankBySlug(slug: string) {
       id: string;
       name: string;
       short_code: string;
-      captain_name: string | null;
-      coach_name: string | null;
       sport_slug: string;
       sport_name_ru: string;
       sport_name_uz: string;
       players_count: string;
     }>(
-      `SELECT t.id, ${L("t.name")} AS name, t.short_code, t.captain_name, t.coach_name,
+      `SELECT t.id, ${L("t.name")} AS name, t.short_code,
               sp.slug AS sport_slug, sp.name_ru AS sport_name_ru, sp.name_uz AS sport_name_uz,
               (SELECT COUNT(*)::text FROM team_rosters tr WHERE tr.team_id = t.id AND tr.tournament_id IS NULL AND tr.status = 'ACTIVE') AS players_count
        FROM teams t
@@ -408,8 +407,6 @@ export async function getPublicBankBySlug(slug: string) {
       id: t.id,
       name: t.name,
       shortCode: t.short_code,
-      captainName: t.captain_name,
-      coachName: t.coach_name,
       sportSlug: t.sport_slug,
       sportNameRu: t.sport_name_ru,
       sportNameUz: t.sport_name_uz,
@@ -1242,23 +1239,17 @@ export async function getMatchDetail(matchId: string) {
     // Pupils are on match photos: a school that has not allowed them (or
     // withdrew its consent) blocks uploads and hides the photos from viewers.
     const photosBlockedRes = await tx.query<{ blocked: boolean }>(
-      `SELECT EXISTS (
-         SELECT 1
-         FROM matches mm
-         JOIN teams tm ON tm.id IN (mm.home_team_id, mm.away_team_id)
-         JOIN organizations o ON o.id = tm.organization_id
-         WHERE mm.id = $1
-           AND o.type = 'SCHOOL'
-           AND o.match_photos_consent_at IS NULL
-       ) AS blocked`,
+      `SELECT ${matchPhotosBlockedSql("$1")} AS blocked`,
       [matchId]
     );
+    const photosBlocked = photosBlockedRes.rows[0]?.blocked ?? true;
 
     return {
-      photosBlocked: photosBlockedRes.rows[0]?.blocked ?? false,
+      photosBlocked,
       photos: photosRes.rows.map((ph) => ({
         id: ph.id,
-        imageUrl: ph.image_url,
+        // The address must not reach the page either: staff only need the id to delete.
+        imageUrl: photosBlocked ? null : ph.image_url,
         createdAt: new Date(ph.created_at).toISOString(),
       })),
       tournamentOrganizerId: organizerRes?.rows[0]?.organizer_id ?? null,
@@ -1903,6 +1894,8 @@ export interface MarraOverallRankingEntry {
   activeSportsCount: number;
   activeAcademicsCount: number;
   activeDisciplinesCount: number;
+  /** Rated matches in the organization's most played sport (progress to the overall score). */
+  sportsMatchesPlayed: number;
   recentDelta: number;
   sports: CategoryScoreBreakdown;
   academics: CategoryScoreBreakdown;
@@ -2423,6 +2416,12 @@ export async function getMarraRankings(params?: {
       activeDisciplinesCount:
         result.sports.activeDisciplinesCount +
         result.academics.activeDisciplinesCount,
+      sportsMatchesPlayed: Math.max(
+        0,
+        ...(inputsByOrg.get(org.id) ?? [])
+          .filter((d) => d.category === "SPORTS")
+          .map((d) => d.ratedEventsCount)
+      ),
       recentDelta: deltaMap.get(org.id) ?? 0,
       sports: result.sports,
       academics: result.academics,
@@ -2700,8 +2699,6 @@ export async function getOrganizationProfile(
       id: string;
       name: string;
       short_code: string;
-      captain_name: string | null;
-      coach_name: string | null;
       discipline_id: string;
       discipline_slug: string;
       discipline_name_ru: string;
@@ -2709,7 +2706,7 @@ export async function getOrganizationProfile(
       category: DisciplineCategory;
       players_count: string;
     }>(
-      `SELECT t.id, ${L("t.name")} AS name, t.short_code, t.captain_name, t.coach_name,
+      `SELECT t.id, ${L("t.name")} AS name, t.short_code,
               d.id AS discipline_id, d.slug AS discipline_slug,
               d.name_ru AS discipline_name_ru, d.name_uz AS discipline_name_uz,
               d.category,
@@ -2900,8 +2897,6 @@ export async function getOrganizationProfile(
       id: t.id,
       name: t.name,
       shortCode: t.short_code,
-      captainName: t.captain_name,
-      coachName: t.coach_name,
       disciplineId: t.discipline_id,
       disciplineSlug: t.discipline_slug,
       disciplineNameRu: t.discipline_name_ru,
@@ -2972,6 +2967,7 @@ export interface PublicOrganizationListItem {
   rankTier: MarraRankTier;
   activeSportsCount: number;
   activeAcademicsCount: number;
+  sportsMatchesPlayed: number;
   recentDelta: number;
   disciplines: string[];
 }
@@ -3065,6 +3061,7 @@ export async function listPublicOrganizations(filters?: {
         rankTier: rankRow?.rankTier ?? getMarraRankTier(0),
         activeSportsCount: rankRow?.activeSportsCount ?? 0,
         activeAcademicsCount: rankRow?.activeAcademicsCount ?? 0,
+        sportsMatchesPlayed: rankRow?.sportsMatchesPlayed ?? 0,
         recentDelta: rankRow?.recentDelta ?? 0,
         disciplines: o.discipline_slugs
           ? o.discipline_slugs.split(",").filter(Boolean)
@@ -3084,6 +3081,7 @@ export async function listPublicOrganizations(filters?: {
 
 export async function getMarraHomepageData() {
   const L = await localizedNameColumns();
+  const locale = await getServerLocale().catch(() => "ru" as const);
   const [
     tournaments,
     universityRankings,
@@ -3205,7 +3203,9 @@ export async function getMarraHomepageData() {
   ): MatchSummary => ({
     id: m.id,
     tournamentId: m.tournament_id,
-    tournamentName: m.tournament_name ?? m.discipline_name_ru,
+    tournamentName:
+      m.tournament_name ??
+      (locale === "uz" ? m.discipline_name_uz : m.discipline_name_ru),
     tournamentSlug: m.tournament_slug ?? "",
     groupId: null,
     groupCode: null,

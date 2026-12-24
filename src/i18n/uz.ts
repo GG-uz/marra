@@ -435,7 +435,7 @@ export const uz: Dictionary = {
       CANCELLED: "Batafsil",
     },
     empty: "Tanlangan filtrlar böyiça turnirlar topilmadi.",
-    emptyNone: "Hozirça turnirlar yöq. Birinçilari mavsum boşlanişi bilan paydo böladi.",
+    emptyNone: "Hozirça turnirlar yöq. Jamoalar reytingli öyinlarni turnirsiz ham öynaydi: ular uçun ballar reytingda körinadi.",
     overview: "Umumiy ma'lumot va reglament",
     teams: "Iştirokçilar",
     schedule: "Taqvim va natijalar",
@@ -527,7 +527,7 @@ export const uz: Dictionary = {
     sportSelect: "Sport turi yoki olimpiada",
     scopeSeason: "Mavsum",
     scopeSport: "Sport",
-    scopeCount: "Reytingda",
+    scopeCount: "Taşkilotlar",
     scopeLeader: "Yetakçi",
     leaderLabel: "Mavsum yetakçisi",
     podiumPlaces: ["1-örin · Yetakçi", "2-örin", "3-örin"],
@@ -717,7 +717,7 @@ export const uz: Dictionary = {
     addPlayerTitle: "Öyinçi qöşiş",
     applyTournamentTitle: "Turnirga ariza beriş",
     playersConsentLabel:
-      "Arizadagi har bir öyinçi şaxsga doir ma'lumotlari qayta işlanişiga hamda MARRA saytida ismi, raqami, natijalari va öyinlardagi fotosuratlari e'lon qilinişiga rozilik berganini tasdiqlayman.",
+      "Arizadagi har bir öyinçi şaxsga doir ma'lumotlari qayta işlanişiga, çet elda saqlanişiga hamda MARRA saytida ismi, raqami, natijalari va öyinlardagi fotosuratlari e'lon qilinişiga rozilik berganini tasdiqlayman.",
     playersConsentPolicy: "Maxfiylik siyosati",
     playersConsentRequired: "Öyinçilarning ma'lumotlari qayta işlanişi va e'lon qilinişiga roziligini tasdiqlang.",
     bankProfileSaved: "Taşkilot profili yangilandi.",
@@ -758,9 +758,9 @@ export const uz: Dictionary = {
     schoolClassLabel: "Sinf",
     schoolClassPlaceholder: "9A",
     schoolPupilsNote:
-      "Öquvçilar haqida faqat F.I.Ş. va sinf saqlanadi — tuğilgan sana, hujjatlar va kontaktlarsiz.",
+      "Saytda öquvçilar haqida faqat F.I.Ş. va sinf saqlanadi — tuğilgan sana, hujjatlar va kontaktlarsiz.",
     guardianConsentLabel:
-      "Tasdiqlayman: maktabda şu öquvçining ota-onasi (qonuniy vakillari) MARRA'da qatnaşiş hamda F.I.Ş. va sinfini e'lon qiliş uçun rozilik bergan.",
+      "Tasdiqlayman: maktabda şu öquvçining ota-onasi (qonuniy vakillari) MARRA'da qatnaşiş, F.I.Ş. va sinfini e'lon qiliş hamda ma'lumotlarini çet elda saqlaş uçun yozma rozilik bergan.",
     schoolPhotosTitle: "Öyin suratlari",
     schoolPhotosBody:
       "Odatda maktabingiz öyinlari suratlari e'lon qilinmaydi. Faqat maktabda öquvçilar ota-onalarining suratga oliş uçun roziligi bölsa yoqing. Istalgan payt öçiriş mumkin — suratlar darhol yaşiriladi.",
@@ -1063,13 +1063,17 @@ export const uz: Dictionary = {
       MANUAL_ADJUSTMENT: "Tuzatiş",
     },
     inactiveHints: {
-      sportsZero: "0 faol — 1 ta öyin kerak",
-      academicsZero: "0 faol — 1 ta olimpiada kerak",
+      matchesProgress: "{total} ta öyindan {n} tasi",
+      progressLabel: "Umumiy reytinggaça öynaldi",
+      note: "Ballar birinçi öyindan boşlab yiğiladi. Taşkilot umumiy reytingga birinçi reytingli öyindan söng kiradi.",
+      noteSchool: "Ballar birinçi öyindan boşlab yiğiladi. Maktab umumiy reytingga birinçi reytingli öyindan yoki olimpiadadan söng kiradi.",
+      sportsZero: "1 ta öyin kerak",
+      academicsZero: "1 ta olimpiada kerak",
       sportsNeedShort: "≥ 1 ta öyin kerak",
       academicsNeedShort: "≥ 1 ta olimpiada kerak",
       academicsNoOlympiads: "yakunlangan olimpiadalar yöq",
       activeBadge: "Umumiy hisobda",
-      pendingBadge: "Çegara yiğilmoqda",
+      pendingBadge: "Hisobda emas",
     },
     divisions: {
       heading: "MARRA ning uç divizioni",
@@ -1217,7 +1221,9 @@ export const uz: Dictionary = {
         "Uşbu mavsumda reytingli akademik olimpiadalarda iştirok hali yöq.",
       peakLabel: "Mavsum çöqqisi",
       recordLabel: "Ğ / D / M",
-      thresholdLabel: "Umumiy hisob çegarasi",
+      thresholdLabel: "Umumiy reyting uçun öynaldi",
+      overallShare: "Sport turlari böyiça ballar yiğindisining yarmi",
+      overallShareSchool: "Sport va olimpiadalar böyiça ballar yiğindisining yarmi",
       matchesProgressUnit: "öyin",
       olympiadsProgressUnit: "olimpiada",
       ledgerHeading: "Reyting özgarişlar jurnali",
@@ -1371,7 +1377,7 @@ export const uz: Dictionary = {
         standaloneSectionTitle:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar",
         standaloneSectionSubtitle:
-          "Turnirdan taşqari rasmiy öyinlar yarating yoki qabul qilingan çaqiruvlar hisobini tasdiqlang — MARRA reytingi darhol hisoblanadi.",
+          "Turnirdan taşqari rasmiy öyinlar yarating va hisobini tasdiqlang. MARRA reytingi darhol hisoblanadi. Çaqiruvlar hisobini jamoalarning özi yuboradi.",
         createStandaloneTitle: "Turnirdan taşqari öyin yaratiş",
         matchTypeLabel: "Öyin turi",
         matchTypes: {
@@ -1381,6 +1387,7 @@ export const uz: Dictionary = {
         },
         standaloneCreatedNotice: "Turnirdan taşqari öyin yaratildi.",
         challengeSourceBadge: "Çaqiruvdan",
+        challengeScoredByTeams: "Hisobni jamoalarning özi yuboradi",
         noStandaloneMatches:
           "Turnirdan taşqari öyinlar va qabul qilingan çaqiruvlar hali yöq.",
         eloAppliedPrefix: "MARRA reytingi hisoblandi:",
