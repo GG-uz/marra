@@ -1326,6 +1326,7 @@ export const ru = {
         yourTeamLabel: "Ваша команда",
         proposedAtLabel: "Предлагаемая дата и время",
         venueLabel: "Площадка (необязательно)",
+        findPitchLink: "Нет поля? Найдите на Bron24",
         noteLabel: "Комментарий",
         isRatedLabel: "Рейтинговый матч",
         sendButton: "Отправить вызов",

@@ -1325,6 +1325,7 @@ export const uz: Dictionary = {
         yourTeamLabel: "Sizning jamoangiz",
         proposedAtLabel: "Taklif etilgan sana va vaqt",
         venueLabel: "Maydon (ixtiyoriy)",
+        findPitchLink: "Maydon yöqmi? Bron24 orqali toping",
         noteLabel: "Izoh",
         isRatedLabel: "Reytingli öyin",
         sendButton: "Çaqiruv yuboriş",

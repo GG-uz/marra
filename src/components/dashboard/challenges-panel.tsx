@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Info, Swords } from "lucide-react";
+import { ExternalLink, Info, Swords } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/ru";
 import type {
@@ -73,6 +73,8 @@ export function ChallengesPanel({
     (disciplines.find((d) => ownTeams.some((tm) => tm.sport_id === d.id)) ??
       disciplines[0])?.id ?? ""
   );
+  const isFootball =
+    disciplines.find((d) => d.id === disciplineId)?.slug === "football";
   const eligibleOwnTeams = ownTeams.filter((tm) => tm.sport_id === disciplineId);
   const [challengerTeamId, setChallengerTeamId] = useState(
     eligibleOwnTeams[0]?.id ?? ""
@@ -314,6 +316,17 @@ export function ChallengesPanel({
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
             />
+            {isFootball ? (
+              <a
+                href={`https://www.bron24.uz/${locale}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-fit items-center gap-1 py-1 text-sm text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                <span>{cText.findPitchLink}</span>
+                <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            ) : null}
           </Field>
         </div>
 
