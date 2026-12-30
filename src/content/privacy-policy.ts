@@ -7,7 +7,7 @@
  * Every outside service that receives personal data must be listed here. Adding one
  * (SMS, analytics, a new host) means changing this text first. Keep RU and UZ identical.
  */
-export const PRIVACY_UPDATED_AT = "24.12.2026";
+export const PRIVACY_UPDATED_AT = "30.12.2026";
 export const CONTACT_EMAIL = "mustafohabibullaev02@gmail.com";
 
 type PolicyBlock = string | { label?: string; text: string }[];
@@ -60,7 +60,7 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
             },
             {
               label: "Технические данные",
-              text: "IP-адрес, сведения о браузере, время входа и журнал действий в личном кабинете.",
+              text: "IP-адрес, сведения о браузере, посещения открытых страниц, время входа и журнал действий в личном кабинете.",
             },
           ],
           "Отпечатки пальцев, генетические данные, сведения о здоровье, национальности, религии и политических взглядах мы не собираем.",
@@ -83,6 +83,7 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
             { text: "Проводить матчи и турниры, решать споры о счёте, считать M-рейтинг." },
             { text: "Отправлять служебные письма: подтверждение почты, приглашения, уведомления, сброс пароля." },
             { text: "Защищать сайт от взлома, спама и ошибок." },
+            { text: "Считать посещения сайта, чтобы понимать, сколько людей приходит и откуда." },
           ],
           "Для других целей мы данные не используем: не продаём их и не передаём для рекламы. Если цель изменится, попросим новое согласие. Решений, которые влияют на права человека, полностью автоматически мы не принимаем.",
         ],
@@ -107,6 +108,10 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
             {
               label: "Cloudflare Turnstile",
               text: "защита форм от ботов; получает IP-адрес и технические сведения о браузере.",
+            },
+            {
+              label: "Cloudflare Web Analytics",
+              text: "счётчик посещений открытых страниц, без cookies; получает IP-адрес, адрес страницы, откуда вы пришли, сведения о браузере и устройстве.",
             },
             {
               label: "Sentry",
@@ -166,7 +171,7 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
       {
         title: "Cookies",
         blocks: [
-          "Мы используем только необходимые cookies: вход в кабинет (bsl_session), язык (bsl_locale) и тема оформления (marra_theme). Рекламных трекеров и счётчиков посещаемости нет. Если отключить cookies в браузере, войти в кабинет не получится.",
+          "Мы используем только необходимые cookies: вход в кабинет (bsl_session), язык (bsl_locale) и тема оформления (marra_theme). Рекламных трекеров нет. Счётчик посещений Cloudflare Web Analytics работает без cookies, только на открытых страницах; тех, кто вошёл в кабинет, он не считает. Если отключить cookies в браузере, войти в кабинет не получится.",
         ],
       },
       {
@@ -218,7 +223,7 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
             },
             {
               label: "Texnik ma'lumotlar",
-              text: "IP-manzil, brauzer haqidagi ma'lumot, kiriş vaqti va şaxsiy kabinetdagi harakatlar jurnali.",
+              text: "IP-manzil, brauzer haqidagi ma'lumot, oçiq sahifalarga taşriflar, kiriş vaqti va şaxsiy kabinetdagi harakatlar jurnali.",
             },
           ],
           "Barmoq izlari, genetik ma'lumotlar, soğliq, millat, din va siyosiy qaraşlar haqidagi ma'lumotlarni yiğmaymiz.",
@@ -241,6 +246,7 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
             { text: "Öyin va turnirlarni ötkaziş, hisob böyiça nizolarni hal qiliş, M-reytingni hisoblaş." },
             { text: "Xizmat xatlarini yuboriş: poçtani tasdiqlaş, taklifnoma, xabarnoma, parolni tiklaş." },
             { text: "Saytni buziş, spam va xatolardan himoya qiliş." },
+            { text: "Saytga qança odam va qayerdan kelişini bilib turiş uçun taşriflarni hisoblaş." },
           ],
           "Ma'lumotlardan boşqa maqsadda foydalanmaymiz: ularni sotmaymiz va reklama uçun bermaymiz. Maqsad özgarsa, yangi rozilik söraymiz. Inson huquqlariga ta'sir qiladigan qarorlarni töliq avtomatik tarzda qabul qilmaymiz.",
         ],
@@ -265,6 +271,10 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
             {
               label: "Cloudflare Turnstile",
               text: "şakllarni botlardan himoya qiliş; IP-manzil va brauzer haqidagi texnik ma'lumotni oladi.",
+            },
+            {
+              label: "Cloudflare Web Analytics",
+              text: "oçiq sahifalarga taşriflar hisoblagiçi, cookie fayllarsiz; IP-manzil, sahifa manzili, qayerdan kelganingiz, brauzer va qurilma haqidagi ma'lumotni oladi.",
             },
             {
               label: "Sentry",
@@ -330,7 +340,7 @@ export const PRIVACY_POLICY: Record<"ru" | "uz", Policy> = {
       {
         title: "Cookies",
         blocks: [
-          "Biz faqat zarur cookie fayllardan foydalanamiz: kabinetga kiriş (bsl_session), til (bsl_locale) va mavzu (marra_theme). Reklama trekerlari va taşrif hisoblagiçlari yöq. Brauzerda cookie öçirilsa, kabinetga kirib bölmaydi.",
+          "Biz faqat zarur cookie fayllardan foydalanamiz: kabinetga kiriş (bsl_session), til (bsl_locale) va mavzu (marra_theme). Reklama trekerlari yöq. Cloudflare Web Analytics taşrif hisoblagiçi cookie fayllarsiz va faqat oçiq sahifalarda işlaydi; kabinetga kirganlarni hisoblamaydi. Brauzerda cookie öçirilsa, kabinetga kirib bölmaydi.",
         ],
       },
       {

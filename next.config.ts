@@ -12,11 +12,12 @@ function buildCspDirectives(isProd: boolean): string {
     "font-src 'self' data: https://fonts.gstatic.com",
     "style-src 'self' 'unsafe-inline'",
     isProd
-      ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com"
-      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+      ? "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
     // Cloudflare Turnstile runs its check in an iframe.
     "frame-src https://challenges.cloudflare.com",
-    "connect-src 'self'",
+    // cloudflareinsights.com: the visit counter (visit-counter.tsx).
+    "connect-src 'self' https://cloudflareinsights.com",
   ].join("; ");
 }
 

@@ -51,3 +51,5 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SENTRY_DSN
         sync: false
+      - key: CF_WEB_ANALYTICS_TOKEN
+        sync: false

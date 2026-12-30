@@ -18,6 +18,7 @@ describe("privacy policy", () => {
     const services: [string, string, RegExp][] = [
       ["package.json", "@sentry/nextjs", /Sentry/],
       ["src/lib/security/turnstile.ts", "challenges.cloudflare.com", /Cloudflare Turnstile/],
+      ["src/components/layout/visit-counter.tsx", "static.cloudflareinsights.com", /Cloudflare Web Analytics/],
       ["package.json", "@vercel/blob", /Vercel/],
     ];
     for (const [file, marker, name] of services) {

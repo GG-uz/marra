@@ -5,6 +5,7 @@ import { getServerI18n } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getServerTheme } from "@/lib/theme-server";
 import { SiteHeader } from "@/components/layout/site-header";
+import { VisitCounter } from "@/components/layout/visit-counter";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { HideOnAdmin } from "@/components/layout/hide-on-admin";
 import { SocialSection } from "@/components/home/social-section";
@@ -104,6 +105,7 @@ export default async function RootLayout({
     getServerTheme(),
   ]);
   const isDemoMode = process.env.BSL_DEMO_MODE === "true";
+  const counterToken = process.env.CF_WEB_ANALYTICS_TOKEN;
 
   return (
     <html
@@ -126,6 +128,8 @@ export default async function RootLayout({
         </main>
         <SiteFooter locale={locale} t={t} />
         <ConfirmPulse />
+        {/* Signed-in people are not counted. */}
+        {counterToken && !user ? <VisitCounter token={counterToken} /> : null}
       </body>
     </html>
   );
