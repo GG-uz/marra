@@ -7,7 +7,7 @@
  * Every outside service that receives personal data must be listed here. Adding one
  * (SMS, analytics, a new host) means changing this text first. Keep RU and UZ identical.
  */
-export const PRIVACY_UPDATED_AT = "30.12.2026";
+export const PRIVACY_UPDATED_AT = "01.01.2027";
 export const CONTACT_EMAIL = "mustafohabibullaev02@gmail.com";
 
 type PolicyBlock = string | { label?: string; text: string }[];
