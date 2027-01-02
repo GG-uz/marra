@@ -8,6 +8,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  eventLocationJsonLd,
   marraOrganizationRef,
   seoAlternates,
 } from "@/lib/seo";
@@ -104,20 +105,13 @@ export default async function MatchDetailPage({
         match.status === "CANCELLED"
           ? "https://schema.org/EventCancelled"
           : "https://schema.org/EventScheduled",
-      ...(match.venueName
-        ? {
-            location: {
-              "@type": "Place",
-              name: match.venueName,
-              address: {
-                "@type": "PostalAddress",
-                ...(match.venueAddress ? { streetAddress: match.venueAddress } : {}),
-                ...(match.venueCity ? { addressLocality: match.venueCity } : {}),
-                addressCountry: "UZ",
-              },
-            },
-          }
-        : {}),
+      location: eventLocationJsonLd([
+        {
+          name: match.venueName,
+          city: match.venueCity,
+          address: match.venueAddress,
+        },
+      ]),
       homeTeam: teamLd(homeLabel, match.homeBankName, match.homeBankSlug),
       awayTeam: teamLd(awayLabel, match.awayBankName, match.awayBankSlug),
       ...(match.tournamentId && match.tournamentName
@@ -125,7 +119,7 @@ export default async function MatchDetailPage({
             superEvent: {
               "@type": "SportsEvent",
               name: match.tournamentName,
-              url: absoluteUrl(`/tournaments/${match.tournamentId}`),
+              url: absoluteUrl(`/tournaments/${match.tournamentSlug}`),
             },
           }
         : {}),
@@ -136,7 +130,7 @@ export default async function MatchDetailPage({
       ...(match.tournamentId && match.tournamentName
         ? [
             { name: t.nav.tournaments, path: "/tournaments" },
-            { name: match.tournamentName, path: `/tournaments/${match.tournamentId}` },
+            { name: match.tournamentName, path: `/tournaments/${match.tournamentSlug}` },
           ]
         : []),
       { name: `${homeLabel} — ${awayLabel}`, path: matchPath },
@@ -149,7 +143,7 @@ export default async function MatchDetailPage({
       <div className="mb-6">
         {match.tournamentId ? (
           <Link
-            href={`/tournaments/${match.tournamentId}`}
+            href={`/tournaments/${match.tournamentSlug}`}
             className="text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             {t.matchPage.backToTournament}: {match.tournamentName}
